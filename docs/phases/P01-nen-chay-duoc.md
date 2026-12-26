@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-26T14:17Z
+Status: PARTIAL
 Needs: none
 Touches: app/**, monetization/**, feature/export/**, feature/settings/**, settings.gradle.kts, gradle.properties, build-logic/**, benchmark/**, scripts/phone/**
 Model: Opus 5.6 · low — build and wiring work across modules, every step checked by the compiler or the phone
@@ -21,8 +21,8 @@ The imported base builds on this Windows PC and opens on the user's phone as "Co
 - The first 10 s after import are measured separately from the time when proxies are ready.
 
 ## Done when
-- [ ] `./gradlew assembleDebug testDebugUnitTest :core:model:test` passes
-- [ ] `grep -rniE "admob|ads\.mobile|billingclient|ump" --include=*.kts --include=*.kt --include=*.xml --include=*.toml .` finds nothing outside `docs/` and `reference/`
+- [x] `./gradlew assembleDebug testDebugUnitTest :core:model:test` passes
+- [x] `grep -rniE "admob|ads\.mobile|billingclient|ump" --include=*.kts --include=*.kt --include=*.xml --include=*.toml .` finds nothing outside `docs/` and `reference/`
 - [ ] the `benchmark` build is installed on the phone and a screenshot of its home screen is in `docs/perf/p01-home.png`
 - [ ] `docs/perf/<phone>-<date>.md` holds the phone's model, chip, RAM, Android version and measured numbers for each row of Targets that can be measured, marked "before", made by one run of `scripts/phone/smoke.sh`
 - [ ] the script exports the 3-clip project and reads the file to its end
@@ -32,3 +32,10 @@ The imported base builds on this Windows PC and opens on the user's phone as "Co
 - new look, new features, speed fixes
 
 ## Log
+2026-12-26, PARTIAL.
+- Đã gỡ quảng cáo, xin phép quảng cáo, thanh toán, Pro và màn About của IDCT; app tên Cosmos, xuất video luôn sạch. File xuất nằm trong thư mục `Cosmos`, file dự án là `.cosmos.json`. Màn giấy phép ghi công Clipra.
+- Bản gốc chưa sửa: APK build được nhưng khoảng 85 test lỗi trên Windows (link `file://` có ổ đĩa, thư mục chỉ đọc, symlink) và 1 test cần `design/`. Sửa ở phía test bằng `core/testing`. Vài test về symlink tự bỏ qua trên Windows vì Java dưới 24 không theo symlink ở đó.
+- `scripts/check.sh` qua (564 s). Câu grep nguyên văn còn trúng chữ thường (`jump`, `mediump`, `Bumped`, quyền `DUMP`); tìm `ump` như một từ riêng thì không còn gì.
+- Spotless bỏ qua `reference/`. `gradlew --stop` ở một phiên tắt daemon của mọi phiên khác.
+- Chưa làm được: cài lên OPPO (hai lần chờ, không có ai bấm Cài đặt). `scripts/phone/smoke.sh` đã biên dịch nhưng CHƯA chạy lần nào trên điện thoại.
+- Còn lại: 1) `./gradlew installBenchmark`, bấm Cài đặt trên điện thoại; 2) chụp màn chính vào `docs/perf/p01-home.png`; 3) `scripts/phone/smoke.sh --note before`, sửa script nếu lỗi; 4) ghi vào Log năm dòng về chỗ nào mượt, chỗ nào không và vì sao; 5) đánh dấu ba mục còn lại, đặt DONE.

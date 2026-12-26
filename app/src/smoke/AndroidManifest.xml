@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Debug and benchmark builds only; never merged into the release build. -->
+    <application>
+        <!-- Macrobenchmark needs a profileable app to measure it on Android 10 and 11 (#197). -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+
+        <!-- scripts/phone/smoke.sh opens it. Only adb's shell holds DUMP, so no app can. -->
+        <activity
+            android:name=".smoke.SmokeActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+    </application>
+</manifest>
