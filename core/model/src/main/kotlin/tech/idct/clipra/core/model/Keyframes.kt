@@ -4,37 +4,50 @@ import kotlin.math.abs
 
 /**
  * Keyframes (#21): a property's value at moments of a clip, in clip time (from the clip's
- * start). Between two keyframes the value moves from one to the other, shaped by the easing of
- * the earlier one (linear or ease in-out); before the first and after the last it holds. A
+ * start). Between two keyframes the value moves from one to the other, shaped by the curve of
+ * the earlier one; before the first and after the last it holds. A
  * property without keyframes has its plain value.
  *
  * Preview and export both draw with these functions, so a keyframed clip moves the same in both.
  */
 object Keyframes {
+    private const val MIN_SCALE = 0.01f
+
     /** How near a time a keyframe counts as at it: under one frame at 50 fps. */
     const val SNAP_US = 20_000L
 
     fun transform(a: Transform, b: Transform, t: Float) = a.copy(
         x = lerp(a.x, b.x, t),
         y = lerp(a.y, b.y, t),
-        scale = lerp(a.scale, b.scale, t),
+        // A curve may overshoot; a picture may not turn inside out.
+        scale = lerp(a.scale, b.scale, t).coerceAtLeast(minOf(a.scale, b.scale, MIN_SCALE)),
         rotation = lerp(a.rotation, b.rotation, t),
-        cropLeft = lerp(a.cropLeft, b.cropLeft, t),
-        cropTop = lerp(a.cropTop, b.cropTop, t),
-        cropRight = lerp(a.cropRight, b.cropRight, t),
-        cropBottom = lerp(a.cropBottom, b.cropBottom, t),
+        cropLeft = lerp(a.cropLeft, b.cropLeft, t).coerceIn(0f, 1f),
+        cropTop = lerp(a.cropTop, b.cropTop, t).coerceIn(0f, 1f),
+        cropRight = lerp(a.cropRight, b.cropRight, t).coerceIn(0f, 1f),
+        cropBottom = lerp(a.cropBottom, b.cropBottom, t).coerceIn(0f, 1f),
     )
 
-    fun opacity(a: Float, b: Float, t: Float) = lerp(a, b, t)
+    fun opacity(a: Float, b: Float, t: Float) = lerp(a, b, t).coerceIn(0f, 1f)
 
     fun mask(a: Mask, b: Mask, t: Float) = a.copy(
-        feather = lerp(a.feather, b.feather, t),
-        cornerRadius = lerp(a.cornerRadius, b.cornerRadius, t),
+        feather = lerp(a.feather, b.feather, t).coerceAtLeast(0f),
+        cornerRadius = lerp(a.cornerRadius, b.cornerRadius, t).coerceAtLeast(0f),
         x = lerp(a.x, b.x, t),
         y = lerp(a.y, b.y, t),
-        width = lerp(a.width, b.width, t),
-        height = lerp(a.height, b.height, t),
+        width = lerp(a.width, b.width, t).coerceAtLeast(0f),
+        height = lerp(a.height, b.height, t).coerceAtLeast(0f),
         rotation = lerp(a.rotation, b.rotation, t),
+    )
+
+    /** A parameter that only one of the two has keeps its value. */
+    fun effect(a: EffectValues, b: EffectValues, t: Float) = EffectValues(
+        // A curve may overshoot, a strength may not.
+        strength = lerp(a.strength, b.strength, t).coerceIn(0f, 1f),
+        params = (a.params.keys + b.params.keys).associateWith { key ->
+            val from = a.params[key] ?: b.params.getValue(key)
+            lerp(from, b.params[key] ?: from, t)
+        },
     )
 
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
@@ -51,7 +64,7 @@ fun <T> Keyframed<T>.at(timeUs: Long, lerp: (T, T, Float) -> T): T {
     val from = keyframes[next - 1]
     val to = keyframes[next]
     val progress = (timeUs - from.timeUs).toFloat() / (to.timeUs - from.timeUs)
-    return lerp(from.value, to.value, Transitions.ease(from.easing, progress))
+    return lerp(from.value, to.value, from.curve.at(progress))
 }
 
 /** The keyframe at [timeUs], within [Keyframes.SNAP_US], if there is one. */
@@ -66,11 +79,11 @@ fun <T> Keyframed<T>.keyframeAt(timeUs: Long): Keyframe<T>? =
 fun <T> Keyframed<T>.set(timeUs: Long, value: T): Keyframed<T> =
     if (keyframes.isEmpty()) copy(value = value) else withKeyframe(timeUs, value)
 
-/** Adds a keyframe at [timeUs], or replaces the one there, keeping its easing. */
-fun <T> Keyframed<T>.withKeyframe(timeUs: Long, value: T, easing: Easing? = null): Keyframed<T> {
+/** Adds a keyframe at [timeUs], or replaces the one there, keeping its curve. */
+fun <T> Keyframed<T>.withKeyframe(timeUs: Long, value: T, curve: Curve? = null): Keyframed<T> {
     val existing = keyframeAt(timeUs)
     val time = existing?.timeUs ?: timeUs
-    val keyframe = Keyframe(time, value, easing ?: existing?.easing ?: Easing.EaseInOut)
+    val keyframe = Keyframe(time, value, curve ?: existing?.curve ?: Curve.Smooth)
     return copy(
         keyframes = (keyframes - listOfNotNull(existing).toSet() + keyframe).sortedBy {
             it.timeUs
@@ -123,5 +136,6 @@ fun Clip.maskAt(clipTimeUs: Long): Mask? = maskKeyframed?.at(clipTimeUs, Keyfram
 val Clip.keyframeTimes: List<Long>
     get() = (
         transform.keyframes.map { it.timeUs } + opacity.keyframes.map { it.timeUs } +
-            maskKeyframes.map { it.timeUs }
+            maskKeyframes.map { it.timeUs } +
+            effects.flatMap { effect -> effect.keyframes.map { it.timeUs } }
         ).distinct().sorted()

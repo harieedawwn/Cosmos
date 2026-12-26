@@ -320,6 +320,9 @@ object ProjectRender {
     /** A text clip with an animation in or out (#33), drawn a frame at a time. */
     private fun Clip.animatesText() = isText() && animation?.let { it.enter ?: it.exit } != null
 
+    private fun Clip.largestScale(): Float =
+        (transform.keyframes.map { it.value.scale } + transform.value.scale).max()
+
     private fun renderClip(
         project: Project,
         clip: Clip,
@@ -331,17 +334,22 @@ object ProjectRender {
             val spec = clip.text ?: return null
             // Drawn at the frame's size, larger when scaled up (at its largest keyframe), so it
             // stays sharp.
-            val largest = (
-                clip.transform.keyframes.map { it.value.scale } +
-                    clip.transform.value.scale
-                ).max()
-            val factor = largest.coerceIn(1f, MAX_TEXT_FACTOR)
+            val factor = clip.largestScale().coerceIn(1f, MAX_TEXT_FACTOR)
             val bitmap = media.text(
                 spec,
                 card = clip.type == ClipType.TextCard,
                 width = (width * factor).toInt(),
                 height = (height * factor).toInt(),
             ) ?: return null
+            return renderClipOf(clip, RenderSource.Image(bitmap))
+        }
+        clip.shape?.takeIf { clip.type == ClipType.Shape }?.let { shape ->
+            val factor = clip.largestScale().coerceIn(1f, MAX_TEXT_FACTOR)
+            val bitmap = ShapeDrawer.draw(
+                shape,
+                (width * factor).toInt(),
+                (height * factor).toInt(),
+            )
             return renderClipOf(clip, RenderSource.Image(bitmap))
         }
         // An adjustment clip (#23) grades and filters the layers below it.

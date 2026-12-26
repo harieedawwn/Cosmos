@@ -36,6 +36,7 @@ class EffectStackTest {
                 ),
             ),
             Layer("L2", locked = true, clips = listOf(video.copy(id = "locked"))),
+            Layer("L3", clips = listOf(Clip("s", ClipType.Audio, 0, 1_000_000))),
         ),
     )
 
@@ -48,10 +49,11 @@ class EffectStackTest {
         val added = AddEffect("v", "grain").apply(project)
         assertEquals(listOf("cinematic", "mosaic", "grain"), added.types())
         assertEquals(Filters.DEFAULT_STRENGTH, added.stack().last().strength, 0f)
-        // Each type once; only picture clips on unlocked layers.
+        // Each type once; anything drawn takes them, on unlocked layers; a sound does not.
         assertThrows(EditRejected::class.java) { AddEffect("v", "mosaic").apply(project) }
         assertThrows(EditRejected::class.java) { AddEffect("v", "sparkles").apply(project) }
-        assertThrows(EditRejected::class.java) { AddEffect("t", "grain").apply(project) }
+        assertEquals(listOf("grain"), AddEffect("t", "grain").apply(project).types("t"))
+        assertThrows(EditRejected::class.java) { AddEffect("s", "grain").apply(project) }
         assertThrows(EditRejected::class.java) { AddEffect("locked", "grain").apply(project) }
     }
 
@@ -77,7 +79,7 @@ class EffectStackTest {
         val copied = listOf(Effect("vhs", 0.5f), Effect("mono", 1f, enabled = false))
         val pasted = PasteEffects("v", copied + Effect("vhs") + Effect("unknown")).apply(project)
         assertEquals(copied, pasted.stack())
-        assertThrows(EditRejected::class.java) { PasteEffects("t", copied).apply(project) }
+        assertThrows(EditRejected::class.java) { PasteEffects("s", copied).apply(project) }
     }
 
     @Test

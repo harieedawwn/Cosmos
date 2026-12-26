@@ -52,7 +52,7 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.ColorStats
-import tech.idct.clipra.core.model.Easing
+import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.LoudnessTargets
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaRef
@@ -95,7 +95,7 @@ import tech.idct.clipra.core.model.edit.SetAudio
 import tech.idct.clipra.core.model.edit.SetBlend
 import tech.idct.clipra.core.model.edit.SetCell
 import tech.idct.clipra.core.model.edit.SetColor
-import tech.idct.clipra.core.model.edit.SetKeyframeEasing
+import tech.idct.clipra.core.model.edit.SetKeyframeCurve
 import tech.idct.clipra.core.model.edit.SetLayerHidden
 import tech.idct.clipra.core.model.edit.SetLayerLocked
 import tech.idct.clipra.core.model.edit.SetLayerMuted
@@ -884,8 +884,8 @@ class EditorViewModel @Inject constructor(
     fun moveKeyframe(clipId: String, fromUs: Long, toUs: Long) =
         edit(MoveKeyframe(clipId, fromUs, toUs))
 
-    fun setKeyframeEasing(clipId: String, atUs: Long, easing: Easing) =
-        edit(SetKeyframeEasing(clipId, atUs, easing))
+    fun setKeyframeCurve(clipId: String, atUs: Long, curve: Curve) =
+        edit(SetKeyframeCurve(clipId, atUs, curve))
 
     fun setCell(clipId: String, cell: Int?) = edit(SetCell(clipId, cell))
 

@@ -188,6 +188,42 @@ class ProjectJsonTest {
         assertEquals(2, migrated.version)
     }
 
+    /** A project saved before curves, with every kind of keyframe, moves as it did. */
+    @Test
+    fun aVersion1ProjectOpensWithTheSameMotion() {
+        fun keys(from: String, to: String) = """[{"timeUs":0,"value":$from,"easing":"Linear"},""" +
+            """{"timeUs":1000000,"value":$to,"easing":"EaseOut"},""" +
+            """{"timeUs":2000000,"value":$from},{"timeUs":3000000,"value":$to}]"""
+        val v1 = """
+            {"version":1,"id":"old","name":"Old","layers":[{"id":"L1","clips":[{
+              "id":"c","type":"Text","startUs":0,"durationUs":4000000,
+              "transform":{"value":{"x":0},"keyframes":${keys("{\"x\":0}", "{\"x\":1}")}},
+              "opacity":{"value":1,"keyframes":${keys("0", "1")}},
+              "mask":{"shape":"Oval"},
+              "maskKeyframes":${keys(
+            "{\"shape\":\"Oval\",\"x\":0}",
+            "{\"shape\":\"Oval\",\"x\":1}",
+        )}
+            }]}]}
+        """
+
+        val opened = projectJson.decode(v1)
+
+        assertEquals(ProjectJson.SCHEMA_VERSION, opened.version)
+        val clip = opened.findClip("c")!!.second
+        val easings = listOf(Easing.Linear, Easing.EaseOut, Easing.EaseInOut)
+        for (tenth in 0 until 30) {
+            val part = tenth / 10
+            val moved = Transitions.ease(easings[part], tenth % 10 / 10f)
+            val expected = if (part == 1) 1 - moved else moved
+            val time = tenth * 100_000L
+            assertEquals(expected, clip.transformAt(time).x, 1e-5f)
+            assertEquals(expected, clip.opacityAt(time), 1e-5f)
+            assertEquals(expected, clip.maskAt(time)!!.x, 1e-5f)
+        }
+        assertEquals(opened, projectJson.decode(projectJson.encode(opened)))
+    }
+
     @Test
     fun aDocumentFromANewerVersionIsRefused() {
         val future = """{"version":${ProjectJson.SCHEMA_VERSION + 1},"id":"p1","name":"x"}"""

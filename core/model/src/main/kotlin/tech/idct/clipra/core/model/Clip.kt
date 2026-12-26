@@ -29,6 +29,8 @@ data class Clip(
     val text: TextSpec? = null,
     /** A caption clip's words and look (#45). */
     val caption: CaptionSpec? = null,
+    /** A shape clip's shape. */
+    val shape: ShapeSpec? = null,
     val animation: Animation? = null,
     val stabilize: Stabilization? = null,
     /**
@@ -52,7 +54,7 @@ data class Clip(
 }
 
 @Serializable
-enum class ClipType { Video, Photo, TextCard, Text, Caption, Audio, Adjustment }
+enum class ClipType { Video, Photo, TextCard, Text, Caption, Audio, Adjustment, Shape }
 
 /** The part of [mediaId] a clip plays, in the asset's own time. */
 @Serializable
@@ -100,7 +102,14 @@ enum class Fit { Fill, Fit }
 data class Keyframed<T>(val value: T, val keyframes: List<Keyframe<T>> = emptyList())
 
 @Serializable
-data class Keyframe<T>(val timeUs: Long, val value: T, val easing: Easing = Easing.EaseInOut)
+data class Keyframe<T>(
+    val timeUs: Long,
+    val value: T,
+    /** How the value gets from here to the next keyframe. */
+    val curve: Curve = Curve.Smooth,
+) {
+    constructor(timeUs: Long, value: T, easing: Easing) : this(timeUs, value, easing.curve)
+}
 
 /** The 16 blend modes of spec section 4. */
 @Serializable
@@ -133,6 +142,8 @@ data class Effect(
     val strength: Float = 0.8f,
     val params: Map<String, Float> = emptyMap(),
     val enabled: Boolean = true,
+    /** Keyframes of the strength and the parameters, in clip time. */
+    val keyframes: List<Keyframe<EffectValues>> = emptyList(),
 )
 
 /**
@@ -183,12 +194,21 @@ data class ColorGrade(
     val lut: String? = null,
     /** How much of the LUT shows, 0 to 1. */
     val lutStrength: Float = 1f,
+    /** Lifts (or deepens) the dark parts, and the bright ones, -100 to 100. */
+    val shadows: Float = 0f,
+    val highlights: Float = 0f,
+    /**
+     * The tone curve: the brightness that 0, 1/4, 1/2, 3/4 and 1 come out as; null leaves them
+     * as they are.
+     */
+    val tone: List<Float>? = null,
 ) {
     /** Whether the grade changes nothing. */
     val isNeutral: Boolean
         get() = exposure == 0f && contrast == 0f && saturation == 0f && temperature == 0f &&
             tint == 0f && vignette == 0f && hsl.values.all { it.isNeutral } &&
-            (lut == null || lutStrength == 0f)
+            (lut == null || lutStrength == 0f) && shadows == 0f && highlights == 0f &&
+            (tone == null || tone == ToneCurve.Flat)
 }
 
 /** The eight hue ranges of the HSL tab, by the hue at their centre in degrees. */

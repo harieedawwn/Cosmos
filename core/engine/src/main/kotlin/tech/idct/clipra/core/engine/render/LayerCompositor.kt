@@ -38,6 +38,7 @@ import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.Point
 import tech.idct.clipra.core.model.Stabilizing
+import tech.idct.clipra.core.model.ToneCurve
 import tech.idct.clipra.core.model.Transform
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -332,7 +333,7 @@ private class LayerCompositorProgram(
         val opacity = clip.drawnOpacityAt(timeUs, live, motion)
         if (opacity <= 0f) return null
         // The stack in order (#29); a disabled effect draws nothing.
-        val stack = live?.effects(clip.id) ?: clip.effects
+        val stack = live?.effects(clip.id) ?: clip.effectsAt(timeUs)
         val filters = stack.filter { it.enabled }.mapNotNull { effect ->
             FilterRecipes.of(effect.type)?.takeIf { effect.strength > 0f }?.let { it to effect }
         }
@@ -518,7 +519,7 @@ private class LayerCompositorProgram(
         val keyed = live?.opacity(clip.id) ?: clip.keyedOpacityAt(timeUs)
         val opacity = clip.opacityAt(timeUs, keyed)
         if (opacity <= 0f) return
-        val stack = live?.effects(clip.id) ?: clip.effects
+        val stack = live?.effects(clip.id) ?: clip.effectsAt(timeUs)
         val filters = stack.filter { it.enabled }.mapNotNull { effect ->
             FilterRecipes.of(effect.type)?.takeIf { effect.strength > 0f }?.let { it to effect }
         }
@@ -889,6 +890,14 @@ private class LayerCompositorProgram(
         )
         program.setFloatUniform("uContrast", 1 + ColorMath.CONTRAST * grade.contrast / 100f)
         program.setFloatUniform("uSaturation", 1 + grade.saturation / 100f)
+        program.setFloatsUniform(
+            "uRegions",
+            floatArrayOf(grade.shadows / 100f, grade.highlights / 100f),
+        )
+        program.setIntUniform("uHasTone", if (grade.tone != null) 1 else 0)
+        val tone = grade.tone ?: ToneCurve.Flat
+        program.setFloatsUniform("uToneLow", floatArrayOf(tone[0], tone[1], tone[2]))
+        program.setFloatsUniform("uToneHigh", floatArrayOf(tone[3], tone[4]))
         val shifts = ColorMath.shifts(grade)
         program.setIntUniform("uHasHsl", if (shifts.any { it != 0f }) 1 else 0)
         for (i in 0 until HueRange.entries.size) {

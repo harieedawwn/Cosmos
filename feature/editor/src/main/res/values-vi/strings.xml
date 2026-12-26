@@ -24,6 +24,7 @@
     <string name="editor_clip_text">Chữ</string>
     <string name="editor_clip_caption">Phụ đề</string>
     <string name="editor_clip_audio">Âm thanh</string>
+    <string name="editor_clip_shape">Hình</string>
     <string name="editor_clip_adjustment">Clip chỉnh màu</string>
     <string name="editor_clip_description">%1$s %2$s, %3$s, layer L%4$d</string>
     <string name="editor_clip_linked">đi cùng clip đang chọn</string>

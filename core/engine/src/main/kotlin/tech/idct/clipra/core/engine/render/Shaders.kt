@@ -271,6 +271,10 @@ internal object Shaders {
         uniform vec3 uGain;
         uniform float uContrast;
         uniform float uSaturation;
+        uniform vec2 uRegions;
+        uniform int uHasTone;
+        uniform vec3 uToneLow;
+        uniform vec2 uToneHigh;
         uniform int uHasHsl;
         uniform vec3 uH0;
         uniform vec3 uH1;
@@ -349,6 +353,31 @@ internal object Shaders {
             return hslToRgb(hue, sat, lum);
         }
 
+        float toneLine(float a, float b, float before, float after, float t) {
+            float from = (b - before) / 2.0;
+            float to = (after - a) / 2.0;
+            float s = t * t;
+            float k = s * t;
+            return clamp((2.0 * k - 3.0 * s + 1.0) * a + (k - 2.0 * s + t) * from +
+                (3.0 * s - 2.0 * k) * b + (k - s) * to, 0.0, 1.0);
+        }
+
+        float tone(float x) {
+            float p = clamp(x, 0.0, 1.0) * 4.0;
+            if (p < 1.0) {
+                float before = 2.0 * uToneLow.x - uToneLow.y;
+                return toneLine(uToneLow.x, uToneLow.y, before, uToneLow.z, p);
+            }
+            if (p < 2.0) {
+                return toneLine(uToneLow.y, uToneLow.z, uToneLow.x, uToneHigh.x, p - 1.0);
+            }
+            if (p < 3.0) {
+                return toneLine(uToneLow.z, uToneHigh.x, uToneLow.y, uToneHigh.y, p - 2.0);
+            }
+            float after = 2.0 * uToneHigh.y - uToneHigh.x;
+            return toneLine(uToneHigh.x, uToneHigh.y, uToneLow.z, after, p - 3.0);
+        }
+
         vec3 lutSlice(float index, vec2 rg) {
             float column = mod(index, uLutGrid.x);
             float row = floor(index / uLutGrid.x);
@@ -370,6 +399,9 @@ internal object Shaders {
             }
             vec3 c = source.rgb * uGain;
             c = (c - 0.5) * uContrast + 0.5;
+            float l = clamp(dot(c, LUMA), 0.0, 1.0);
+            c += 0.95 * l * (1.0 - l) * (uRegions.x * (1.0 - l) + uRegions.y * l);
+            if (uHasTone == 1) c = vec3(tone(c.r), tone(c.g), tone(c.b));
             float luma = dot(c, LUMA);
             c = clamp(luma + (c - luma) * uSaturation, 0.0, 1.0);
             if (uHasHsl == 1) c = hsl(c);

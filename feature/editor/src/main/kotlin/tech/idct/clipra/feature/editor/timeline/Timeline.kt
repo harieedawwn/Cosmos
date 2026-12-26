@@ -821,7 +821,8 @@ private fun ClipBlock(
 private const val HANDLE_WIDTH = 12f
 
 /** Clips that show words, not media, in their label. */
-private val WORDS = setOf(ClipType.Text, ClipType.TextCard, ClipType.Caption, ClipType.Adjustment)
+private val WORDS =
+    setOf(ClipType.Text, ClipType.TextCard, ClipType.Caption, ClipType.Adjustment, ClipType.Shape)
 
 /** How tall a beat tick is, in dp. */
 private const val BEAT_TICK = 5f
@@ -1064,6 +1065,7 @@ private fun clipColor(type: ClipType, voice: Boolean): Color {
         ClipType.Caption -> clip.caption
         ClipType.Audio -> clip.music
         ClipType.Adjustment -> clip.adjustmentStripeA
+        ClipType.Shape -> clip.photo
     }
 }
 
@@ -1095,6 +1097,8 @@ internal fun clipDescription(
             }
 
             ClipType.Adjustment -> R.string.editor_clip_adjustment
+
+            ClipType.Shape -> R.string.editor_clip_shape
         },
     )
     val name = clipName(project, clip)

@@ -8,6 +8,8 @@ import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.maskKeyframed
 import tech.idct.clipra.core.model.set
+import tech.idct.clipra.core.model.withParam
+import tech.idct.clipra.core.model.withStrength
 
 // Effect commands (#25, #29). The Filters board picks the first filter of the stack; the
 // effect stack adds, orders, turns off and removes the rest.
@@ -51,6 +53,9 @@ data class ApplyFilterToAll(val type: String?, val strength: Float) : EditComman
 fun Clip.takesFilters(): Boolean =
     type == ClipType.Video || type == ClipType.Photo || type == ClipType.Adjustment
 
+/** Clips that can have a stack of effects of their own: everything drawn but captions. */
+fun Clip.takesEffects(): Boolean = type != ClipType.Audio && type != ClipType.Caption
+
 /**
  * The clip with [type] as its first filter, in that filter's place in the stack (#29); null
  * takes the first filter away. A [type] further down the stack moves up, keeping its settings.
@@ -65,7 +70,7 @@ internal fun Clip.withFilter(type: String?, strength: Float): Clip {
     require(Filters.isFilter(type)) { "Unknown filter $type" }
     val existing = stack.firstOrNull { it.type == type }
     val first = stack.indexOfFirst { Filters.isFilter(it.type) }
-    val filter = Effect(type, strength.coerceIn(0f, 1f), existing?.params ?: emptyMap())
+    val filter = (existing ?: Effect(type)).withStrength(strength).copy(enabled = true)
     if (first >= 0 && stack[first].type != type) stack.removeAll { it.type == type }
     val at = stack.indexOfFirst { Filters.isFilter(it.type) }
     if (at < 0) stack.add(0, filter) else stack[at] = filter
@@ -123,21 +128,21 @@ data class SetEffectParam(val clipId: String, val type: String, val key: String,
             throw EditRejected(EditRejected.Reason.OutOfRange)
         }
         val effects = clip.effects.map {
-            if (it.type == type) it.copy(params = it.params + (key to value)) else it
+            if (it.type == type) it.withParam(key, value) else it
         }
         return project.replaceClip(clip.copy(effects = effects))
     }
 }
 
-/** The clip's stack, checked: a picture clip on an unlocked layer. */
-private fun Project.stackOf(clipId: String): Clip {
+/** The clip's stack, checked: one that is drawn, on an unlocked layer. */
+internal fun Project.stackOf(clipId: String): Clip {
     val (layer, clip) = clipWithLayer(clipId)
     layer.requireUnlocked()
-    if (!clip.takesFilters()) throw EditRejected(EditRejected.Reason.OutOfRange)
+    if (!clip.takesEffects()) throw EditRejected(EditRejected.Reason.OutOfRange)
     return clip
 }
 
-private fun Clip.requireEffect(index: Int) {
+internal fun Clip.requireEffect(index: Int) {
     if (index !in effects.indices) throw EditRejected(EditRejected.Reason.OutOfRange)
 }
 
@@ -188,7 +193,7 @@ data class SetEffectStrength(val clipId: String, val index: Int, val strength: F
         val clip = project.stackOf(clipId)
         clip.requireEffect(index)
         val stack = clip.effects.toMutableList()
-        stack[index] = stack[index].copy(strength = strength.coerceIn(0f, 1f))
+        stack[index] = stack[index].withStrength(strength)
         return project.replaceClip(clip.copy(effects = stack))
     }
 }

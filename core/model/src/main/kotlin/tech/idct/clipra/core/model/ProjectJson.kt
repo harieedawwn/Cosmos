@@ -42,10 +42,10 @@ class ProjectJson(private val migrations: List<Migration> = MIGRATIONS) {
 
     companion object {
         /** The schema version new documents are written with. */
-        const val SCHEMA_VERSION: Int = 1
+        const val SCHEMA_VERSION: Int = 2
 
         /** `MIGRATIONS[n - 1]` moves a document from version n to n + 1. */
-        val MIGRATIONS: List<Migration> = emptyList()
+        val MIGRATIONS: List<Migration> = listOf(keyframeCurves)
 
         private val json = Json {
             ignoreUnknownKeys = true

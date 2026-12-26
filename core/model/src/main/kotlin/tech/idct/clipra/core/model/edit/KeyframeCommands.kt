@@ -1,10 +1,11 @@
 package tech.idct.clipra.core.model.edit
 
 import tech.idct.clipra.core.model.Clip
-import tech.idct.clipra.core.model.Easing
+import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.keyed
 import tech.idct.clipra.core.model.keyframeAt
 import tech.idct.clipra.core.model.maskAt
 import tech.idct.clipra.core.model.maskKeyframed
@@ -12,6 +13,7 @@ import tech.idct.clipra.core.model.movedKeyframe
 import tech.idct.clipra.core.model.opacityAt
 import tech.idct.clipra.core.model.shifted
 import tech.idct.clipra.core.model.transformAt
+import tech.idct.clipra.core.model.with
 import tech.idct.clipra.core.model.withKeyframe
 import tech.idct.clipra.core.model.withoutKeyframe
 
@@ -71,21 +73,26 @@ data class MoveKeyframe(val clipId: String, val fromUs: Long, val toUs: Long) : 
         val moved = clip.copy(
             transform = clip.transform.movedKeyframe(fromUs, to),
             opacity = clip.opacity.movedKeyframe(fromUs, to),
+            effects = clip.effects.map { it.with(it.keyed.movedKeyframe(fromUs, to)) },
         )
         return project.replaceClip(if (mask == null) moved else moved.withMask(mask))
     }
 }
 
 /** How the move from the keyframes at [atUs] (clip time) to the next ones goes. */
-data class SetKeyframeEasing(val clipId: String, val atUs: Long, val easing: Easing) : EditCommand {
+data class SetKeyframeCurve(val clipId: String, val atUs: Long, val curve: Curve) : EditCommand {
     override fun apply(project: Project): Project {
         val (layer, clip) = project.clipWithLayer(clipId)
         layer.requireUnlocked()
-        fun <T> Keyframed<T>.eased() =
-            keyframeAt(atUs)?.let { withKeyframe(it.timeUs, it.value, easing) } ?: this
-        val mask = clip.maskKeyframed?.eased()
-        val eased = clip.copy(transform = clip.transform.eased(), opacity = clip.opacity.eased())
-        return project.replaceClip(if (mask == null) eased else eased.withMask(mask))
+        fun <T> Keyframed<T>.curved() =
+            keyframeAt(atUs)?.let { withKeyframe(it.timeUs, it.value, curve) } ?: this
+        val mask = clip.maskKeyframed?.curved()
+        val curved = clip.copy(
+            transform = clip.transform.curved(),
+            opacity = clip.opacity.curved(),
+            effects = clip.effects.map { it.with(it.keyed.curved()) },
+        )
+        return project.replaceClip(if (mask == null) curved else curved.withMask(mask))
     }
 }
 
@@ -97,4 +104,5 @@ internal fun Clip.withKeyframesShifted(byUs: Long): Clip = copy(
     transform = transform.shifted(byUs),
     opacity = opacity.shifted(byUs),
     maskKeyframes = maskKeyframes.map { it.copy(timeUs = it.timeUs + byUs) },
+    effects = effects.map { it.with(it.keyed.shifted(byUs)) },
 )

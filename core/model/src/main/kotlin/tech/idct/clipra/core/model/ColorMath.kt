@@ -8,7 +8,8 @@ import kotlin.math.sqrt
 
 /**
  * What a [ColorGrade] does to one pixel (#28), in the order the grade shader does it: exposure,
- * white balance (temperature and tint), contrast, saturation, the HSL ranges, the LUT at its
+ * white balance (temperature and tint), contrast, shadows and highlights, the tone curve,
+ * saturation, the HSL ranges, the LUT at its
  * strength, then the vignette. Colours are 0 to 1 as stored (sRGB). The shader in `core:engine`
  * is a line-by-line port, and the golden test holds the two together.
  */
@@ -27,6 +28,15 @@ object ColorMath {
         c[1] *= 1 - TINT * tint
         val k = 1 + CONTRAST * grade.contrast / 100f
         c = FloatArray(3) { (c[it] - 0.5f) * k + 0.5f }
+        // Shadows and highlights move the darker and the brighter tones; black and white stay.
+        val low = grade.shadows / 100f
+        val high = grade.highlights / 100f
+        if (low != 0f || high != 0f) {
+            val l = luma(c).coerceIn(0f, 1f)
+            val lift = REGION * l * (1 - l) * (low * (1 - l) + high * l)
+            c = FloatArray(3) { c[it] + lift }
+        }
+        grade.tone?.let { tone -> c = FloatArray(3) { ToneCurve.at(tone, c[it]) } }
         val s = 1 + grade.saturation / 100f
         val luma = luma(c)
         c = FloatArray(3) { (luma + (c[it] - luma) * s).coerceIn(0f, 1f) }
@@ -114,6 +124,9 @@ object ColorMath {
     const val TEMPERATURE = 0.2f
     const val TINT = 0.15f
     const val CONTRAST = 0.8f
+
+    /** Under 1, so that a darker tone never comes out brighter than a lighter one. */
+    const val REGION = 0.95f
     const val HUE_DEGREES = 30f
     const val LUMINANCE = 0.5f
     const val CHROMA_WEIGHT = 4f

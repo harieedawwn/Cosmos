@@ -9,7 +9,7 @@ data class SetColor(val clipId: String, val grade: ColorGrade?) : EditCommand {
     override fun apply(project: Project): Project {
         val (layer, clip) = project.clipWithLayer(clipId)
         layer.requireUnlocked()
-        if (!clip.takesFilters()) throw EditRejected(EditRejected.Reason.OutOfRange)
+        if (!clip.takesEffects()) throw EditRejected(EditRejected.Reason.OutOfRange)
         return project.replaceClip(clip.copy(color = grade?.takeIf { !it.isNeutral }))
     }
 }

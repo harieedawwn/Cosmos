@@ -234,7 +234,7 @@ class ReframeTest {
         val path = Reframe.cropPath(clip, tall, hd, pan, Point(0.5f, 0.5f))
         assertEquals(listOf(0L, 4 * sec), path.keyframes.map { it.timeUs })
         assertEquals(path.value, path.keyframes.first().value)
-        assertEquals(Easing.Linear, path.keyframes.first().easing)
+        assertEquals(Curve.Linear, path.keyframes.first().curve)
         // There and back: the turn gets a keyframe too.
         val back = (0..40).map {
             val f = if (it <= 20) it / 20f else (40 - it) / 20f

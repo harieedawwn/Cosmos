@@ -206,6 +206,9 @@ data class RenderClip(
     fun maskAt(timeUs: Long): Mask? =
         mask?.let { Keyframed(it, maskKeyframes).at(timeUs - keyframeOriginUs, Keyframes::mask) }
 
+    /** The effects at [timeUs], their keyframes applied. */
+    fun effectsAt(timeUs: Long): List<Effect> = effects.at(timeUs - keyframeOriginUs)
+
     fun isActiveAt(timeUs: Long): Boolean = timeUs in startUs until endUs
 
     /** The media offset from the source's in point that plays at [timeUs] (timeline time). */

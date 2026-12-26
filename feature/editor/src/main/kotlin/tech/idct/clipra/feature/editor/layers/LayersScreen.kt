@@ -79,6 +79,7 @@ import tech.idct.clipra.core.model.BlendMode
 import tech.idct.clipra.core.model.Cells
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.Easing
 import tech.idct.clipra.core.model.Fit
 import tech.idct.clipra.core.model.Layout
@@ -758,7 +759,7 @@ private fun KeyframeRow(state: LayersUiState, actions: LayersActions) {
     val colors = ClipraTheme.colors
     val clip = state.clip
     val time = state.playheadUs - clip.startUs
-    val here = clip.transform.keyframeAt(time)?.easing ?: clip.opacity.keyframeAt(time)?.easing
+    val here = clip.transform.keyframeAt(time)?.curve ?: clip.opacity.keyframeAt(time)?.curve
     val timecode = formatTimecode(state.playheadUs)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -801,7 +802,7 @@ private fun KeyframeRow(state: LayersUiState, actions: LayersActions) {
                     Segment(stringResource(R.string.editor_easing_ease)),
                     Segment(stringResource(R.string.editor_easing_linear)),
                 ),
-                selectedIndex = if (here == Easing.Linear) 1 else 0,
+                selectedIndex = if (here == Curve.Linear) 1 else 0,
                 onSelect = { actions.onEasing(if (it == 1) Easing.Linear else Easing.EaseInOut) },
                 style = SegmentedStyle.Tabs,
                 modifier = Modifier

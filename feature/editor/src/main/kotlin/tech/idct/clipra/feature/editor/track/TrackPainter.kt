@@ -224,6 +224,7 @@ class TrackPainter(
         ClipType.Caption -> colors.clip.caption
         ClipType.Audio -> if (project.isVoiceover(clip)) colors.clip.voice else colors.clip.music
         ClipType.Adjustment -> colors.clip.adjustmentStripeA
+        ClipType.Shape -> colors.clip.photo
     }
 
     private fun DrawScope.drawFrames(

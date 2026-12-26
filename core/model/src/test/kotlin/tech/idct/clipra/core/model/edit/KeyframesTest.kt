@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.Easing
 import tech.idct.clipra.core.model.Keyframe
 import tech.idct.clipra.core.model.Keyframed
@@ -60,7 +61,7 @@ class KeyframesTest {
         // Ease in-out: slow at the ends, the same in the middle.
         val eased = keyed.copy(
             keyframes = keyed.keyframes.map {
-                it.copy(easing = Easing.EaseInOut)
+                it.copy(curve = Curve.Smooth)
             },
         )
         assertEquals(0.5f, eased.at(2_000_000, Keyframes::opacity), 1e-6f)
@@ -111,8 +112,8 @@ class KeyframesTest {
         edited = MoveKeyframe("c", 2_000_000, 9_000_000).apply(edited)
         assertEquals(listOf(0L, 4_000_000L), edited.c().keyframeTimes)
 
-        edited = SetKeyframeEasing("c", 0, Easing.Linear).apply(edited)
-        assertEquals(Easing.Linear, edited.c().transform.keyframes.first().easing)
+        edited = SetKeyframeCurve("c", 0, Curve.Linear).apply(edited)
+        assertEquals(Curve.Linear, edited.c().transform.keyframes.first().curve)
         assertEquals(0.25f, edited.c().transformAt(2_000_000).x, 1e-6f)
     }
 

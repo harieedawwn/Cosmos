@@ -271,6 +271,7 @@ internal fun typeName(type: ClipType): String = stringResource(
         ClipType.Caption -> R.string.editor_clip_caption
         ClipType.Audio -> R.string.editor_clip_audio
         ClipType.Adjustment -> R.string.editor_clip_adjustment
+        ClipType.Shape -> R.string.editor_clip_shape
     },
 )
 
@@ -285,6 +286,7 @@ private fun chipColor(type: ClipType?): Color {
         ClipType.Caption -> clip.caption
         ClipType.Audio -> clip.music
         ClipType.Adjustment -> clip.adjustmentStripeA
+        ClipType.Shape -> clip.photo
     }
 }
 

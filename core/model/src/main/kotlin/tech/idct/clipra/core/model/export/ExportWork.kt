@@ -41,7 +41,7 @@ class ExportWork(project: Project, output: Size) {
 
                     ClipType.Adjustment -> ADJUSTMENT
 
-                    ClipType.Text, ClipType.TextCard, ClipType.Caption -> TEXT
+                    ClipType.Text, ClipType.TextCard, ClipType.Caption, ClipType.Shape -> TEXT
 
                     ClipType.Audio -> 0.0
                 }

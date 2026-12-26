@@ -75,7 +75,7 @@ class FaceTrackingTest {
         val keyframes = FaceTracking.keyframes(path, Mask())
         assertEquals(15, keyframes.size)
         assertEquals(listOf(0L, 200_000L, 400_000L), keyframes.take(3).map { it.timeUs })
-        assertTrue(keyframes.all { it.easing == Easing.Linear && it.value.followFace })
+        assertTrue(keyframes.all { it.curve == Curve.Linear && it.value.followFace })
     }
 
     private val clip = Clip("v", ClipType.Video, 1_000_000, 3_000_000, MediaRef("m", 0, 3_000_000))

@@ -25,6 +25,7 @@
     <string name="editor_clip_text">Text</string>
     <string name="editor_clip_caption">Caption</string>
     <string name="editor_clip_audio">Sound</string>
+    <string name="editor_clip_shape">Shape</string>
     <string name="editor_clip_adjustment">Adjustment clip</string>
     <string name="editor_clip_description">%1$s %2$s, %3$s, layer L%4$d</string>
     <string name="editor_clip_linked">linked to the selected clip</string>
