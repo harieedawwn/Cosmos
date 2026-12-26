@@ -38,6 +38,9 @@ object PreviewTuning {
 
         /** Frames passed on the way to a scrubbed one are kept, for dragging back. */
         Ring,
+
+        /** An opening project's preview starts without the wait meant for bursts of edits. */
+        OpenAtOnce,
     }
 
     @Volatile

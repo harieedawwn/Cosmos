@@ -54,7 +54,7 @@ private fun Playback(host: EditorHost) {
         host.liveOpacity = null
         if (project == null) return@LaunchedEffect
         // Edits come in bursts while dragging; rebuild once they settle.
-        delay(150)
+        if (player.hasProject || !PreviewTuning.isOn(Switch.OpenAtOnce)) delay(150)
         player.setProject(project, host.state.playheadUs)
         if (host.playing) player.play()
     }

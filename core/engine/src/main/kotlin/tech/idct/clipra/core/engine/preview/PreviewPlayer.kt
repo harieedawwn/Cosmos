@@ -138,6 +138,9 @@ class PreviewPlayer internal constructor(
 
     val positionUs: Long get() = (aheadMs ?: player.currentPosition) * 1_000
 
+    /** Whether [setProject] was called: later ones are edits. */
+    val hasProject: Boolean get() = project != null
+
     val isPlaying: Boolean get() = player.playWhenReady
 
     /**
