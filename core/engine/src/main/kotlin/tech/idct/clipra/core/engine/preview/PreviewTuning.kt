@@ -29,6 +29,9 @@ object PreviewTuning {
 
         /** Scrubbing draws on the canvas shown already instead of seeking the player. */
         Redraw,
+
+        /** The layers' decoders seek side by side. */
+        Together,
     }
 
     @Volatile

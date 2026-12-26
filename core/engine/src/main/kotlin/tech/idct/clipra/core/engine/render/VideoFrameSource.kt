@@ -172,9 +172,8 @@ internal class VideoFrameSource(
         // What was cut off a late picture has times in the empty edit ahead of it (#450).
         if (target < fromUs) return false
         nextTargetUs = target + 2 * toleranceUs
-        val backwards = sourceTimeUs < shownTimeUs - toleranceUs
-        val farAhead = sourceTimeUs > shownTimeUs + SEEK_AHEAD_US
-        if (needsSeek || (hasFrame && (backwards || farAhead))) seekTo(sourceTimeUs)
+        if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
+        awaitSeek()
         // The frame sent on is the next one. Once due it is shown, and a later one that is due
         // as well (the canvas skipped a frame) follows it.
         if (sentTimeUs != NONE) {
@@ -194,6 +193,21 @@ internal class VideoFrameSource(
             break
         }
         return hasFrame
+    }
+
+    /**
+     * Starts the seek that [frameAt] would do for the same time, if any, without waiting for it:
+     * the decoders of several layers then seek and decode side by side.
+     */
+    fun prepare(sourceTimeUs: Long, toleranceUs: Long) {
+        if (mirrorUs != null || sourceTimeUs + toleranceUs < fromUs) return
+        if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
+    }
+
+    private fun needsSeekTo(sourceTimeUs: Long, toleranceUs: Long): Boolean {
+        val backwards = sourceTimeUs < shownTimeUs - toleranceUs
+        val farAhead = sourceTimeUs > shownTimeUs + SEEK_AHEAD_US
+        return needsSeek || (hasFrame && (backwards || farAhead))
     }
 
     /**
@@ -350,19 +364,28 @@ internal class VideoFrameSource(
     }
 
     private fun seekTo(timeUs: Long) {
+        startSeek(timeUs)
+        awaitSeek()
+    }
+
+    /** Has the decoder thread seek; [awaitSeek] before anything else is asked of the decoder. */
+    private fun startSeek(timeUs: Long) {
         // A frame on its way to the texture would come out after the seek: take it now.
         if (sentTimeUs != NONE) latchSent()
         synchronized(lock) {
             seekRequestUs = timeUs
             lock.notifyAll()
-            while (seekRequestUs != NONE) {
-                failure?.let { throw IllegalStateException("The decoder failed", it) }
-                lock.wait()
-            }
         }
         needsSeek = false
         shownTimeUs = timeUs
         lastDecodedUs = Long.MIN_VALUE
+    }
+
+    private fun awaitSeek() = synchronized(lock) {
+        while (seekRequestUs != NONE) {
+            failure?.let { throw IllegalStateException("The decoder failed", it) }
+            lock.wait()
+        }
     }
 
     /** The first decoded frame, if the decoder has one ready. */
@@ -446,7 +469,8 @@ internal class VideoFrameSource(
         inputDone = false
         synchronized(lock) {
             seekKeyUs = keyUs ?: NONE
-            seekRequestUs = NONE
+            // A newer request may have come meanwhile: that one is still to be done.
+            if (seekRequestUs == timeUs) seekRequestUs = NONE
             lock.notifyAll()
         }
     }

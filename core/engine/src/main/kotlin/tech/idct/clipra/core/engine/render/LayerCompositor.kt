@@ -17,6 +17,8 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import tech.idct.clipra.core.engine.media.CutoutMasks
+import tech.idct.clipra.core.engine.preview.PreviewTuning
+import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.engine.render.transitions.TransitionPass
 import tech.idct.clipra.core.model.Behind
 import tech.idct.clipra.core.model.BlendMode
@@ -157,11 +159,36 @@ private class LayerCompositorProgram(
         trace("cosmos:draw") { draw(scrubUs ?: presentationTimeUs) }
     }
 
+    /** Has the decoders of all the clips at [timeUs] look for their frames side by side. */
+    private fun prepareVideos(timeUs: Long) {
+        if (!PreviewTuning.isOn(Switch.Together)) return
+        for (layer in timeline.layers) {
+            if (layer.hidden) continue
+            for (clip in layer.clips) {
+                val source = clip.source as? RenderSource.Video ?: continue
+                if (!clip.isActiveAt(timeUs)) continue
+                val atUs = sourceTimeUs(clip, source, timeUs)
+                videoSources[clip.id]?.prepare(atUs, frameToleranceUs)
+            }
+        }
+    }
+
+    /**
+     * Where [clip]'s media is at [timeUs]. In a transition the clip runs on past its end or
+     * starts early; outside the file the nearest frame holds.
+     */
+    private fun sourceTimeUs(clip: RenderClip, source: RenderSource.Video, timeUs: Long): Long {
+        val frameUs = 1_000_000L / timeline.frameRate
+        return (source.inPointUs + clip.sourceOffsetAt(timeUs))
+            .coerceIn(0, maxOf(0, source.durationUs - frameUs))
+    }
+
     private fun draw(presentationTimeUs: Long) {
         // A paused export holds the frame here; the encoder and muxer simply wait.
         gate?.awaitOpen()
         val started = System.nanoTime()
         transitionPass.warmUpIfAsked()
+        prepareVideos(presentationTimeUs)
         val output = IntArray(1).also {
             GLES20.glGetIntegerv(
                 GLES20.GL_FRAMEBUFFER_BINDING,
@@ -1081,11 +1108,7 @@ private class LayerCompositorProgram(
      * emulator, and a dissolve across such a cut came out as a hard cut.
      */
     private fun videoFrame(clip: RenderClip, source: RenderSource.Video, timeUs: Long): ClipFrame? {
-        // In a transition the clip runs on past its end or starts early; outside the file the
-        // nearest frame holds.
-        val frameUs = 1_000_000L / timeline.frameRate
-        val sourceTimeUs = (source.inPointUs + clip.sourceOffsetAt(timeUs))
-            .coerceIn(0, maxOf(0, source.durationUs - frameUs))
+        val sourceTimeUs = sourceTimeUs(clip, source, timeUs)
         // A reversed clip (#22) plays its copy laid out back to front forwards once it is made
         // (the preview, #229), and its media back to front until then and in the export.
         val backwards = clip.speed.reverse && (clip.speed.rate > 0 || clip.speed.ramp != null)
