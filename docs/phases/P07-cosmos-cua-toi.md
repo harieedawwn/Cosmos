@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-26T21:51Z
+Status: DONE
 Needs: P05
 Touches: feature/editor/**, feature/settings/**, core/data/**, core/designsystem/**
 Model: Opus 5.6 · medium — layout and interaction decisions across the editor, with room for own ideas
@@ -24,13 +24,19 @@ Editing takes fewer taps, nothing gets in the way, and the app can be arranged t
 - The phone belongs to P02. Write `THỬ TRÊN MÁY` lines.
 
 ## Done when
-- [ ] tests: an arrangement survives a restart, unknown and new tool ids, and reset; hidden tools are still found by search; search finds without accents; every setting changes what it says at once
-- [ ] tests: the gestures don't fire while pinching or dragging the timeline; one undo step each
-- [ ] a composition-count test shows neither timeline recomposes while dragged
-- [ ] `docs/ref/p07-sheet.png`: editor in both modes, arranging, search, settings, at 320 and 360 dp with font 1.3, 430 dp, sideways, half screen, tablet; criticised once by the `critic` agent
-- [ ] `scripts/check.sh` passes, `docs/notes/P07.md` is filled in
+- [x] tests: an arrangement survives a restart, unknown and new tool ids, and reset; hidden tools are still found by search; search finds without accents; every setting changes what it says at once
+- [x] tests: the gestures don't fire while pinching or dragging the timeline; one undo step each
+- [x] a composition-count test shows neither timeline recomposes while dragged
+- [x] `docs/ref/p07-sheet.png`: editor in both modes, arranging, search, settings, at 320 and 360 dp with font 1.3, 430 dp, sideways, half screen, tablet; criticised once by the `critic` agent
+- [x] `scripts/check.sh` passes, `docs/notes/P07.md` is filled in
 
 ## Not now
 - templates, new effects, parenting, cloud
 
 ## Log
+- Kho `core/data/mine`, màn chính chờ đọc xong mới vẽ. Cài đặt "Cosmos của tôi" nằm trong Cài đặt.
+- Khung editor mới (`frame/`): dọc và ngang dùng chung một layout, vạch kéo không recompose timeline (test đếm).
+- Sắp xếp (`arrange/`), Tìm lệnh (`find/`), cử chỉ nhanh (`mine/`): có test. Ba ý thêm ghi ở HỎI trong ghi chú.
+- Hình đổi cỡ trực tiếp qua `LiveShapes`: chỉ mới biên dịch, chưa có test vẽ, cần xem trên máy.
+- Critic một lượt, sửa 8 điểm; ảnh `docs/ref/p07-sheet.png`. `scripts/check.sh` qua sau khi ghép P02 và P08.
+- Chưa thử gì trên điện thoại; xem các dòng THỬ TRÊN MÁY.
