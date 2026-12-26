@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T14:17Z
 Needs: none
 Touches: app/**, monetization/**, feature/export/**, feature/settings/**, settings.gradle.kts, gradle.properties, build-logic/**, benchmark/**, scripts/phone/**
 Model: Opus 5.6 · low — build and wiring work across modules, every step checked by the compiler or the phone
