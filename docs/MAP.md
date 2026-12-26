@@ -7,9 +7,10 @@
 | `core/engine/` | decoding, compositor, preview, proxies, export; `render/transitions/` one file per transition, `color/` auto colour |
 | `core/audio/` | mixing, waveforms, sound effects |
 | `core/data/` | saving projects, settings |
-| `core/testing/` | helpers for unit tests only: file links and full folders on Windows |
+| `core/testing/` | helpers for unit tests only: file links and full folders on Windows, the windows a screen must fit (`Device`), cut words (`TextFits`) |
 | `core/designsystem/`, `core/fonts/` | theme and shared controls |
 | `core/designsystem/…/feel/` | every number for touch and motion (`Feel.kt`), haptics, press states |
+| `core/designsystem/…/motion/` | how one screen gives way to another; the only place that says so |
 | `core/designsystem/…/pad/`, `…/petal/` | the precision pad; the flower menu |
 | `feature/*` | one folder per screen group |
 | `feature/editor/…/track/` | the phone's timeline: main track rules, what is drawn, gestures |

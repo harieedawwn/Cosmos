@@ -4,12 +4,13 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import javax.inject.Inject
 
-/** Clipra's own language (#337): the phone's, or English or Polish whatever the phone uses. */
+/** Clipra's own language (#337): the phone's, or one of these whatever the phone uses. */
 enum class AppLanguage(
     /** The language tag Clipra asks for; empty to follow the phone. */
     val tag: String,
 ) {
     System(""),
+    Vietnamese("vi"),
     English("en"),
     Polish("pl"),
     ;

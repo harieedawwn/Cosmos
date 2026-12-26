@@ -10,4 +10,5 @@ android {
 
 dependencies {
     api(project(":core:fonts"))
+    implementation(libs.androidx.core)
 }

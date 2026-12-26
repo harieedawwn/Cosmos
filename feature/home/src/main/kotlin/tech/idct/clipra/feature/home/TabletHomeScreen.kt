@@ -54,7 +54,9 @@ import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Format
+import tech.idct.clipra.core.designsystem.R as DesignR
 
 /** How the tablet home orders recent projects. */
 enum class ProjectOrder { LastEdited, Name }
@@ -85,7 +87,7 @@ fun TabletHomeScreen(
     projectActions: ProjectActions,
     panel: NewProjectPanel,
     modifier: Modifier = Modifier,
-) {
+) = ClipraTheme(porcelain = true) {
     val colors = ClipraTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(ProjectOrder.LastEdited) }
@@ -121,6 +123,22 @@ fun TabletHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
+                fullWidth {
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        SilkPanel(
+                            CosmosMode.Edit,
+                            EFFECT_HEIGHT.dp,
+                            panel.onCreate,
+                            Modifier.weight(1f).testTag("new-project"),
+                        ) { NewVideo(plus = false) }
+                        SilkPanel(
+                            CosmosMode.Effect,
+                            EFFECT_HEIGHT.dp,
+                            actions.onNewEffect,
+                            Modifier.weight(1f).testTag("new-effect"),
+                        ) { NewEffect() }
+                    }
+                }
                 fullWidth { QuickActionsRow(actions, panel) }
                 fullWidth { AiCard(aiStatus, actions.onModels) }
                 fullWidth {
@@ -197,7 +215,7 @@ private fun Header(query: String, onQuery: (String) -> Unit, actions: HomeAction
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Image(
-            painter = painterResource(ClipraIcons.Logo),
+            painter = painterResource(DesignR.drawable.cosmos_logo),
             contentDescription = null,
             modifier = Modifier.size(32.dp),
         )
@@ -302,25 +320,25 @@ private fun HeaderButton(
 /** Auto captions, Text card, Mosaic layout and Import from Gallery. */
 @Composable
 private fun QuickActionsRow(actions: HomeActions, panel: NewProjectPanel) {
-    val feature = ClipraTheme.colors.feature
+    val tint = ClipraTheme.colors.accent
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         QuickAction(
             R.string.home_quick_captions,
             ClipraIcons.Captions,
-            feature.captions,
+            tint,
             actions.onAutoCaptions,
         )
-        QuickAction(R.string.home_quick_text, ClipraIcons.Text, feature.text, panel.onTextCard)
+        QuickAction(R.string.home_quick_text, ClipraIcons.Text, tint, panel.onTextCard)
         QuickAction(
             R.string.home_quick_mosaic,
             ClipraIcons.Mosaic,
-            feature.mosaic,
+            tint,
             actions.onMosaic,
         )
         QuickAction(
             R.string.home_tablet_import,
             ClipraIcons.Image,
-            ClipraTheme.colors.onDeviceText,
+            tint,
             panel.onImport,
         )
     }

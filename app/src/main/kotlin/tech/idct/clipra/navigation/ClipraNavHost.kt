@@ -2,15 +2,19 @@ package tech.idct.clipra.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.first
 import tech.idct.clipra.BuildConfig
+import tech.idct.clipra.core.designsystem.adaptive.WindowGround
 import tech.idct.clipra.core.designsystem.gallery.DesignSystemGallery
+import tech.idct.clipra.core.designsystem.motion.rememberScreenMotion
 import tech.idct.clipra.core.designsystem.placeholder.Board
 import tech.idct.clipra.core.designsystem.placeholder.BoardPlaceholder
 import tech.idct.clipra.core.engine.export.ExportState
@@ -121,9 +125,22 @@ fun ClipraNavHost(
             },
         )
     }
+    val current by navController.currentBackStackEntryAsState()
+    val destination = current?.destination
+    WindowGround(porcelain = destination == null || onPorcelain.any { destination.hasRoute(it) })
+    val motion = rememberScreenMotion()
     NavHost(
         navController = navController,
         startDestination = if (onboarded) MainRoute else OnboardingRoute,
+        // Every way from screen to screen, set here and nowhere else: what is left out falls back
+        // to the library's own, which shrinks a screen left by the back gesture.
+        enterTransition = { motion.enter() },
+        exitTransition = { motion.exit() },
+        popEnterTransition = { motion.popEnter() },
+        popExitTransition = { motion.popExit() },
+        predictivePopEnterTransition = { motion.popEnter() },
+        predictivePopExitTransition = { motion.gestureExit() },
+        sizeTransform = { null },
     ) {
         homeScreens(
             homeActions(navController),
@@ -141,6 +158,11 @@ fun ClipraNavHost(
                 },
                 onCreatedToCaptions = { id ->
                     navController.navigate(EditorRoute(id, pickMedia = true, autoCaptions = true)) {
+                        popUpTo<NewProjectRoute> { inclusive = true }
+                    }
+                },
+                onCreatedInEffect = { id ->
+                    navController.navigate(EditorRoute(id, mode = EditorRoute.EFFECT)) {
                         popUpTo<NewProjectRoute> { inclusive = true }
                     }
                 },
@@ -266,6 +288,7 @@ fun ClipraNavHost(
 /** Where Home's buttons lead (#339), through [navController]. */
 internal fun homeActions(navController: NavController): HomeActions = HomeActions(
     onNewProject = { navController.navigate(NewProjectRoute()) },
+    onNewEffect = { navController.navigate(NewProjectRoute(effect = true)) },
     onOpenProject = { navController.navigate(EditorRoute(it)) },
     // A new project, its media, then Auto captions (#231).
     onAutoCaptions = { navController.navigate(NewProjectRoute(captions = true)) },
@@ -303,6 +326,18 @@ internal fun NavController.openExport(state: ExportState) {
     }
     navigate(ExportProgressRoute()) { popUpTo<ExportProgressRoute> { inclusive = true } }
 }
+
+/** The screens on home's light ground; the others lie on the dark bench. */
+private val onPorcelain = listOf(
+    MainRoute::class,
+    NewProjectRoute::class,
+    ExportRoute::class,
+    ExportProgressRoute::class,
+    ExportDoneRoute::class,
+    SettingsRoute::class,
+    LicensesRoute::class,
+    LicenseRoute::class,
+)
 
 /** Onboarding is passed through: Back never returns to it. */
 private val passThroughBoards = setOf(ModelsBoards.onboarding)

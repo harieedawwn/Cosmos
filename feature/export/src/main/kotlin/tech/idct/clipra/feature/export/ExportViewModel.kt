@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -66,6 +67,10 @@ class ExportViewModel @Inject constructor(
     private val projectId: String? = savedState.get<String>("projectId")
     private val playheadUs: Long = savedState.get<Long>("playheadUs") ?: 0L
     private val mutableState = MutableStateFlow(ExportUiState())
+    private val pace = ExportPace(context)
+
+    /** The settings as they stood when Android ended the app with Export open. */
+    private var kept: ExportSettings? by savedState.saved(key = "settings") { null }
     private val stills by lazy { StillRenderer(context) }
     private var session: ProjectSession? = null
     private var previewJob: Job? = null
@@ -80,14 +85,16 @@ class ExportViewModel @Inject constructor(
             session = opened
             val project = opened.project
             // A project's first export starts from the defaults in Settings (#74).
-            val wanted = project.exportSettings ?: settings.exportDefaults.first().copy(
+            val before = kept
+            val wanted = before ?: project.exportSettings ?: settings.exportDefaults.first().copy(
                 resolution = project.format.resolution,
                 frameRate = project.format.frameRate,
             )
             mutableState.update { it.copy(project = project) }
             // The cover is the frame at the playhead (#59).
-            change(wanted.copy(coverUs = playheadUs))
-            drawCover(playheadUs)
+            val coverUs = before?.coverUs ?: playheadUs
+            change(wanted.copy(coverUs = coverUs))
+            drawCover(coverUs)
         }
     }
 
@@ -96,9 +103,14 @@ class ExportViewModel @Inject constructor(
         val project = state.value.project ?: return
         viewModelScope.launch {
             val (fitted, support) = withContext(Dispatchers.Default) { fit(project, settings) }
+            kept = fitted
             mutableState.update { it.copy(settings = fitted, support = support) }
         }
     }
+
+    /** About how long an export with [settings] takes on this phone, once it has done one. */
+    fun seconds(settings: ExportSettings): Int? =
+        state.value.project?.let { pace.seconds(it, settings) }
 
     /**
      * Draws [count] frames along the project from the proxies, for the tablet's Export (#70);

@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-26T17:08Z
+Status: PARTIAL
 Needs: P03
 Touches: app/**, feature/home/**, feature/export/**, feature/settings/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/motion/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/adaptive/**
 Model: Opus 5.6 · low — small known pieces across modules, each provable by a test or screenshot
@@ -22,13 +22,18 @@ Moving between screens feels calm and expensive, and never shrinks. Home, export
 - The app opens on home without a white or black flash (splash in porcelain with the flower).
 
 ## Done when
-- [ ] a test walks home, project, export, settings and back by every path and finds no scale and no size animation; with "remove animations" every change is instant
+- [x] a test walks home, project, export, settings and back by every path and finds no scale and no size animation; with "remove animations" every change is instant
 - [ ] screenshots of home, export, settings and editor in `docs/ref/p06-sheet.png`: 320 and 360 dp with font 1.3, 430 dp, landscape, split screen, tablet, light and dark system theme; no cut word, nothing under the camera hole or the navigation bar (gesture and three buttons)
-- [ ] state survives rotation, split screen and the system killing the app in the background: same project, same screen, same playhead
-- [ ] lint reports no missing Vietnamese string in the whole app
-- [ ] `scripts/check.sh --full` passes and `docs/notes/P06.md` is filled in
+- [x] state survives rotation, split screen and the system killing the app in the background: same project, same screen, same playhead
+- [x] lint reports no missing Vietnamese string in the whole app
+- [x] `scripts/check.sh --full` passes and `docs/notes/P06.md` is filled in
 
 ## Not now
 - editor layout (P05), engine (P02), new features
 
 ## Log
+- The shrink was the library's back gesture (scale to 0.7; 45 frames of fade even with animations off): `ScreenMotionTest` fails on the defaults, passes on `motion/ScreenMotion.kt`, which now sets every transition.
+- Export: two choices with size, and time learnt from this phone's own exports (none before the first). Cosmos Effect opens in Effect, on tablets too. Porcelain on tablet home, export and settings; settings offer only codecs the phone has.
+- Vietnamese: lint finds none missing (it still stops on one Polish string, `SmokeRun.kt` API 30 and `local.properties`).
+- Still open in the sheet: the editor cuts "Xuất" at 320 dp with font 1.3 and hides its tracks sideways and in half screen; needs P05 (notes).
+- Dropped: shared element. Not tried on a phone: gestures, splash, video during a change (notes).

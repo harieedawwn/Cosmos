@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_title_settings">Cài đặt</string>
+    <string name="app_title_board_index">Mọi màn hình</string>
+    <string name="app_title_design_system">Bộ giao diện</string>
+</resources>

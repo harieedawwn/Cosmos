@@ -10,49 +10,6 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** How long ago a project was edited, in the buckets Home shows ("Edited 2 h ago"). */
-sealed interface EditedAgo {
-    data object JustNow : EditedAgo
-
-    data class Minutes(val count: Int) : EditedAgo
-
-    data class Hours(val count: Int) : EditedAgo
-
-    data object Yesterday : EditedAgo
-
-    data class Days(val count: Int) : EditedAgo
-
-    data object LastWeek : EditedAgo
-
-    data class On(val date: LocalDate) : EditedAgo
-
-    companion object {
-        /**
-         * Under a minute: just now. Under an hour: minutes. Earlier today: hours. The calendar
-         * day before: yesterday. Then days up to a week, "last week" up to two, and the date.
-         */
-        fun of(
-            nowMillis: Long,
-            thenMillis: Long,
-            zone: ZoneId = ZoneId.systemDefault(),
-        ): EditedAgo {
-            val minutes = (nowMillis - thenMillis).coerceAtLeast(0) / 60_000
-            val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
-            val day = Instant.ofEpochMilli(thenMillis).atZone(zone).toLocalDate()
-            val days = ChronoUnit.DAYS.between(day, today).toInt()
-            return when {
-                minutes < 1 -> JustNow
-                minutes < 60 -> Minutes(minutes.toInt())
-                days <= 0 -> Hours((minutes / 60).toInt())
-                days == 1 -> Yesterday
-                days < 7 -> Days(days)
-                days < 14 -> LastWeek
-                else -> On(day)
-            }
-        }
-    }
-}
-
 /** The day a project was last edited, as the phone's cards say it. */
 sealed interface EditedDay {
     data object Today : EditedDay

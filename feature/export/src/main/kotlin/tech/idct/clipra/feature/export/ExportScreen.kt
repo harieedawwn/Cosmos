@@ -7,11 +7,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,14 +36,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.LocalWindowLayout
@@ -74,8 +78,9 @@ data class EncoderSupport(
 )
 
 /**
- * Export (Export board): resolution, frame rate, codec, quality and captions, with the size
- * estimate of the spec. Options the phone can't encode stay visible, disabled, with the reason.
+ * Export (docs/ref/ui-2): the picture, two honest choices with their size and time, and every
+ * setting behind "own settings". Options the phone can't encode stay visible there, disabled, with
+ * the reason.
  */
 @Composable
 fun ExportScreen(
@@ -88,32 +93,93 @@ fun ExportScreen(
     modifier: Modifier = Modifier,
     /** The cover frame and the filmstrip the tablet shows (#70, TabletExport). */
     preview: ExportPreview = ExportPreview(),
-) {
-    if (LocalWindowLayout.current == WindowLayout.Tablet) {
-        TabletExport(project, settings, support, onChange, onExport, onBack, preview, modifier)
-        return
+    /** About how long an export takes; null while this phone has not shown it yet. */
+    seconds: (ExportSettings) -> Int? = { null },
+) = ClipraTheme(porcelain = true) {
+    val pick = rememberExportPick(project, settings, support)
+    val options: @Composable ColumnScope.(Boolean) -> Unit = { beside ->
+        ExportChoices(project, settings, support, pick, seconds, onChange, beside)
+        if (pick.own) ExportOptions(project, settings, support, onChange)
     }
-    val colors = ClipraTheme.colors
+    if (LocalWindowLayout.current == WindowLayout.Tablet) {
+        TabletExport(
+            project,
+            settings,
+            pick,
+            { options(false) },
+            onChange,
+            onExport,
+            onBack,
+            preview,
+            modifier,
+        )
+        return@ClipraTheme
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(ClipraTheme.colors.background)
             .safeDrawingPadding()
             .testTag("screen:Export"),
     ) {
         ScreenHeader(title = stringResource(R.string.export_title_export), onNavigate = onBack)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            ProjectSummary(project, preview.cover)
-            ExportOptions(project, settings, support, onChange)
-            AlsoSave(project, settings, onChange)
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // On its side the phone has no height for the picture over the choices.
+            val beside = maxWidth >= 600.dp && maxHeight < 420.dp
+            val room = maxHeight
+            // The choices and the button come first; the picture takes what they leave.
+            val left = room - 200.dp - 150.dp * LocalDensity.current.fontScale
+            val cover = minOf(left, room * if (pick.own) 0.22f else 0.45f)
+            Row {
+                if (beside) {
+                    Box(
+                        modifier = Modifier.weight(0.6f).fillMaxHeight().padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Cover(project, preview.cover, room) }
+                }
+                Column(Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (!beside && cover >= 72.dp) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Cover(project, preview.cover, cover)
+                            }
+                        }
+                        options(beside)
+                        if (pick.own) AlsoSave(project, settings, onChange)
+                    }
+                    Estimate(project, settings, onExport, detail = pick.own)
+                }
+            }
         }
-        Estimate(project, settings, onExport)
+    }
+}
+
+/** The project's picture at the playhead, whole, no higher than [height]. */
+@Composable
+private fun Cover(project: Project, cover: Bitmap?, height: Dp) {
+    val size = project.format.outputSize
+    Box(
+        modifier = Modifier
+            .heightIn(max = height)
+            .aspectRatio(size.width.toFloat() / size.height)
+            .clip(ClipraTheme.shapes.card)
+            .background(ClipraTheme.colors.surfaceRaised)
+            .testTag("export-cover"),
+    ) {
+        cover?.let {
+            Image(
+                bitmap = remember(it) { it.asImageBitmap() },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
@@ -289,100 +355,58 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** The project's name and length beside its cover frame, as the Export board shows it. */
+/** The way out: save, and with [detail] the size and data rate of the settings above it. */
 @Composable
-private fun ProjectSummary(project: Project, cover: Bitmap?) {
-    val colors = ClipraTheme.colors
-    val type = ClipraTheme.typography
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val ratio = project.format.ratio
-        val scale = 56f / maxOf(ratio.width, ratio.height)
-        Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size((ratio.width * scale).dp, (ratio.height * scale).dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colors.surfaceRaised)
-                    .testTag("export-cover"),
-            ) {
-                cover?.let {
-                    Image(
-                        bitmap = remember(it) { it.asImageBitmap() },
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = project.name, style = type.sectionTitle, color = colors.textPrimary)
-            Text(
-                text = stringResource(
-                    R.string.export_project_line,
-                    formatDuration(project.durationUs),
-                    ratio.label,
-                    pluralStringResource(
-                        R.plurals.export_layers,
-                        project.layers.size,
-                        project.layers.size,
-                    ),
-                ),
-                style = type.meta.copy(fontSize = type.chip.fontSize),
-                color = colors.textSecondary,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun Estimate(project: Project, settings: ExportSettings, onExport: () -> Unit) {
+internal fun Estimate(
+    project: Project,
+    settings: ExportSettings,
+    onExport: () -> Unit,
+    detail: Boolean,
+) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     Column {
-        HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
+        if (detail) HorizontalDivider(thickness = 1.dp, color = colors.borderSubtle)
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // One line; with large fonts (#75) the rate moves under the size instead of
             // squeezing it.
-            FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.export_estimate),
-                    style = type.body,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-                Text(
-                    text = stringResource(
-                        R.string.export_megabytes,
-                        formatEstimate(settings.estimatedMegabytes(project.durationUs)),
-                    ),
-                    style = type.metaStrong.copy(fontSize = type.screenTitle.fontSize),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(end = 8.dp).testTag("estimate"),
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = stringResource(
-                        R.string.export_rate,
-                        "%.1f".format(settings.videoMbps),
-                        settings.codec.label(),
-                    ),
-                    style = type.meta.copy(fontSize = type.chip.fontSize),
-                    color = colors.textSecondary,
-                )
+            if (detail) {
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.export_estimate),
+                        style = type.body,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.export_megabytes,
+                            formatEstimate(settings.estimatedMegabytes(project.durationUs)),
+                        ),
+                        style = type.metaStrong.copy(fontSize = type.screenTitle.fontSize),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 8.dp).testTag("estimate"),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = stringResource(
+                            R.string.export_rate,
+                            "%.1f".format(settings.videoMbps),
+                            settings.codec.label(),
+                        ),
+                        style = type.meta.copy(fontSize = type.chip.fontSize),
+                        color = colors.textSecondary,
+                    )
+                }
             }
             PrimaryButton(
                 text = stringResource(R.string.export_to_gallery),
                 onClick = onExport,
-                leadingIcon = ClipraIcons.Export,
                 enabled = project.durationUs > 0,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -393,7 +417,7 @@ internal fun Estimate(project: Project, settings: ExportSettings, onExport: () -
     }
 }
 
-private fun Resolution.exportLabel(): String = when (this) {
+internal fun Resolution.exportLabel(): String = when (this) {
     Resolution.HD -> "720p"
     Resolution.FHD -> "1080p"
     Resolution.QHD -> "2K"

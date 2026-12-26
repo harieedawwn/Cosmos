@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
 
     // The view model's test builds the real stores and ModelManager, which reads WorkManager.
+    testImplementation(project(":core:testing"))
     testImplementation(libs.androidx.datastore.preferences)
     testImplementation(libs.androidx.work.testing)
 }

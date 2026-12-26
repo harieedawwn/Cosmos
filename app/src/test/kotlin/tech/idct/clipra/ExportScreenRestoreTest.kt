@@ -4,15 +4,23 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Parcel
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -23,12 +31,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.engine.export.ExportManager
@@ -115,6 +125,49 @@ class ExportScreenRestoreTest {
         back()
         waitFor("screen:Main")
         assertGone("screen:ExportDone")
+    }
+
+    /** The same project, on the same screen, at the same moment (P06). */
+    @Test
+    fun theEditorComesBackAtItsPlayheadAfterAndroidEndedTheApp() {
+        openEditor()
+        val at = moveThePlayhead()
+
+        restore { endProcess() }
+
+        waitFor("screen:Editor")
+        compose.waitUntil(WAIT_MS) { clock() == at }
+    }
+
+    /** The settings being chosen come back too, not the ones the project was opened with. */
+    @Test
+    fun exportComesBackWithItsSettingsAfterAndroidEndedTheApp() {
+        openEditor()
+        compose.onNodeWithTag("export").performClick()
+        waitFor("own-settings")
+        compose.onNodeWithTag("own-settings").performScrollTo().performClick()
+        compose.onNodeWithText("60").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        restore { endProcess() }
+
+        waitFor("screen:Export")
+        waitFor("custom-bitrate")
+        compose.onNodeWithText("60").assertIsSelected()
+    }
+
+    /** Turning the phone, or half a screen, changes the window and nothing else. */
+    @Test
+    fun theEditorKeepsItsPlaceWhenTheWindowChanges() {
+        openEditor()
+        val at = moveThePlayhead()
+        listOf("w844dp-h390dp-land", "w390dp-h400dp-port", "w390dp-h844dp-port").forEach {
+            RuntimeEnvironment.setQualifiers(it)
+            activity.configurationChange()
+            waitFor("screen:Editor")
+            compose.waitForIdle()
+            assertEquals(it, at, clock())
+        }
     }
 
     @Test
@@ -390,6 +443,26 @@ class ExportScreenRestoreTest {
     private fun endProcess() {
         exports.cancel()
         exports.dismiss()
+    }
+
+    /** Drags the timeline a little; returns the time it then says. */
+    private fun moveThePlayhead(): String {
+        val start = clock()
+        compose.onNodeWithTag("tracks").performTouchInput {
+            swipe(center, center - Offset(width / 4f, 0f), durationMillis = 400)
+        }
+        compose.waitForIdle()
+        val moved = clock()
+        assertNotEquals(start, moved)
+        return moved
+    }
+
+    /** The playhead's time over the timeline, such as "0:01.3". */
+    private fun clock(): String {
+        val inTransport = hasAnyAncestor(hasTestTag("transport"))
+        return compose.onAllNodes(inTransport and hasText(":", substring = true), true)
+            .fetchSemanticsNodes()
+            .firstOrNull()?.config?.get(SemanticsProperties.Text)?.first()?.text.orEmpty()
     }
 
     private fun put(state: ExportState) {

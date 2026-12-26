@@ -50,6 +50,8 @@ data class ClipraColors(
     /** The tools' tray: its base colour under the silk, and a control lying on it. */
     val tray: Color,
     val trayControl: Color,
+    /** The ground of the chosen one of two answers, on porcelain (Export). */
+    val chosen: Color = Color(0xFF3A1B0A),
     /** The custom colour swatch (Text board): a colour wheel. */
     val colorWheel: List<Color> = listOf(
         Color(0xFFFF5A36),

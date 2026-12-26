@@ -2,9 +2,9 @@ package tech.idct.clipra.feature.home
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import tech.idct.clipra.core.models.ModelCatalog
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -14,27 +14,21 @@ class HomeFormatTest {
     private val zone: ZoneId = ZoneOffset.UTC
     private val now = LocalDateTime.of(2026, 10, 28, 18, 30)
 
-    private fun ago(then: LocalDateTime) = EditedAgo.of(now.toMillis(), then.toMillis(), zone)
+    private fun day(then: LocalDateTime) = EditedDay.of(now.toMillis(), then.toMillis(), zone)
 
     private fun LocalDateTime.toMillis() = atZone(zone).toInstant().toEpochMilli()
 
     @Test
-    fun editedAgoBuckets() {
-        assertEquals(EditedAgo.JustNow, ago(now.minusSeconds(30)))
-        assertEquals(EditedAgo.Minutes(5), ago(now.minusMinutes(5)))
-        assertEquals(EditedAgo.Hours(2), ago(now.minusHours(2)))
-        // Still today: hours, even if many.
-        assertEquals(EditedAgo.Hours(18), ago(now.minusHours(18).minusMinutes(20)))
-        // The calendar day before, even if under 24 hours ago.
-        assertEquals(EditedAgo.Yesterday, ago(LocalDateTime.of(2026, 10, 27, 23, 0)))
-        assertEquals(EditedAgo.Days(3), ago(now.minusDays(3)))
-        assertEquals(EditedAgo.LastWeek, ago(now.minusDays(8)))
-        assertEquals(EditedAgo.On(LocalDate.of(2026, 10, 1)), ago(now.minusDays(27)))
+    fun theDayAProjectWasEdited() {
+        // Still today, however many hours ago; yesterday even if under 24 hours ago.
+        assertEquals(EditedDay.Today, day(now.minusHours(18).minusMinutes(20)))
+        assertEquals(EditedDay.Yesterday, day(LocalDateTime.of(2026, 10, 27, 23, 0)))
+        assertTrue(day(now.minusDays(3)) is EditedDay.On)
     }
 
     @Test
-    fun aClockSetBackwardsCountsAsJustNow() {
-        assertEquals(EditedAgo.JustNow, ago(now.plusMinutes(3)))
+    fun aClockSetBackwardsCountsAsToday() {
+        assertEquals(EditedDay.Today, day(now.plusMinutes(3)))
     }
 
     @Test

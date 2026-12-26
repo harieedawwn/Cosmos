@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="export_title_export">Eksport</string>
+    <string name="export_choice_light">Ładnie i lekko</string>
+    <string name="export_choice_sharpest">Najostrzej</string>
+    <string name="export_choice_detail">%1$s, %2$d kl./s</string>
+    <string name="export_size">Około %1$s\u00A0MB</string>
+    <string name="export_size_seconds">Około %1$s\u00A0MB, %2$d\u00A0s</string>
+    <string name="export_size_minutes">Około %1$s\u00A0MB, %2$d\u00A0min</string>
+    <string name="export_own_settings">Własne ustawienia</string>
     <string name="export_title_export_progress">Eksportowanie</string>
     <string name="export_title_export_done">Zapisano w Galerii</string>
     <string name="export_resolution">Rozdzielczość</string>

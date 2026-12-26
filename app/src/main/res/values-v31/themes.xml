@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later draw the opening screen themselves: the flower on porcelain, home's
+         ground, so the app opens without a flash of another colour. -->
+    <style name="Theme.Clipra" parent="Theme.Clipra.Base">
+        <item name="android:windowBackground">@color/launcher_ground</item>
+        <item name="android:windowSplashScreenBackground">@color/launcher_ground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/opening_flower</item>
+    </style>
+</resources>

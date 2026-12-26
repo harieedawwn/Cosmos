@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -78,41 +80,46 @@ fun HomeScreen(
     val projects = recent.orEmpty()
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val direction = LocalLayoutDirection.current
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(ClipraTheme.colors.background)
             .testTag("screen:Main"),
     ) {
+        // On its side, the two panels lie next to each other and more projects fit in a row.
+        val wide = maxWidth >= WIDE.dp
+        val half: LazyGridItemSpanScope.() -> GridItemSpan =
+            { GridItemSpan(if (wide) maxLineSpan / 2 else maxLineSpan) }
+        val videoHeight = if (wide) EFFECT_HEIGHT else VIDEO_HEIGHT
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Fixed(if (wide) 4 else 2),
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("home"),
             contentPadding = PaddingValues(
                 start = 20.dp + insets.calculateStartPadding(direction),
                 end = 20.dp + insets.calculateEndPadding(direction),
-                top = 12.dp + insets.calculateTopPadding(),
+                top = 4.dp + insets.calculateTopPadding(),
                 bottom = 24.dp + insets.calculateBottomPadding(),
             ),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             fullWidth { Brand(actions, projectActions.onImport) }
-            fullWidth {
+            item(span = half) {
                 SilkPanel(
                     CosmosMode.Edit,
-                    188.dp,
+                    videoHeight.dp,
                     actions.onNewProject,
                     Modifier.testTag("new-project"),
                 ) {
-                    NewVideo()
+                    NewVideo(plus = !wide)
                 }
             }
-            fullWidth {
+            item(span = half) {
                 SilkPanel(
                     CosmosMode.Effect,
-                    104.dp,
+                    EFFECT_HEIGHT.dp,
                     actions.onNewEffect,
                     Modifier.testTag("new-effect"),
                 ) {
@@ -137,7 +144,6 @@ fun HomeScreen(
                     nowMillis = nowMillis,
                     onOpen = { actions.onOpenProject(project.id) },
                     actions = projectActions,
-                    plain = true,
                 )
             }
         }
@@ -147,6 +153,11 @@ fun HomeScreen(
 /** How many projects show before "All" is tapped. */
 private const val FEW = 6
 
+/** The panels' heights, and the width from which they share a row, in dp (docs/DESIGN.md). */
+private const val VIDEO_HEIGHT = 148
+internal const val EFFECT_HEIGHT = 84
+private const val WIDE = 600
+
 private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) =
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
@@ -155,15 +166,14 @@ private fun Brand(actions: HomeActions, onImport: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .padding(bottom = 8.dp),
+            .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Image(
             painter = painterResource(DesignR.drawable.cosmos_logo),
             contentDescription = null,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(32.dp),
         )
         Text(
             text = stringResource(R.string.home_brand),
@@ -230,7 +240,7 @@ private fun MoreMenu(actions: HomeActions, onImport: () -> Unit) {
 
 /** A fold of silk that is a button. */
 @Composable
-private fun SilkPanel(
+internal fun SilkPanel(
     mode: CosmosMode,
     height: Dp,
     onClick: () -> Unit,
@@ -261,20 +271,26 @@ private fun SilkPanel(
 }
 
 @Composable
-private fun NewVideo() {
+internal fun BoxScope.NewVideo(plus: Boolean) {
     val colors = ClipraTheme.colors
     val ink = cosmosColors(CosmosMode.Edit, porcelain = false).onAccent
-    Column(modifier = Modifier.padding(22.dp)) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(colors.background),
-            contentAlignment = Alignment.Center,
-        ) {
-            ClipraIcon(ClipraIcons.Add, contentDescription = null, tint = colors.textPrimary)
+    Column(
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        if (plus) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                ClipraIcon(ClipraIcons.Add, contentDescription = null, tint = colors.textPrimary)
+            }
+            Spacer(Modifier.size(24.dp))
         }
-        Spacer(Modifier.size(38.dp))
         Text(
             text = stringResource(R.string.home_new_video),
             style = ClipraTheme.typography.screenTitle,
@@ -289,11 +305,11 @@ private fun NewVideo() {
 }
 
 @Composable
-private fun BoxScope.NewEffect() {
+internal fun BoxScope.NewEffect() {
     Column(
         modifier = Modifier
             .align(Alignment.CenterEnd)
-            .padding(horizontal = 22.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.End,
     ) {
         Text(
@@ -315,7 +331,6 @@ private fun BoxScope.NewEffect() {
 private fun ProjectsHeader(more: Boolean, onAll: () -> Unit) {
     Row(
         modifier = Modifier
-            .padding(top = 8.dp)
             .heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

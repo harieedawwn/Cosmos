@@ -25,6 +25,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
+import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.LocalWindowLayout
 import tech.idct.clipra.core.designsystem.adaptive.WindowLayout
 import tech.idct.clipra.core.designsystem.component.ReadableWidth
@@ -112,6 +113,7 @@ private fun ExportRoute(actions: ExportActions, viewModel: ExportViewModel = hil
             coverUs = state.settings.coverUs,
             onCover = viewModel::setCover,
         ),
+        seconds = { viewModel.seconds(it) },
     )
     // Media missing (#212): nothing starts until the user says what to do.
     if (state.leftOut.isNotEmpty()) {
@@ -158,7 +160,7 @@ private fun ExportProgressRoute(
         if (viewModel.shownElsewhere) actions.onBack()
         onPauseOrDispose { viewModel.setVisible(false) }
     }
-    ReadableWidth {
+    ExportGround {
         ExportProgressScreen(
             state = state,
             onKeepEditing = actions.onKeepEditing,
@@ -201,7 +203,7 @@ private fun SavedRoute(
     }
     val context = LocalContext.current
     val uri = Uri.parse(saved.uri)
-    ReadableWidth {
+    ExportGround {
         SavedScreen(
             saved = saved,
             onShare = { shareVideo(context, uri) },
@@ -210,6 +212,11 @@ private fun SavedRoute(
         )
     }
 }
+
+/** Porcelain, as home and the Export screen, and on a tablet no wider than reads well. */
+@Composable
+private fun ExportGround(content: @Composable () -> Unit) =
+    ClipraTheme(porcelain = true) { ReadableWidth(content = content) }
 
 /** Frames in the tablet's filmstrip (#70). */
 private const val STRIP_FRAMES = 12

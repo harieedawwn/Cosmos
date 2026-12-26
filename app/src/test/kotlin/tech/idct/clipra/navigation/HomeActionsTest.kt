@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tech.idct.clipra.feature.editor.EditorRoute
 import tech.idct.clipra.feature.home.MainRoute
+import tech.idct.clipra.feature.home.NewProjectRoute
 
 /**
  * Where Home's buttons lead (#339, #383), through a real [NavHostController]: a test of a
@@ -35,6 +36,7 @@ class HomeActionsTest {
         navigation.graph = navigation.createGraph(startDestination = MainRoute) {
             composable<MainRoute> {}
             composable<EditorRoute> {}
+            composable<NewProjectRoute> {}
         }
     }
 
@@ -55,6 +57,16 @@ class HomeActionsTest {
         assertEquals(
             EditorRoute("recent"),
             navigation.currentBackStackEntry!!.toRoute<EditorRoute>(),
+        )
+    }
+
+    @Test
+    fun cosmosEffectAsksForANewProjectInEffect() {
+        homeActions(navigation).onNewEffect()
+
+        assertEquals(
+            NewProjectRoute(effect = true),
+            navigation.currentBackStackEntry!!.toRoute<NewProjectRoute>(),
         )
     }
 }

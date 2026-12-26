@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="export_title_export">Export</string>
+    <string name="export_title_export">Export video</string>
+    <string name="export_choice_light">Good and light</string>
+    <string name="export_choice_sharpest">Sharpest</string>
+    <string name="export_choice_detail">%1$s, %2$d frames/s</string>
+    <string name="export_size">About %1$s\u00A0MB</string>
+    <string name="export_size_seconds">About %1$s\u00A0MB, %2$d\u00A0seconds</string>
+    <string name="export_size_minutes">About %1$s\u00A0MB, %2$d\u00A0min</string>
+    <string name="export_own_settings">Choose the settings</string>
     <string name="export_title_export_progress">Exporting</string>
     <string name="export_title_export_done">Saved to Gallery</string>
     <string name="export_resolution">Resolution</string>

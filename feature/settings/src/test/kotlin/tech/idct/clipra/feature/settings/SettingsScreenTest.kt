@@ -1,7 +1,6 @@
 package tech.idct.clipra.feature.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,7 +17,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.core.model.export.VideoCodec
 import java.util.Locale
@@ -56,7 +54,7 @@ class SettingsScreenTest {
 
     private fun show(state: SettingsUiState, locale: Locale = Locale.US) {
         Locale.setDefault(locale)
-        compose.setContent { ClipraTheme { SettingsScreen(state, actions) } }
+        compose.setContent { SettingsGround { SettingsScreen(state, actions) } }
     }
 
     @Test
@@ -64,7 +62,7 @@ class SettingsScreenTest {
         show(usual)
         compose.onNodeWithText("1.2 GB").assertExists()
         compose.onNodeWithText("157 MB").assertExists()
-        compose.onNodeWithText("AV1").assertIsNotEnabled()
+        compose.onNodeWithText("AV1").assertDoesNotExist()
         compose.onNodeWithText("H.264").assertIsSelected()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
 
@@ -96,7 +94,7 @@ class SettingsScreenTest {
     }
 
     /**
-     * Language (#337), above the export defaults: System, English and Polski, the current one
+     * Language (#337), above the export defaults: System, Vietnamese, English and Polski, the current one
      * marked, and each choice handed on.
      */
     @Test

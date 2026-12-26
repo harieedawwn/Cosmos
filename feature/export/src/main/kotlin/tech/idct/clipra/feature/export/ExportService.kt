@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
@@ -49,7 +50,9 @@ class ExportService : Service() {
         if (!watching) {
             watching = true
             scope.launch {
+                val pace = ExportPace(this@ExportService)
                 exports.state.collect { state ->
+                    pace.watch(state, SystemClock.elapsedRealtime())
                     when (state) {
                         is ExportState.Running -> notify(PROGRESS_ID, progressNotification(state))
                         is ExportState.Done -> finish(doneNotification(state))

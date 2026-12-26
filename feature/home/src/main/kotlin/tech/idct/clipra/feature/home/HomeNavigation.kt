@@ -51,6 +51,8 @@ data class NewProjectRoute(
     val textCard: Boolean = false,
     val captions: Boolean = false,
     val shared: List<String> = emptyList(),
+    /** Opens the new project in Effect ("Cosmos Effect" on Home). */
+    val effect: Boolean = false,
 )
 
 /**
@@ -84,6 +86,8 @@ class NewProjectActions(
     /** A share from another app (#338): the new project opens with the [shared] links. */
     val onCreatedWithShared: (projectId: String, shared: List<String>) -> Unit =
         { id, _ -> onCreated(id, null) },
+    /** Home's "Cosmos Effect": the new project opens in Effect. */
+    val onCreatedInEffect: (projectId: String) -> Unit = { onCreated(it, null) },
     /** Back from a share's New project (#338): the share is not taken. */
     val onLeaveShare: () -> Unit = onBack,
 )
@@ -93,7 +97,7 @@ fun NavGraphBuilder.homeScreens(actions: HomeActions, newProject: NewProjectActi
     composable<MainRoute> { HomeRoute(actions, newProject) }
     composable<NewProjectRoute> { entry ->
         val route = entry.toRoute<NewProjectRoute>()
-        NewProjectRoute(newProject, captions = route.captions, shared = route.shared)
+        NewProjectRoute(newProject, route.captions, route.shared, route.effect)
     }
 }
 
@@ -102,6 +106,7 @@ internal fun NewProjectRoute(
     actions: NewProjectActions,
     captions: Boolean,
     shared: List<String>,
+    effect: Boolean = false,
     viewModel: NewProjectViewModel = hiltViewModel(),
 ) {
     val format by viewModel.format.collectAsStateWithLifecycle()
@@ -109,6 +114,7 @@ internal fun NewProjectRoute(
     val title = stringResource(R.string.home_new_card_title)
     val onCreated: (String, String?) -> Unit = when {
         shared.isNotEmpty() -> { id, _ -> actions.onCreatedWithShared(id, shared) }
+        effect -> { id, _ -> actions.onCreatedInEffect(id) }
         captions -> { id, _ -> actions.onCreatedToCaptions(id) }
         else -> actions.onCreated
     }
@@ -183,6 +189,14 @@ internal fun HomeRoute(
                         onMosaic = { creating.preset(Layout.Grid2x2) },
                         onModels = actions.onModels,
                         onSettings = actions.onSettings,
+                        onNewEffect = {
+                            creating.create(
+                                name,
+                                title,
+                                { id, _ -> newProject.onCreatedInEffect(id) },
+                                withTextCard = false,
+                            )
+                        },
                     ),
                     projectActions = projectActions,
                     panel = NewProjectPanel(

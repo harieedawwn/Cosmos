@@ -28,7 +28,7 @@ import javax.inject.Inject
 /** What Settings shows (#74). */
 data class SettingsUiState(
     val exportDefaults: ExportSettings = ExportSettings(),
-    /** The codecs this phone encodes at 1080p; the others are offered disabled. */
+    /** The codecs this phone encodes at 1080p; the others are not offered. */
     val codecs: Set<VideoCodec> = setOf(VideoCodec.H264),
     /** Proxies and caches; null while measuring. */
     val cacheBytes: Long? = null,

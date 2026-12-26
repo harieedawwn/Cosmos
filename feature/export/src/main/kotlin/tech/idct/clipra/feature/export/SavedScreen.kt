@@ -6,7 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.view.SurfaceView
+import android.view.TextureView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,6 +96,7 @@ fun SavedScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -264,8 +267,9 @@ private fun InlinePlayer(uri: Uri, onEnded: () -> Unit) {
         player.addListener(listener)
         onDispose { player.release() }
     }
+    // A TextureView is drawn with its screen, so it fades with it; a SurfaceView would stay behind.
     AndroidView(
-        factory = { SurfaceView(it).also(player::setVideoSurfaceView) },
+        factory = { TextureView(it).also(player::setVideoTextureView) },
         modifier = Modifier.fillMaxSize(),
     )
 }

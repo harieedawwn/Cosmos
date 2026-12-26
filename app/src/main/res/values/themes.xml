@@ -2,7 +2,14 @@
 <resources>
     <!-- AppCompat's theme, as AppCompatActivity needs it (#337); dark like the platform's
          Theme.Material.NoActionBar it replaces. Compose draws every screen with ClipraTheme. -->
-    <style name="Theme.Clipra" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/window_background</item>
+    <style name="Theme.Clipra.Base" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <!-- The window shows this until the first screen is drawn; WindowGround replaces it then.
+         Android 12 and later have an opening screen of their own (values-v31). -->
+    <style name="Theme.Clipra" parent="Theme.Clipra.Base">
+        <item name="android:windowBackground">@drawable/opening</item>
     </style>
 </resources>

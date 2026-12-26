@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_system">Theo máy</string>
+    <string name="settings_export_defaults">Khi xuất video</string>
+    <string name="settings_codec">Chuẩn nén</string>
+    <string name="settings_quality">Chất lượng</string>
+    <string name="settings_quality_smaller">Nhẹ</string>
+    <string name="settings_quality_recommended">Vừa đẹp</string>
+    <string name="settings_quality_high">Cao</string>
+    <string name="settings_captions">Phụ đề</string>
+    <string name="settings_captions_burn_in">In vào hình</string>
+    <string name="settings_captions_srt">Tệp .srt</string>
+    <string name="settings_captions_off">Tắt</string>
+    <string name="settings_export_note">Lần xuất đầu của mỗi dự án bắt đầu với các lựa chọn này. Độ phân giải và số hình mỗi giây theo dự án.</string>
+    <string name="settings_storage">Bộ nhớ</string>
+    <string name="settings_cache">Tệp tạm</string>
+    <string name="settings_clear">Dọn</string>
+    <string name="settings_cache_note">Dọn tệp tạm không đụng tới dự án hay video đã xuất. Cosmos sẽ tự tạo lại bản xem trước khi cần.</string>
+    <string name="settings_cache_exporting">Đang xuất video và cần các tệp này. Hãy dọn sau khi xuất xong.</string>
+    <string name="settings_clear_title">Dọn tệp tạm?</string>
+    <string name="settings_clear_body">Dự án và video đã xuất vẫn còn nguyên. Bản xem trước, sóng âm và giọng đã làm rõ sẽ được tạo lại khi cần.</string>
+    <string name="settings_cancel">Hủy</string>
+    <string name="settings_models">Mô hình AI</string>
+    <string name="settings_privacy">Riêng tư</string>
+    <string name="settings_on_device">Chỉ trên máy này</string>
+    <string name="settings_on_device_detail">Video, lời thoại và mọi chỉnh sửa không rời khỏi máy.</string>
+    <string name="settings_about">Giới thiệu</string>
+    <string name="settings_licenses">Giấy phép mã nguồn mở</string>
+    <string name="settings_version">Phiên bản</string>
+</resources>

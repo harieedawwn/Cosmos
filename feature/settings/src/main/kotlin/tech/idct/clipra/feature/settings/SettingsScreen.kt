@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -30,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.designsystem.component.ClipraChip
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.HeaderNavigation
 import tech.idct.clipra.core.designsystem.component.OnDeviceCard
@@ -89,14 +92,21 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SectionLabel(R.string.settings_language)
-            SegmentedControl(
-                segments = AppLanguage.entries.map { Segment(it.label()) },
-                selectedIndex = state.language.ordinal,
-                onSelect = { actions.onLanguage(AppLanguage.entries[it]) },
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .selectableGroup()
                     .testTag("settings-language"),
-            )
+            ) {
+                AppLanguage.entries.forEach { language ->
+                    ClipraChip(
+                        label = language.label(),
+                        selected = language == state.language,
+                        onClick = { actions.onLanguage(language) },
+                        role = Role.RadioButton,
+                    )
+                }
+            }
 
             SectionLabel(R.string.settings_export_defaults)
             ExportDefaults(state, actions.onExportDefaults)
@@ -184,17 +194,19 @@ fun SettingsScreen(
 private fun ExportDefaults(state: SettingsUiState, onChange: (ExportSettings) -> Unit) {
     val defaults = state.exportDefaults
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Label(R.string.settings_codec)
-        SegmentedControl(
-            segments = VideoCodec.entries.map {
-                Segment(label = it.label(), enabled = it in state.codecs)
-            },
-            selectedIndex = defaults.codec.ordinal,
-            onSelect = { onChange(defaults.copy(codec = VideoCodec.entries[it])) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("settings-codec"),
-        )
+        // Only what this phone can encode; with one codec there is nothing to choose.
+        val codecs = VideoCodec.entries.filter { it in state.codecs }
+        if (codecs.size > 1) {
+            Label(R.string.settings_codec)
+            SegmentedControl(
+                segments = codecs.map { Segment(label = it.label()) },
+                selectedIndex = codecs.indexOf(defaults.codec),
+                onSelect = { onChange(defaults.copy(codec = codecs[it])) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings-codec"),
+            )
+        }
         Label(R.string.settings_quality)
         SegmentedControl(
             segments = listOf(
@@ -319,11 +331,12 @@ private fun VideoCodec.label(): String = when (this) {
     VideoCodec.AV1 -> "AV1"
 }
 
-/** English and Polski are named in their own language, as the desktop names them. */
+/** Each language is named in its own. */
 @Composable
 private fun AppLanguage.label(): String = stringResource(
     when (this) {
         AppLanguage.System -> R.string.settings_language_system
+        AppLanguage.Vietnamese -> R.string.settings_language_vietnamese
         AppLanguage.English -> R.string.settings_language_english
         AppLanguage.Polish -> R.string.settings_language_polish
     },

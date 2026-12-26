@@ -12,6 +12,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ReadableWidth
 
 @Serializable
@@ -36,15 +37,22 @@ class SettingsNavigationActions(
 fun NavGraphBuilder.settingsScreens(actions: SettingsNavigationActions) {
     composable<SettingsRoute> { SettingsDestination(actions) }
     composable<LicensesRoute> {
-        ReadableWidth {
+        SettingsGround {
             LicensesScreen(onBack = actions.onBack, onLicense = actions.onLicense)
         }
     }
     composable<LicenseRoute> { entry ->
         val route = entry.toRoute<LicenseRoute>()
-        LicenseTextScreen(title = route.title, file = route.file, onBack = actions.onBack)
+        SettingsGround {
+            LicenseTextScreen(title = route.title, file = route.file, onBack = actions.onBack)
+        }
     }
 }
+
+/** Porcelain, as home, and on a tablet no wider than reads well. */
+@Composable
+internal fun SettingsGround(content: @Composable () -> Unit) =
+    ClipraTheme(porcelain = true) { ReadableWidth(content = content) }
 
 @Composable
 internal fun SettingsDestination(
@@ -55,7 +63,7 @@ internal fun SettingsDestination(
     // A new composition after the activity was recreated, maybe by the system's per-app
     // language page (#337).
     LaunchedEffect(viewModel) { viewModel.readLanguage() }
-    ReadableWidth {
+    SettingsGround {
         SettingsScreen(
             state = state,
             actions = SettingsActions(

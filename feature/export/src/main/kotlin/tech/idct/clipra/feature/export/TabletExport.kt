@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -62,7 +63,8 @@ class ExportPreview(
 internal fun TabletExport(
     project: Project,
     settings: ExportSettings,
-    support: EncoderSupport,
+    pick: ExportPick,
+    options: @Composable ColumnScope.() -> Unit,
     onChange: (ExportSettings) -> Unit,
     onExport: () -> Unit,
     onBack: () -> Unit,
@@ -134,21 +136,10 @@ internal fun TabletExport(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
-                        Text(
-                            text = "${size.width} × ${size.height} · ${settings.frameRate.fps} fps",
-                            style = type.meta,
-                            color = colors.textPrimary,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(14.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(colors.background.copy(alpha = LABEL))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
                     }
                 }
                 Filmstrip(project.durationUs, preview)
-                AlsoSave(project, settings, onChange)
+                if (pick.own) AlsoSave(project, settings, onChange)
             }
             Column(
                 modifier = Modifier
@@ -160,12 +151,12 @@ internal fun TabletExport(
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    ExportOptions(project, settings, support, onChange)
+                    options()
                 }
-                Estimate(project, settings, onExport)
+                Estimate(project, settings, onExport, detail = pick.own)
                 Text(
                     text = stringResource(R.string.export_tablet_note),
                     style = type.caption,
@@ -245,6 +236,5 @@ private fun clock(us: Long): String {
 private const val OPTIONS_WIDTH = 380
 private const val STRIP_HEIGHT = 50
 
-/** The board's 16:9 cover is 920 × 518 dp; nothing gets taller. */
-private const val MAX_COVER_HEIGHT = 518
-private const val LABEL = 0.75f
+/** The cover leaves room for the filmstrip and Also save on a 1280 × 800 dp tablet. */
+private const val MAX_COVER_HEIGHT = 460

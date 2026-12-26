@@ -99,6 +99,7 @@ class ExportScreenTest {
                 )
             }
         }
+        openOwnSettings()
         compose.onNodeWithTag("estimate").assertTextEquals("~64.3 MB")
         compose.onNodeWithTag("codec:AV1").assertIsNotEnabled()
         compose.onRoot().captureRoboImage(
@@ -127,6 +128,7 @@ class ExportScreenTest {
                 }
             }
         }
+        openOwnSettings()
         compose.onNodeWithTag("export-to-gallery").assertIsDisplayed()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
@@ -152,6 +154,7 @@ class ExportScreenTest {
                 )
             }
         }
+        openOwnSettings()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
@@ -180,6 +183,7 @@ class ExportScreenTest {
                 )
             }
         }
+        openOwnSettings()
         // A photo plays no sound and has no captions.
         compose.onNodeWithTag("extra:Captions").assertDoesNotExist()
         compose.onNodeWithTag("extra:Audio").assertDoesNotExist()
@@ -210,6 +214,12 @@ class ExportScreenTest {
         compose.onNodeWithTag("extra:Captions").assertIsSelected().assertIsNotEnabled()
     }
 
+    /** Settings that are one of the two choices keep the rest closed until asked for. */
+    private fun openOwnSettings() {
+        compose.onNodeWithTag("own-settings").performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
     /**
      * Export whose settings change as the view model applies them; [changes] lists each, and
      * [exports] the settings each Export to Gallery tap starts with.
@@ -236,6 +246,26 @@ class ExportScreenTest {
             }
         }
         return { settings = it }
+    }
+
+    /** The two choices say what they give, and a tap takes one whole. */
+    @Test
+    fun aChoiceSetsEverythingAtOnce() {
+        Locale.setDefault(Locale.US)
+        val changes = mutableListOf<ExportSettings>()
+        exportWith(ExportSettings(), changes)
+        compose.onNodeWithTag("choice:Light").assertIsSelected()
+        compose.onNodeWithTag("custom-bitrate").assertDoesNotExist()
+        compose.onNodeWithTag("choice:Sharpest").performScrollTo().performClick()
+        assertEquals(ExportSettings(resolution = Resolution.UHD), changes.last())
+        compose.onNodeWithTag("choice:Sharpest").assertIsSelected()
+
+        openOwnSettings()
+        compose.onNodeWithText("60").performScrollTo().performClick()
+        compose.onNodeWithTag("choice:Sharpest").assertIsNotSelected()
+        compose.onNodeWithTag("choice:Light").performScrollTo().performClick()
+        assertEquals(ExportSettings(), changes.last())
+        compose.onNodeWithTag("custom-bitrate").assertDoesNotExist()
     }
 
     /** Custom bitrate (#333) starts from the number on the rate line, to one decimal. */
@@ -487,7 +517,7 @@ class ExportScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("1920 × 1080 · 30 fps").assertExists()
+        openOwnSettings()
         compose.onNodeWithText("00:07.12").assertExists()
         compose.assertNoTextCut()
         compose.onRoot().captureRoboImage(
@@ -522,6 +552,7 @@ class ExportScreenTest {
                 }
             }
         }
+        openOwnSettings()
         compose.assertNoTextCut()
     }
 
@@ -546,6 +577,7 @@ class ExportScreenTest {
                 )
             }
         }
+        openOwnSettings()
         compose.assertNoTextCut()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
@@ -576,6 +608,7 @@ class ExportScreenTest {
                 )
             }
         }
+        openOwnSettings()
         compose.assertNoTextCut()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(

@@ -17,20 +17,9 @@
     <string name="home_nav_models">Mô hình AI</string>
     <string name="home_nav_settings">Cài đặt</string>
     <string name="home_screen_index">Mọi màn hình</string>
-    <string name="home_badge">%1$s · %2$s</string>
-    <string name="home_badge_mosaic">Ghép %1$s · %2$s</string>
     <string name="home_layout_single">Một khung</string>
     <string name="home_layout_split2">Chia 2</string>
     <string name="home_layout_split3">Chia 3</string>
-    <string name="home_edited_just_now">Vừa sửa</string>
-    <string name="home_edited_minutes">Sửa %1$d phút trước</string>
-    <string name="home_edited_hours">Sửa %1$d giờ trước</string>
-    <string name="home_edited_yesterday">Sửa hôm qua</string>
-    <plurals name="home_edited_days">
-        <item quantity="other">Sửa %d ngày trước</item>
-    </plurals>
-    <string name="home_edited_last_week">Sửa tuần trước</string>
-    <string name="home_edited_on">Sửa ngày %1$s</string>
     <string name="home_menu_rename">Đổi tên</string>
     <string name="home_menu_duplicate">Nhân đôi</string>
     <string name="home_menu_delete">Xóa</string>

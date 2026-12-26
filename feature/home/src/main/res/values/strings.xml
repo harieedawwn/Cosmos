@@ -20,23 +20,11 @@
     <string name="home_nav_models">Models</string>
     <string name="home_nav_settings">Settings</string>
     <string name="home_screen_index">All screens</string>
-    <string name="home_badge">%1$s · %2$s</string>
-    <string name="home_badge_mosaic">Mosaic %1$s · %2$s</string>
     <string name="home_layout_single">Single</string>
     <string name="home_layout_split2">Split 2</string>
     <string name="home_layout_split3">Split 3</string>
     <string name="home_layout_grid2x2" translatable="false">2×2</string>
     <string name="home_layout_grid3x3" translatable="false">3×3</string>
-    <string name="home_edited_just_now">Edited just now</string>
-    <string name="home_edited_minutes">Edited %1$d min ago</string>
-    <string name="home_edited_hours">Edited %1$d h ago</string>
-    <string name="home_edited_yesterday">Edited yesterday</string>
-    <plurals name="home_edited_days">
-        <item quantity="one">Edited %d day ago</item>
-        <item quantity="other">Edited %d days ago</item>
-    </plurals>
-    <string name="home_edited_last_week">Edited last week</string>
-    <string name="home_edited_on">Edited %1$s</string>
     <string name="home_menu_rename">Rename</string>
     <string name="home_menu_duplicate">Duplicate</string>
     <string name="home_menu_delete">Delete</string>

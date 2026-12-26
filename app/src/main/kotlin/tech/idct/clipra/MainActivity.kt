@@ -2,19 +2,18 @@ package tech.idct.clipra
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -54,19 +53,30 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
+        // The opening screen stays until there is a screen to show in its place.
+        var ready = false
+        findViewById<View>(android.R.id.content).run {
+            viewTreeObserver.addOnPreDrawListener(
+                object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        if (ready) viewTreeObserver.removeOnPreDrawListener(this)
+                        return ready
+                    }
+                },
+            )
+        }
         setContent {
             ClipraTheme {
                 // The first run starts at onboarding (#73). Read once, so finishing onboarding
                 // does not change the start of a graph already shown; DataStore answers in a
-                // moment, and the background shows until then.
+                // moment, and nothing is drawn until then.
                 var onboarded by rememberSaveable { mutableStateOf<Boolean?>(null) }
                 LaunchedEffect(Unit) {
                     if (onboarded == null) onboarded = settings.onboarded.first()
                 }
                 val start = onboarded
-                if (start == null) {
-                    Box(Modifier.fillMaxSize().background(ClipraTheme.colors.background))
-                } else {
+                if (start != null) {
+                    SideEffect { ready = true }
                     // Phone or tablet layout by the window's size (#68), switched in place.
                     ProvideWindowLayout {
                         ClipraNavHost(
