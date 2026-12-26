@@ -40,6 +40,13 @@ A surface for changing values finely, used for every number: colour, position, s
 - One axis for a slider value, two for position. Snaps lightly at 0, centre and whole steps with a haptic tick; the snap lets go after 6 dp.
 - Double tap resets. A tap on the number opens the keyboard. One drag is one undo step.
 
+## Yours to arrange
+Good defaults, nothing locked. A beginner never needs the settings; someone who edits daily makes the app theirs.
+- Change things **where they are**: hold the tool bar to arrange it, hold a petal in the arrange view to swap it, drag the line between preview and timeline. The settings screen lists the same choices for those who look there.
+- Everything applies at once with undo or "Đặt lại". No restart, no save button.
+- A setting earns its place if two sensible people would choose differently. Otherwise pick the better way and offer no setting.
+- An arrangement survives updates: tools are stored by id, unknown ids are ignored, new tools appear at the end.
+
 ## Words
 Vietnamese, short, the words editors really use. Keep English where Vietnamese sounds forced: Edit, Effect, Layer, Keyframe, Mask, Blend, Shape, Filter, Curves, HSL. Never a literal translation such as "Lớp phủ chuyển sắc".
 

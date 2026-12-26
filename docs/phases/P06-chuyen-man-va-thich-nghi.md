@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: DONE
 Needs: P03
 Touches: app/**, feature/home/**, feature/export/**, feature/settings/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/motion/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/adaptive/**
 Model: Opus 5.6 · low — small known pieces across modules, each provable by a test or screenshot
@@ -37,3 +37,4 @@ Moving between screens feels calm and expensive, and never shrinks. Home, export
 - Vietnamese: lint finds none missing (it still stops on one Polish string, `SmokeRun.kt` API 30 and `local.properties`).
 - Still open in the sheet: the editor cuts "Xuất" at 320 dp with font 1.3 and hides its tracks sideways and in half screen; needs P05 (notes).
 - Dropped: shared element. Not tried on a phone: gestures, splash, video during a change (notes).
+- 2026-12-27, manager: closed. The editor at 320 dp, sideways and in half screen moved to P07; dark leftovers, Polish and the API 30 call moved to P08; phone checks moved to P09.

@@ -2,6 +2,8 @@
 
 Reference images: `docs/ref/ui-1-home-edit-petal-color.png`, `docs/ref/ui-2-effect-motion-export.png`, `docs/ref/logo.png`, silk in `docs/ref/silk/`. They set look and layout; phase files say what works. Where a picture and this text differ, the text wins (home says Cosmos Video, and inside the app the logo is the bare flower: the glass frame belongs to the launcher icon only).
 
+**Freedom:** the pictures are a starting point, not a cage. If a different arrangement saves the user steps or reads better, build that, and say why in the notes. Colours, silk, type, logo and compact sizes stay.
+
 **Idea:** silk and a dark bench. Two folds of silk, one orange, one violet blue, are the two modes. They appear on home and, very dark, behind the tools. The area around the video stays neutral so footage keeps its colours. The flower gives the petal menu. Simple surfaces, one rich material.
 
 | Token | Edit | Effect |
@@ -26,7 +28,7 @@ Reference images: `docs/ref/ui-1-home-edit-petal-color.png`, `docs/ref/ui-2-effe
 - Spacing 4, 8, 12, 16, 20, 28. Radius: 28 silk panel, 26 tray, 20 pad, 16 card, 9 clip.
 - **Compact, like a professional tool.** What is drawn is small, what can be touched stays at least 44 dp (the hit area reaches past the drawing). Header 48, mode switch 30 high, Xuất 34 high, play 40, tool icon 21 with an 11 label, tray row 58, main track 52, other tracks 30, pad at most 150 high, home panels 148 and 84. Space won goes to the preview and the timeline.
 - Follow the system's font size up to 1.3; layout reflows instead of cutting words.
-- Mode switch: the accent slides across the switch and the tray silk crossfades, 200 ms. The preview does not move.
+- Mode switch: colours in the settings may be swapped, orange and violet blue are the default. The accent slides across the switch and the tray silk crossfades, 200 ms. The preview does not move.
 - Petals clockwise from the top: Tách, Tốc độ, Tách tiếng, Tách nền, Xóa, Mở Effect (violet). The heart shows the clip's length. Near an edge the menu shifts to stay whole. They open from the heart with a 15 ms stagger.
 - Icons: one stroke family, 24 dp, 1.8 stroke, each drawing the thing it does. The app logo is final.
 - **Motion: light, quick, expensive.** It explains where something came from and is over before anyone waits.
