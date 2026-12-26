@@ -1,5 +1,7 @@
 package tech.idct.clipra.feature.editor
 
+import tech.idct.clipra.core.model.ShapeKind
+import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.core.model.Cut
 import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.cutAfter
@@ -36,7 +38,15 @@ internal fun editorCallbacks(
         onPickLayer = pickers.layer,
         onPanel = host::openPanel,
         onEffect = host::openEffect,
-        onMode = { host.mode = it },
+        onMode = {
+            host.panel = null
+            host.mode = it
+        },
+        onAddShape = { host.whenNotRecording { if (viewModel.addShape(ShapeKind.Rounded)) host.openPanel(EditorPanel.Shape) } },
+        onAddText = { host.whenNotRecording { viewModel.addText(host.newText) } },
+        onHideLayer = viewModel::setHidden,
+        onMuteLayer = viewModel::setMuted,
+        onLockLayer = viewModel::setLocked,
         onDuplicate = viewModel::duplicate,
         onDelete = viewModel::delete,
         // The cuts stop playback: Cut left moves the playhead, which playing would overwrite.

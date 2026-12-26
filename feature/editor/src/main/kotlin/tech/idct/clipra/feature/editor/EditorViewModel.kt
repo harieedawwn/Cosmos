@@ -1099,7 +1099,10 @@ class EditorViewModel @Inject constructor(
         state.value.selectedClipId?.let { edit(command(it)) }
     }
 
-    private fun edit(command: EditCommand) {
+    /** Whether the project has [clipId] by now, also when [state] is still behind. */
+    internal fun has(clipId: String): Boolean = session?.project?.findClip(clipId) != null
+
+    internal fun edit(command: EditCommand) {
         val refused = session?.edit(command) ?: return
         mutableState.update { it.copy(message = refused.toMessage()) }
     }

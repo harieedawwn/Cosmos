@@ -1,5 +1,6 @@
 package tech.idct.clipra.feature.editor.track
 
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
@@ -49,6 +50,13 @@ interface TrackTouch {
     fun dragged(drag: TrackDrag, timeUs: Long, top: Float)
 
     fun dropped(drag: TrackDrag, cancelled: Boolean)
+
+    /** A layer was held by its name, and follows the finger to another place. */
+    fun carry(order: RowOrder)
+
+    fun carried(order: RowOrder, top: Float)
+
+    fun put(order: RowOrder, cancelled: Boolean)
 }
 
 /**
@@ -71,7 +79,9 @@ suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> Trac
 
                 Start.Lost -> Unit
 
-                Start.Hold -> hit.clip()?.let { clip ->
+                Start.Hold -> if (hit is TrackHit.Name) {
+                    followOrder(down.id, at.y, RowOrder(hit.row), on)
+                } else hit.clip()?.let { clip ->
                     on.hold(clip, state.time(at.x), state.corner + down.position)
                     followHold(down.id, state, on)
                 }
@@ -85,7 +95,7 @@ suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> Trac
                         is TrackHit.Grip -> TrackDrag(Grab.Move, hit.clip)
 
                         is TrackHit.Keyframe -> TrackDrag(Grab.Keyframe, hit.clip, hit.timeUs)
-                            .takeIf { hit.clip.id == on.selectedId }
+                            .takeIf { hit.clip.id == on.selectedId || state.look != TrackLook.Tracks }
 
                         else -> null
                     }?.takeIf { !on.model.rows[it.clip.row].locked }
@@ -118,7 +128,9 @@ private fun TrackHit.clip(): TrackClip? = when (this) {
     is TrackHit.Grip -> clip
     is TrackHit.Missing -> clip
     is TrackHit.Keyframe -> clip
-    is TrackHit.Trim, is TrackHit.Transition, TrackHit.Nothing -> null
+    is TrackHit.Trim, is TrackHit.Transition, is TrackHit.Name, is TrackHit.Flag,
+    TrackHit.Nothing,
+    -> null
 }
 
 /** What the finger that just came down turns out to do. */
@@ -128,7 +140,7 @@ private suspend fun AwaitPointerEventScope.awaitStart(
     state: TrackState,
 ): Start {
     val slop = viewConfiguration.touchSlop
-    val canHold = hit.clip() != null
+    val canHold = hit.clip() != null || hit is TrackHit.Name
     val scrolls = state.maxScroll > 0f
     var moved = Offset.Zero
     val end = down.uptimeMillis + Feel.HOLD_MS
@@ -257,6 +269,32 @@ private suspend fun AwaitPointerEventScope.pinch(state: TrackState, on: TrackTou
     }
 }
 
+/** The held layer goes up and down with the finger. */
+private suspend fun AwaitPointerEventScope.followOrder(
+    id: PointerId,
+    fromY: Float,
+    order: RowOrder,
+    on: TrackTouch,
+) {
+    on.carry(order)
+    var ended = false
+    try {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: break
+            change.consume()
+            if (change.changedToUpIgnoreConsumed()) {
+                ended = true
+                on.put(order, cancelled = false)
+                break
+            }
+            if (!change.pressed) break
+            on.carried(order, order.row.top + change.position.y / density - fromY)
+        }
+    } finally {
+        if (!ended) on.put(order, cancelled = true)
+    }
+}
+
 /**
  * A handle or the grip follows the finger. Near an edge of the view the timeline runs on by
  * itself, so a clip can go further than the screen shows.
@@ -279,7 +317,7 @@ private suspend fun AwaitPointerEventScope.followDrag(
     var ended = false
     try {
         while (true) {
-            val run = edgeRun(at.x, state.size.width)
+            val run = edgeRun(at.x - state.look.gutter, state.size.width - state.look.gutter)
             val event = if (run == 0f) {
                 awaitPointerEvent()
             } else {

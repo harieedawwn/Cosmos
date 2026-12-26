@@ -1,5 +1,6 @@
 package tech.idct.clipra.feature.editor.track
 
+import tech.idct.clipra.core.model.Keyframes
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -18,22 +19,25 @@ internal class TrackMarks(private val colors: ClipraColors) {
     fun DrawScope.drawKeyframes(
         track: TrackClip,
         state: TrackState,
-        bottom: Float,
+        y: Float,
         selected: Boolean,
         held: TrackDrag?,
     ) {
         if (track.keyframesUs.isEmpty()) return
-        val r = (if (selected) KEYFRAME else KEYFRAME * 0.75f) * density
+        val r = keyframeRadius(selected) * density
         diamond.diamond(r)
         edge.diamond(r + 2 * density)
         for (i in track.keyframesUs.indices) {
             val time = track.keyframesUs[i]
+            val at = state.playheadUs()
             val dragged = held?.grab == Grab.Keyframe && held.fromUs == time
             val x = state.x(if (dragged) held.timeUs else time) * density
             if (x < -r || x > size.width + r) continue
-            translate(x, bottom - r - 3 * density) {
+            translate(x, y) {
                 drawPath(edge, colors.background)
-                drawPath(diamond, colors.textPrimary)
+                val here = kotlin.math.abs(at - time) <= Keyframes.SNAP_US
+                val lit = here && state.look != TrackLook.Tracks
+                drawPath(diamond, if (lit) colors.accent else colors.textPrimary)
             }
         }
     }
@@ -45,7 +49,7 @@ internal class TrackMarks(private val colors: ClipraColors) {
             if (!clip.transition) continue
             val x = state.x(clip.clip.endUs) * density - GAP / 2 * density
             if (x < -CUT * density || x > size.width + CUT * density) continue
-            val y = state.y(row.top + row.kind.height / 2) * density
+            val y = state.y(row.top + row.height / 2) * density
             val half = CUT / 2 * density
             drawRoundRect(
                 colors.textPrimary,
@@ -84,7 +88,7 @@ internal class TrackMarks(private val colors: ClipraColors) {
         val left = state.x(drag?.startUs ?: track.clip.startUs) * density
         val right = state.x(drag?.endUs ?: track.clip.endUs) * density - GAP * density
         val top = state.y(row.top) * density
-        val height = row.kind.height * density
+        val height = row.height * density
         drawHandle(left - HANDLE * density, top, height)
         drawHandle(right, top, height)
         val grip = gripX(state, track) ?: return
@@ -132,6 +136,9 @@ internal class TrackMarks(private val colors: ClipraColors) {
         close()
     }
 
+    /** How far a keyframe reaches from its middle, in dp. */
+    fun keyframeRadius(selected: Boolean) = if (selected) KEYFRAME else KEYFRAME * 0.75f
+
     companion object {
         const val GAP = TrackPainter.GAP
         const val HANDLE = 14f
@@ -144,6 +151,7 @@ internal class TrackMarks(private val colors: ClipraColors) {
 
 /** The middle of a chosen clip's part in view, in dp; null where a grip has no room. */
 internal fun gripX(state: TrackState, track: TrackClip): Float? {
+    if (state.look != TrackLook.Tracks) return null
     val left = maxOf(0f, state.x(track.clip.startUs))
     val right = minOf(state.size.width, state.x(track.clip.endUs))
     return if (right - left < 2 * TrackMarks.GRIP) null else (left + right) / 2

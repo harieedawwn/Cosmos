@@ -28,6 +28,7 @@ import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.component.ModeSwitch
+import tech.idct.clipra.core.designsystem.component.SmallAction
 import tech.idct.clipra.core.designsystem.feel.pressScale
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
@@ -71,7 +72,7 @@ internal fun ModeHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
+            .heightIn(min = 48.dp)
             .padding(start = 6.dp, end = 12.dp)
             .testTag("header"),
         verticalAlignment = Alignment.CenterVertically,
@@ -98,32 +99,21 @@ internal fun PillButton(
     enabled: Boolean = true,
 ) {
     val colors = ClipraTheme.colors
-    val source = remember { MutableInteractionSource() }
-    Surface(
+    SmallAction(
         onClick = onClick,
-        enabled = enabled,
-        interactionSource = source,
-        shape = CircleShape,
         color = colors.textPrimary,
-        contentColor = colors.background,
-        modifier = modifier
-            .pressScale(source)
-            .alpha(if (enabled) 1f else 0.4f)
-            .semantics { role = Role.Button },
+        drawn = 34.dp,
+        enabled = enabled,
+        modifier = modifier,
     ) {
-        Box(
-            modifier = Modifier
-                .heightIn(min = 44.dp)
-                .padding(horizontal = 14.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = text,
-                style = ClipraTheme.typography.button,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+        Text(
+            text = text,
+            style = ClipraTheme.typography.chip,
+            color = colors.background,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 14.dp),
+        )
     }
 }
 
@@ -139,7 +129,7 @@ internal fun Transport(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp)
             .testTag("transport"),
         verticalAlignment = Alignment.CenterVertically,
@@ -152,27 +142,19 @@ internal fun Transport(
                 .weight(1f)
                 .padding(start = 10.dp),
         )
-        val source = remember { MutableInteractionSource() }
-        Surface(
+        SmallAction(
             onClick = callbacks.onPlayPause,
-            interactionSource = source,
-            modifier = Modifier
-                .size(48.dp)
-                .pressScale(source)
-                .semantics { role = Role.Button }
-                .testTag("play"),
-            shape = CircleShape,
+            label = stringResource(if (playing) R.string.editor_pause else R.string.editor_play),
             color = colors.surfaceRaised,
-            contentColor = colors.textPrimary,
+            drawn = 40.dp,
+            modifier = Modifier.testTag("play"),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                ClipraIcon(
-                    icon = if (playing) ClipraIcons.Pause else ClipraIcons.Play,
-                    contentDescription = stringResource(
-                        if (playing) R.string.editor_pause else R.string.editor_play,
-                    ),
-                )
-            }
+            ClipraIcon(
+                icon = if (playing) ClipraIcons.Pause else ClipraIcons.Play,
+                contentDescription = null,
+                tint = colors.textPrimary,
+                size = 22.dp,
+            )
         }
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
             state.selectedClipId?.let { state.project?.findClip(it)?.second }

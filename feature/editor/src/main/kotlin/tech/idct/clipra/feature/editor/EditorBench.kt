@@ -1,0 +1,186 @@
+package tech.idct.clipra.feature.editor
+
+import tech.idct.clipra.feature.editor.track.secondsText
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.designsystem.feel.Feel
+import tech.idct.clipra.core.designsystem.petal.PetalMenuState
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
+import tech.idct.clipra.core.model.Clip
+
+import tech.idct.clipra.feature.editor.panel.ClipPanel
+import tech.idct.clipra.feature.editor.panel.EditorPanel
+import tech.idct.clipra.feature.editor.panel.PanelActions
+import tech.idct.clipra.feature.editor.panel.PanelScene
+import tech.idct.clipra.feature.editor.tools.ToolTray
+import tech.idct.clipra.feature.editor.tools.addPetals
+import tech.idct.clipra.feature.editor.tools.clipPetals
+import tech.idct.clipra.feature.editor.tools.petalNames
+import tech.idct.clipra.feature.editor.track.LayerRowActions
+import tech.idct.clipra.feature.editor.track.PhoneTimeline
+import tech.idct.clipra.feature.editor.track.TrackActions
+import tech.idct.clipra.feature.editor.track.TrackLook
+import tech.idct.clipra.feature.editor.track.TrackPictures
+import tech.idct.clipra.feature.editor.voiceover.VoiceoverPanel
+
+/**
+ * What lies under the transport: the timeline, and under it the tools, the voiceover or a panel.
+ * A panel rises out of the tools; one that needs the room takes the timeline's too.
+ */
+@Composable
+internal fun Bench(
+    state: EditorUiState,
+    playing: Boolean,
+    playheadUs: () -> Long,
+    dpPerSecond: () -> Float,
+    callbacks: EditorCallbacks,
+    pictures: TrackPictures,
+    petals: PetalMenuState,
+    panel: EditorPanel?,
+    panelActions: PanelActions,
+    modifier: Modifier,
+) {
+    val project = state.project ?: return
+    val clip = state.selectedClipId?.let { project.findClip(it)?.second }
+    val open = clip?.let { panel?.let { OpenPanel(panel, clip) } }
+    val actions = rememberTrackActions(state, playheadUs, callbacks, petals)
+    Column(modifier = modifier) {
+        if (open?.panel?.whole != true) {
+            PhoneTimeline(
+                state = state,
+                playheadUs = playheadUs,
+                dpPerSecond = dpPerSecond,
+                actions = actions,
+                pictures = pictures,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                look = if (ClipraTheme.mode == CosmosMode.Effect) {
+                    TrackLook.Layers
+                } else {
+                    TrackLook.Tracks
+                },
+            )
+        }
+        AnimatedContent(
+            targetState = open,
+            contentKey = { it?.panel },
+            transitionSpec = {
+                val rise = tween<IntOffset>(Feel.PANEL_MS)
+                (fadeIn(tween(Feel.PANEL_MS)) + slideInVertically(rise) { it / 10 })
+                    .togetherWith(fadeOut(tween(Feel.PANEL_MS / 2)))
+                    // The timeline is laid out once for the panel, not in every frame of it.
+                    .using(SizeTransform(clip = false) { _, _ -> snap() })
+            },
+            label = "bench",
+        ) { shown ->
+            val voiceover = state.voiceover
+            when {
+                shown != null -> ClipPanel(
+                    shown.panel,
+                    PanelScene(
+                        state,
+                        shown.clip,
+                        playing,
+                        playheadUs,
+                        dpPerSecond,
+                        pictures,
+                        actions,
+                    ),
+                    panelActions,
+                    if (shown.panel.whole) Modifier.fillMaxHeight() else Modifier,
+                )
+
+                voiceover != null -> Box(Modifier.navigationBarsPadding()) {
+                    VoiceoverPanel(voiceover, callbacks.voiceover)
+                }
+
+                else -> ToolTray(
+                    project,
+                    state.selectedClipId,
+                    state.canPaste,
+                    callbacks,
+                )
+            }
+        }
+    }
+}
+
+private data class OpenPanel(val panel: EditorPanel, val clip: Clip)
+
+@Composable
+private fun rememberTrackActions(
+    state: EditorUiState,
+    playheadUs: () -> Long,
+    callbacks: EditorCallbacks,
+    petals: PetalMenuState,
+): TrackActions {
+    val current by rememberUpdatedState(state)
+    val names = petalNames()
+    val seconds = stringResource(R.string.editor_seconds_long)
+    val add = stringResource(R.string.editor_add)
+    val effect = ClipraTheme.mode == CosmosMode.Effect
+    return remember(callbacks, petals, names, seconds, add, effect) {
+        TrackActions(
+            timeline = callbacks.timeline,
+            onHold = hold@{ clipId, timeUs, root ->
+                if (current.voiceover != null) return@hold
+                val held = current.project ?: return@hold
+                val clip = held.findClip(clipId)?.second ?: return@hold
+                if (clipId != current.selectedClipId) callbacks.timeline.onSelect(clipId)
+                petals.open(
+                    at = petals.fromRoot(root),
+                    heart = seconds.format(secondsText(clip.durationUs)),
+                    petals = clipPetals(
+                        held,
+                        clip,
+                        timeUs,
+                        playheadUs(),
+                        names,
+                        callbacks,
+                        effect,
+                    ),
+                )
+            },
+            onHoldMoved = { petals.slide(petals.fromRoot(it)) },
+            onHoldEnded = { cancelled -> if (cancelled) petals.cancel() else petals.release() },
+            onKeyframe = { clipId, timeUs ->
+                callbacks.timeline.onSelect(clipId)
+                callbacks.timeline.onSeek(timeUs)
+                callbacks.onEffect()
+            },
+            layers = LayerRowActions(
+                onMove = callbacks.onMoveLayer,
+                onHidden = callbacks.onHideLayer,
+                onMuted = callbacks.onMuteLayer,
+                onLocked = callbacks.onLockLayer,
+            ),
+            onAdd = { root ->
+                if (effect) {
+                    petals.open(petals.fromRoot(root), add, addPetals(names, callbacks))
+                } else {
+                    callbacks.timeline.onAddMedia()
+                }
+            },
+        )
+    }
+}

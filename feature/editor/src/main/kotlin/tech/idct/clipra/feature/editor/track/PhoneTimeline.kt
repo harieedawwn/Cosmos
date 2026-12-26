@@ -1,5 +1,11 @@
 package tech.idct.clipra.feature.editor.track
 
+import androidx.compose.ui.layout.boundsInParent
+import tech.idct.clipra.core.designsystem.component.SmallAction
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.annotation.StringRes
+import tech.idct.clipra.core.model.ClipType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -64,6 +70,18 @@ class TrackActions(
     val onHoldEnded: (cancelled: Boolean) -> Unit = {},
     /** A keyframe was tapped: it opens in Effect. */
     val onKeyframe: (clipId: String, timeUs: Long) -> Unit = { _, _ -> },
+    /** What the layers' names do in Effect. */
+    val layers: LayerRowActions = LayerRowActions(),
+    /** Adds something; the button is at the end of the main track or under the layers. */
+    val onAdd: (root: Offset) -> Unit = { timeline.onAddMedia() },
+)
+
+class LayerRowActions(
+    /** Moves a layer to [toIndex], counted from the lowest. */
+    val onMove: (layerId: String, toIndex: Int) -> Unit = { _, _ -> },
+    val onHidden: (layerId: String, Boolean) -> Unit = { _, _ -> },
+    val onMuted: (layerId: String, Boolean) -> Unit = { _, _ -> },
+    val onLocked: (layerId: String, Boolean) -> Unit = { _, _ -> },
 )
 
 /**
@@ -80,22 +98,31 @@ fun PhoneTimeline(
     actions: TrackActions,
     pictures: TrackPictures,
     modifier: Modifier = Modifier,
+    look: TrackLook = TrackLook.Tracks,
 ) {
     val project = state.project ?: return
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     val measurer = rememberTextMeasurer(cacheSize = 0)
-    val adjustment = stringResource(R.string.editor_clip_adjustment)
+    val words = nameless()
+    val only = state.selectedClipId.takeIf { look == TrackLook.Strip }
     val model = remember(
         project,
         state.missingMedia,
         state.previewOnlyMedia,
         state.beats,
-        adjustment,
+        words,
+        look,
+        only,
     ) {
-        TrackModel.of(project, state.missingMedia, state.previewOnlyMedia, state.beats) { clip ->
-            clipName(project, clip).ifEmpty { adjustment }
-        }
+        TrackModel.of(
+            project,
+            state.missingMedia,
+            state.previewOnlyMedia,
+            state.beats,
+            look,
+            only,
+        ) { clip -> clipName(project, clip).ifEmpty { words[clip.type] ?: words.getValue(null) } }
     }
     val choice = remember(project, state.selectedClipId) {
         TrackChoice(
@@ -103,11 +130,14 @@ fun PhoneTimeline(
             state.selectedClipId?.let { project.linkedChain(it) }.orEmpty(),
         )
     }
-    val track = remember(playheadUs, dpPerSecond) { TrackState(playheadUs, dpPerSecond) }
+    val track = remember(playheadUs, dpPerSecond, look) {
+        TrackState(playheadUs, dpPerSecond, look)
+    }
     val missing = stringResource(R.string.editor_missing_media)
     val original = stringResource(R.string.editor_original_missing)
-    val painter = remember(colors, type, measurer, pictures, missing, original) {
-        TrackPainter(colors, type, measurer, pictures, missing, original)
+    val gutter = if (look == TrackLook.Layers) rememberGutterPainter(measurer) else null
+    val painter = remember(colors, type, measurer, pictures, missing, original, gutter) {
+        TrackPainter(colors, type, measurer, pictures, missing, original, gutter)
     }
     SideEffect { track.rowsHeight = model.height }
     LaunchedEffect(model, track.size, state.selectedClipId) {
@@ -135,15 +165,23 @@ fun PhoneTimeline(
                 .pointerInput(track) { trackGestures(track) { touch() } }
                 .testTag("tracks"),
         )
-        if (isTalkBackOn()) ClipNodes(model, track, state.selectedClipId, choice.linked, actions)
-        val main = model.main
+        if (isTalkBackOn()) {
+            ClipNodes(model, track, state.selectedClipId, choice.linked, actions)
+            if (look == TrackLook.Layers) LayerNodes(model, track, actions)
+        }
+        if (look == TrackLook.Strip) return@Box
+        val main = model.main.takeIf { look == TrackLook.Tracks }
         AddMedia(
-            onClick = actions.timeline.onAddMedia,
+            onClick = { actions.onAdd(track.corner + it) },
+            label = if (look == TrackLook.Tracks) R.string.editor_add_media else R.string.editor_add,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset {
-                    val middle = main?.let { track.y(it.top + it.kind.height / 2) }
-                        ?: (track.size.height / 2)
+                    val middle = when {
+                        look == TrackLook.Layers -> track.size.height - ADD / 2 - 4
+                        main == null -> track.size.height / 2
+                        else -> track.y(main.top + main.height / 2)
+                    }
                     val top = (middle - ADD / 2) * density
                     IntOffset(-(12 * density).roundToInt(), top.roundToInt())
                 },
@@ -153,31 +191,33 @@ fun PhoneTimeline(
 
 private const val ADD = 48f
 
-/** Adds to the end of the main track. It floats at the edge, over whatever passes under it. */
+/** How far the clip is from [timeUs]; 0 when it plays then. */
+private fun TrackClip.away(timeUs: Long): Long =
+    maxOf(clip.startUs - timeUs, timeUs - clip.endUs, 0L)
+
+/** What a clip without a name of its own is called, by its type; null for any other. */
 @Composable
-private fun AddMedia(onClick: () -> Unit, modifier: Modifier) {
+private fun nameless(): Map<ClipType?, String> {
+    val shape = stringResource(R.string.editor_clip_shape)
+    val adjustment = stringResource(R.string.editor_clip_adjustment)
+    return remember(shape, adjustment) { mapOf(ClipType.Shape to shape, null to adjustment) }
+}
+
+/** Adds to the project. It floats at the edge, over whatever passes under it. */
+@Composable
+private fun AddMedia(onClick: (Offset) -> Unit, @StringRes label: Int, modifier: Modifier) {
     val colors = ClipraTheme.colors
-    val source = remember { MutableInteractionSource() }
-    val label = stringResource(R.string.editor_add_media)
-    Surface(
-        onClick = onClick,
-        interactionSource = source,
-        shape = CircleShape,
+    var middle by remember { mutableStateOf(Offset.Zero) }
+    SmallAction(
+        onClick = { onClick(middle) },
+        label = stringResource(label),
         color = colors.accent,
-        contentColor = colors.onAccent,
+        drawn = 40.dp,
         modifier = modifier
             .size(ADD.dp)
-            .pressScale(source)
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-            }
+            .onGloballyPositioned { middle = it.boundsInParent().center }
             .testTag("add-media"),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            ClipraIcon(ClipraIcons.Add, contentDescription = null)
-        }
-    }
+    ) { ClipraIcon(ClipraIcons.Add, contentDescription = null, tint = colors.onAccent, size = 21.dp) }
 }
 
 /** Keeps the frames and waves around the playhead loaded as it moves. */
@@ -231,6 +271,22 @@ private fun rememberTouch(
                     Unit
                 }
 
+                is TrackHit.Name -> {
+                    val now = track.playheadUs()
+                    val clip = hit.row.clips.minByOrNull { it.away(now) }
+                    current.timeline.onSelect(clip?.id)
+                }
+
+                is TrackHit.Flag -> {
+                    val id = hit.row.layer?.id
+                    when {
+                        id == null -> Unit
+                        hit.locked -> current.layers.onLocked(id, false)
+                        hit.row.layer.hidden -> current.layers.onHidden(id, false)
+                        else -> current.layers.onMuted(id, false)
+                    }
+                }
+
                 TrackHit.Nothing -> current.timeline.onSelect(null)
             }
 
@@ -248,6 +304,25 @@ private fun rememberTouch(
             override fun holdReleased() = current.onHoldEnded(false)
 
             override fun holdCancelled() = current.onHoldEnded(true)
+
+            override fun carry(order: RowOrder) {
+                haptics.hold()
+                track.order = order
+            }
+
+            override fun carried(order: RowOrder, top: Float) {
+                val before = model.orderRow(order)
+                order.top = top.coerceIn(0f, model.rows.last().top)
+                if (model.orderRow(order) !== before) haptics.tick()
+            }
+
+            override fun put(order: RowOrder, cancelled: Boolean) {
+                val target = model.orderRow(order)
+                track.order = null
+                val layer = order.row.layer ?: return
+                if (cancelled || target.number == order.row.number) return
+                current.layers.onMove(layer.id, target.number - 1)
+            }
 
             override fun grab(drag: TrackDrag) {
                 haptics.tick()

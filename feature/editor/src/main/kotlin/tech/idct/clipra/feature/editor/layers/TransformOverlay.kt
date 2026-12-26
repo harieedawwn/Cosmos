@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -71,6 +72,8 @@ fun TransformOverlay(
     mode: OverlayMode = OverlayMode.Transform,
     chip: String? = null,
     cell: CellRect? = null,
+    /** The part of the picture that shows something, in fractions; the handles go round it. */
+    content: Rect? = null,
 ) {
     // The geometry works in the cell; the box puts the cell where it is in the frame.
     val area = Cells.size(frame, cell)
@@ -79,18 +82,19 @@ fun TransformOverlay(
     val commit by rememberUpdatedState(onCommit)
     Layout(
         content = {
-            Handles(transform, frame, cell, source, mode)
+            Handles(transform.around(content), frame, cell, source, mode)
             if (chip != null) Chip(chip)
         },
         modifier = modifier
             .fillMaxSize()
             .testTag("transform-overlay")
-            .pointerInput(frame, cell, source, mode) {
+            .pointerInput(frame, cell, source, mode, content) {
                 transformGestures(
                     frame = frame,
                     cell = cell,
                     source = source,
                     mode = mode,
+                    content = content,
                     current = { current },
                     onChange = { change(it) },
                     onCommit = { commit(it) },
@@ -146,8 +150,8 @@ private fun Handles(
             return@Canvas
         }
         val expanded = expand(corners, 4.dp.toPx())
-        drawPolygon(expanded, colors.accent, dashed = true)
-        expanded.forEach { drawHandle(it, transform.rotation, colors.textPrimary, colors.accent) }
+        drawPolygon(expanded, colors.textPrimary, dashed = false)
+        expanded.forEach { drawCircle(colors.textPrimary, 5.dp.toPx(), it) }
 
         val (top, up) = topOf(corners, transform.rotation)
         drawLine(
@@ -184,6 +188,14 @@ private fun Chip(text: String) {
             .testTag("blend-chip"),
     )
 }
+
+/** The transform with its crop at the edges of [content], to draw and catch the handles by. */
+private fun Transform.around(content: Rect?): Transform = if (content == null) this else copy(
+    cropLeft = content.left,
+    cropTop = content.top,
+    cropRight = 1 - content.right,
+    cropBottom = 1 - content.bottom,
+)
 
 private val KNOB_DISTANCE = 29.dp
 
@@ -270,6 +282,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.transfor
     cell: CellRect?,
     source: Size,
     mode: OverlayMode,
+    content: Rect?,
     current: () -> Transform,
     onChange: (Transform) -> Unit,
     onCommit: (Transform) -> Unit,
@@ -280,7 +293,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.transfor
         val start = current()
         val box = FrameBox.of(size.width.toFloat(), size.height.toFloat(), frame, cell)
         val reaches = Reaches(22.dp.toPx(), 4.dp.toPx(), KNOB_DISTANCE.toPx())
-        var grab = grabAt(start, area, source, mode, box, down.position, reaches)
+        var grab = grabAt(start.around(content), area, source, mode, box, down.position, reaches)
         if (grab != null) down.consume()
 
         val centre = box.view(ClipGeometry.centre(start, area))

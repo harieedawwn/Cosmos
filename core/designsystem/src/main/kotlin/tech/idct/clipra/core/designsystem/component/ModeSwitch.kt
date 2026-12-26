@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import tech.idct.clipra.core.designsystem.theme.ClipraDimens
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.R
 import tech.idct.clipra.core.designsystem.feel.Feel
@@ -47,12 +48,20 @@ fun ModeSwitch(mode: CosmosMode, onMode: (CosmosMode) -> Unit, modifier: Modifie
         animationSpec = tween(Feel.MODE_SWITCH_MS),
         label = "mode accent",
     )
+    val ground = ClipraTheme.colors.surface
     Box(
         modifier = modifier
-            .height(44.dp)
-            .clip(CircleShape)
-            .background(ClipraTheme.colors.surface)
-            .padding(4.dp)
+            .height(ClipraDimens.CompactTouch)
+            .drawBehind {
+                val high = DRAWN.toPx()
+                drawRoundRect(
+                    color = ground,
+                    topLeft = Offset(0f, (size.height - high) / 2),
+                    size = Size(size.width, high),
+                    cornerRadius = CornerRadius(high / 2),
+                )
+            }
+            .padding(horizontal = EDGE)
             .selectableGroup()
             .testTag("mode-switch"),
     ) {
@@ -61,11 +70,12 @@ fun ModeSwitch(mode: CosmosMode, onMode: (CosmosMode) -> Unit, modifier: Modifie
                 .fillMaxHeight()
                 .drawBehind {
                     val half = size.width / 2
+                    val high = (DRAWN - EDGE * 2).toPx()
                     drawRoundRect(
                         color = accent.value,
-                        topLeft = Offset(slide.value * half, 0f),
-                        size = Size(half, size.height),
-                        cornerRadius = CornerRadius(size.height / 2),
+                        topLeft = Offset(slide.value * half, (size.height - high) / 2),
+                        size = Size(half, high),
+                        cornerRadius = CornerRadius(high / 2),
                     )
                 },
         ) {
@@ -105,6 +115,10 @@ fun ModeSwitch(mode: CosmosMode, onMode: (CosmosMode) -> Unit, modifier: Modifie
         }
     }
 }
+
+/** What is seen of the switch; what can be touched is taller. */
+private val DRAWN = 30.dp
+private val EDGE = 3.dp
 
 /** Two children as wide as the wider of them. */
 @Composable

@@ -69,7 +69,7 @@ val ClipraDefaultTypography = ClipraTypography(
     button = text(15, 600),
     primaryButton = text(16, 700),
     chip = text(13, 600),
-    toolLabel = text(12, 500, lineHeight = 1.25f),
+    toolLabel = text(11, 500, lineHeight = 1.25f),
     navLabel = text(12, 600),
     meta = number(12, 400),
     metaStrong = number(15, 600),

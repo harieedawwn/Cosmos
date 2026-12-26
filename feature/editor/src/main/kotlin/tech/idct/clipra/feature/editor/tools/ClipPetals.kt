@@ -68,10 +68,20 @@ private val ClipPetals = listOf(
     ) { onEffect() },
 )
 
+/** In Effect the way there would lead nowhere: its place moves the clip. */
+private val MotionPetal = ClipPetal(
+    "motion",
+    R.string.editor_tool_motion,
+    ClipraIcons.Motion,
+    color = CosmosMode.Effect,
+    enabled = { clip.isVisual() },
+) { onPanel(EditorPanel.Motion) }
+
 /** The petals' labels, by id. */
 @Composable
 internal fun petalNames(): Map<String, String> {
-    val names = ClipPetals.map { it.id to stringResource(it.label) }
+    val names = (ClipPetals + MotionPetal).map { it.id to stringResource(it.label) } +
+        AddPetals.map { it.id to stringResource(it.label) }
     return remember(names) { names.toMap() }
 }
 
@@ -83,10 +93,12 @@ internal fun clipPetals(
     playheadUs: Long,
     names: Map<String, String>,
     callbacks: EditorCallbacks,
+    effect: Boolean = false,
 ): List<Petal> {
     val inside = playheadUs > clip.startUs && playheadUs < clip.endUs
     val held = HeldClip(project, clip, if (inside) playheadUs else heldUs)
-    return ClipPetals.map { petal ->
+    val petals = if (effect) ClipPetals.dropLast(1) + MotionPetal else ClipPetals
+    return petals.map { petal ->
         Petal(
             id = petal.id,
             label = names.getValue(petal.id),

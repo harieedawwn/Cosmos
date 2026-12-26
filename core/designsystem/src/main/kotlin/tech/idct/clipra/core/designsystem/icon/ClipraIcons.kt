@@ -127,6 +127,38 @@ object ClipraIcons {
 
     @DrawableRes val MaskNone = R.drawable.designsystem_ic_mask_none
 
+    @DrawableRes val Shape = R.drawable.designsystem_ic_shape
+
+    @DrawableRes val ShapeRectangle = R.drawable.designsystem_ic_shape_rectangle
+
+    @DrawableRes val ShapeRounded = R.drawable.designsystem_ic_shape_rounded
+
+    @DrawableRes val ShapeOval = R.drawable.designsystem_ic_shape_oval
+
+    @DrawableRes val ShapeLine = R.drawable.designsystem_ic_shape_line
+
+    @DrawableRes val Motion = R.drawable.designsystem_ic_motion
+
+    @DrawableRes val Light = R.drawable.designsystem_ic_light
+
+    @DrawableRes val Contrast = R.drawable.designsystem_ic_contrast
+
+    @DrawableRes val Saturation = R.drawable.designsystem_ic_saturation
+
+    @DrawableRes val Warmth = R.drawable.designsystem_ic_warmth
+
+    @DrawableRes val Shadows = R.drawable.designsystem_ic_shadows
+
+    @DrawableRes val Highlights = R.drawable.designsystem_ic_highlights
+
+    @DrawableRes val Tint = R.drawable.designsystem_ic_tint
+
+    @DrawableRes val Vignette = R.drawable.designsystem_ic_vignette
+
+    @DrawableRes val Rescale = R.drawable.designsystem_ic_rescale
+
+    @DrawableRes val Blend = R.drawable.designsystem_ic_blend
+
     @DrawableRes val MaskOval = R.drawable.designsystem_ic_mask_oval
 
     @DrawableRes val MaskRectangle = R.drawable.designsystem_ic_mask_rectangle
@@ -270,6 +302,22 @@ object ClipraIcons {
         "mail" to Mail,
         "mask" to Mask,
         "mask_none" to MaskNone,
+        "shape" to Shape,
+        "shape_rectangle" to ShapeRectangle,
+        "shape_rounded" to ShapeRounded,
+        "shape_oval" to ShapeOval,
+        "shape_line" to ShapeLine,
+        "motion" to Motion,
+        "light" to Light,
+        "contrast" to Contrast,
+        "saturation" to Saturation,
+        "warmth" to Warmth,
+        "shadows" to Shadows,
+        "highlights" to Highlights,
+        "tint" to Tint,
+        "vignette" to Vignette,
+        "rescale" to Rescale,
+        "blend" to Blend,
         "mask_oval" to MaskOval,
         "mask_rectangle" to MaskRectangle,
         "merge" to Merge,

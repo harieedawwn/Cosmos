@@ -44,6 +44,7 @@ class TrackPainter(
     private val pictures: TrackPictures,
     private val missingText: String,
     private val originalMissingText: String,
+    private val gutter: GutterPainter? = null,
 ) {
     private val labels = HashMap<String, TextLayoutResult>()
     private val ruler = SparseArray<TextLayoutResult>()
@@ -67,8 +68,10 @@ class TrackPainter(
         // Read here, so a frame that arrives draws again and composes nothing.
         pictures.version
         val drag = state.drag
-        drawRuler(state)
-        clipRect(top = TrackModel.RULER * density) {
+        val ruler = model.look.ruler
+        val left = model.look.gutter * density
+        if (ruler > 0) clipRect(left = left) { drawRuler(state) }
+        clipRect(left = left, top = ruler * density) {
             model.rows.forEach { row -> drawRowGround(row, state, drag, model) }
             model.rows.forEach { row ->
                 for (i in row.clips.indices) {
@@ -80,17 +83,21 @@ class TrackPainter(
             with(marks) { model.rows.forEach { row -> drawCuts(row, state) } }
             model.clip(choice.selectedId)?.let {
                 drawClip(model, model.rows[it.row], it, state, choice, drag)
-                with(marks) { drawHandles(model.rows[it.row], it, state, drag) }
+                if (model.look != TrackLook.Strip) {
+                    with(marks) { drawHandles(model.rows[it.row], it, state, drag) }
+                }
             }
             if (drag != null && drag.snapUs >= 0) {
                 val x = state.x(drag.snapUs) * density
                 drawLine(colors.accent, Offset(x, 0f), Offset(x, size.height), 1.5f * density)
             }
         }
+        gutter?.let { with(it) { draw(model, state, choice) } }
+        val middle = state.middle * density
         drawLine(
             color = colors.textPrimary,
-            start = Offset(center.x, (TrackModel.RULER - 4) * density),
-            end = Offset(center.x, size.height - 6 * density),
+            start = Offset(middle, (ruler - 4).coerceAtLeast(0f) * density),
+            end = Offset(middle, size.height - (if (ruler > 0) 6 else 0) * density),
             strokeWidth = 2 * density,
             cap = StrokeCap.Round,
         )
@@ -126,7 +133,7 @@ class TrackPainter(
         if (drag?.grab != Grab.Move) return
         if (model.dropRow(drag) !== row) return
         val top = state.y(row.top) * density
-        val height = row.kind.height * density
+        val height = row.height * density
         drawRect(colors.textPrimary, Offset(0f, top), Size(size.width, height), alpha = 0.06f)
         if (row.kind != RowKind.Main) return
         val onMain = model.rows[drag.clip.row] === row
@@ -168,7 +175,7 @@ class TrackPainter(
             .coerceAtLeast(MIN_WIDTH * density)
         if (left > size.width || left + width < 0) return
         val top = state.y(if (moved) held!!.top else row.top) * density
-        val height = row.kind.height * density
+        val height = row.height * density
         val outline = outline(track.id, width, height, density)
         val selected = track.id == choice.selectedId
         val alpha = if (row.faint) 0.4f else 1f
@@ -190,8 +197,9 @@ class TrackPainter(
                     track.clip.type == ClipType.Adjustment -> drawHatch(left, width, height)
                 }
                 drawBeats(track, state, startUs, height)
-                drawLabel(track, left, width, height, alpha)
-                if (selected && !moved) drawLength(endUs - startUs, left, width)
+                val named = model.look == TrackLook.Tracks || track.missing || track.previewOnly
+                if (named) drawLabel(track, left, width, height, alpha)
+                if (selected && !moved && row.kind == RowKind.Main && named) drawLength(endUs - startUs, left, width)
             }
             val strokes = strokes?.takeIf { it.density == density }
                 ?: Strokes(density).also { strokes = it }
@@ -201,7 +209,15 @@ class TrackPainter(
                 drawPath(outline, colors.accent, style = strokes.linked)
             }
         }
-        if (!moved) with(marks) { drawKeyframes(track, state, top + height, selected, held) }
+        if (moved) return
+        with(marks) {
+            val y = if (model.look == TrackLook.Tracks) {
+                top + height - (keyframeRadius(selected) + 3) * density
+            } else {
+                top + height / 2
+            }
+            drawKeyframes(track, state, y, selected, held)
+        }
     }
 
     /** The clip's rounded shape; the same path is written again while its width changes. */

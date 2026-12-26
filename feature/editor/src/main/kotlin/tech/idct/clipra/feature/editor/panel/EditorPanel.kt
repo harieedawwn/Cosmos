@@ -1,5 +1,14 @@
 package tech.idct.clipra.feature.editor.panel
 
+import androidx.compose.foundation.layout.height
+import androidx.annotation.DrawableRes
+import tech.idct.clipra.core.model.BlendMode
+import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.ShapeSpec
+import tech.idct.clipra.feature.editor.EditorUiState
+import tech.idct.clipra.feature.editor.track.TrackActions
+import tech.idct.clipra.feature.editor.track.TrackPictures
+import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -33,10 +42,37 @@ import tech.idct.clipra.core.model.Speed
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.tools.fadeEnd
 
-/** The panels that change one value on the precision pad, in the place of timeline and tools. */
-enum class EditorPanel { Volume, Speed }
+/**
+ * The panels that change the chosen clip, in the place of the tools. A [whole] one takes the
+ * timeline's room too; one [onPicture] changes what is seen, so the clip has to be on screen.
+ */
+enum class EditorPanel(val whole: Boolean = false, val onPicture: Boolean = false) {
+    Volume,
+    Speed,
+    Motion(whole = true, onPicture = true),
+    Shape(whole = true, onPicture = true),
+    Blend(onPicture = true),
+    Effects(whole = true, onPicture = true),
+    Color(whole = true, onPicture = true),
+}
 
-/** What the panels change, each once per drag: one undo step. */
+/** What a panel shows: the chosen [clip], and the timeline's own pieces for its strip. */
+class PanelScene(
+    val state: EditorUiState,
+    val clip: Clip,
+    val playing: Boolean,
+    val playheadUs: () -> Long,
+    val dpPerSecond: () -> Float,
+    val pictures: TrackPictures,
+    val track: TrackActions,
+) {
+    val project: Project get() = state.project!!
+
+    /** The playhead in the clip's own time. */
+    fun clipTimeUs(): Long = (playheadUs() - clip.startUs).coerceIn(0, clip.durationUs)
+}
+
+/** What the panels change, each once per drag: one undo step. The "live" ones only show it. */
 class PanelActions(
     val onClose: () -> Unit,
     val onAudio: (clipId: String, AudioSettings) -> Unit = { _, _ -> },
@@ -44,45 +80,71 @@ class PanelActions(
     /** The whole Audio screen, and the speed curves. */
     val onMoreAudio: () -> Unit = {},
     val onCurve: () -> Unit = {},
+    val onPlayPause: () -> Unit = {},
+    val motion: MotionActions = MotionActions(),
+    val onShape: (clipId: String, ShapeSpec) -> Unit = { _, _ -> },
+    val onBlend: (clipId: String, BlendMode, Float) -> Unit = { _, _, _ -> },
+    val onOpacityLive: (clipId: String, Float) -> Unit = { _, _ -> },
+    val effects: EffectActions = EffectActions(),
+    val color: ColorActions = ColorActions(),
 )
 
 @Composable
 fun ClipPanel(
     panel: EditorPanel,
-    clip: Clip,
+    scene: PanelScene,
     actions: PanelActions,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = actions.onClose)
+    if (panel == EditorPanel.Motion) {
+        MotionPanel(scene, actions, modifier.testTag("panel:${panel.name}"))
+        return
+    }
+    val clip = scene.clip
     SilkTray(modifier = modifier.testTag("panel:${panel.name}")) {
         Column(
             modifier = Modifier
                 .navigationBarsPadding()
-                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp),
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp),
         ) {
+            val fill = if (panel.whole) Modifier.weight(1f) else Modifier.height(PAD_HEIGHT)
             when (panel) {
-                EditorPanel.Volume -> VolumePanel(clip, actions, Modifier.weight(1f))
-                EditorPanel.Speed -> SpeedPanel(clip, actions, Modifier.weight(1f))
+                EditorPanel.Volume -> VolumePanel(clip, actions, fill)
+                EditorPanel.Speed -> SpeedPanel(clip, actions, fill)
+                EditorPanel.Shape -> ShapePanel(clip, actions, fill)
+                EditorPanel.Blend -> BlendPanel(scene, actions, fill)
+                EditorPanel.Effects -> EffectsPanel(scene, actions, fill)
+                EditorPanel.Color -> ColorPanel(scene, actions, fill)
+                EditorPanel.Motion -> Unit
             }
         }
     }
 }
+
+/** A pad with the timeline still over it, and the 12 dp above it. */
+private val PAD_HEIGHT = 152.dp
 
 /** One choice of a panel's top row. */
 class PanelTab(
     val id: String,
     val label: String,
     val selected: Boolean = false,
+    @param:DrawableRes val icon: Int? = null,
     /** It goes somewhere or turns something on, rather than being one of several to choose. */
     val onClick: () -> Unit,
 )
 
-/** The top row of a panel: its tabs, and the tick that closes it. */
+/** A row of tabs; the panel's top one has the tick that closes it. */
 @Composable
-internal fun PanelTabs(tabs: List<PanelTab>, onClose: () -> Unit) {
+internal fun PanelTabs(
+    tabs: List<PanelTab>,
+    onClose: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val colors = ClipraTheme.colors
     val scroll = rememberScrollState()
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -101,17 +163,26 @@ internal fun PanelTabs(tabs: List<PanelTab>, onClose: () -> Unit) {
                         .testTag("tab:${tab.id}"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = tab.label,
-                        style = ClipraTheme.typography.chip,
-                        color = if (tab.selected) colors.onAccent else colors.textPrimary,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    val tint = if (tab.selected) colors.onAccent else colors.textPrimary
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        tab.icon?.let {
+                            ClipraIcon(it, contentDescription = null, tint = tint, size = 16.dp)
+                        }
+                        Text(
+                            text = tab.label,
+                            style = ClipraTheme.typography.chip,
+                            color = tint,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }
-        IconAction(
+        if (onClose != null) IconAction(
             icon = ClipraIcons.Check,
             contentDescription = stringResource(R.string.editor_layers_done),
             onClick = onClose,

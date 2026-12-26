@@ -1,5 +1,6 @@
 package tech.idct.clipra.feature.editor.tools
 
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -60,15 +61,17 @@ fun ToolTray(
     modifier: Modifier = Modifier,
 ) {
     var group by rememberSaveable { mutableStateOf<String?>(null) }
+    val effect = ClipraTheme.mode == CosmosMode.Effect
     val context = remember(project, selectedClipId, canPaste) {
         ToolContext(project, selectedClipId, canPaste)
     }
     val open = when {
+        effect -> EFFECT
         context.clip != null -> CLIP
         else -> group
     }
     BackHandler(enabled = context.clip != null) { callbacks.timeline.onSelect(null) }
-    BackHandler(enabled = context.clip == null && group != null) { group = null }
+    BackHandler(enabled = context.clip == null && group != null && !effect) { group = null }
     SilkTray(modifier = modifier.fillMaxWidth()) {
         AnimatedContent(
             targetState = open,
@@ -84,6 +87,14 @@ fun ToolTray(
         ) { shown ->
             when (shown) {
                 null -> SixTools { group = it.id }
+
+                EFFECT -> ToolRow(
+                    tools = EffectTools,
+                    context = context,
+                    callbacks = callbacks,
+                    onBack = null,
+                    modifier = Modifier.testTag("effect-tools"),
+                )
 
                 CLIP -> ToolRow(
                     tools = ClipTools,
@@ -106,6 +117,7 @@ fun ToolTray(
 }
 
 private const val CLIP = "clip"
+private const val EFFECT = "effect"
 
 @Composable
 private fun SixTools(onGroup: (ToolGroup) -> Unit) {
@@ -114,7 +126,6 @@ private fun SixTools(onGroup: (ToolGroup) -> Unit) {
             .fillMaxWidth()
             .heightIn(min = TRAY_HEIGHT.dp)
             .padding(horizontal = 6.dp)
-            .padding(top = 12.dp)
             .testTag("main-tools"),
     ) {
         ToolGroups.forEach { group ->
@@ -135,7 +146,7 @@ private fun ToolRow(
     tools: List<EditTool>,
     context: ToolContext,
     callbacks: EditorCallbacks,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     // Kept while the row fades out, when the clip it was for is gone already.
@@ -146,7 +157,7 @@ private fun ToolRow(
             .heightIn(min = TRAY_HEIGHT.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconAction(
+        if (onBack != null) IconAction(
             icon = ClipraIcons.ChevronLeft,
             contentDescription = stringResource(R.string.editor_tools_back),
             onClick = onBack,
@@ -191,12 +202,17 @@ private fun ToolButton(label: String, icon: Int, onClick: () -> Unit, modifier: 
                 role = Role.Button,
                 onClick = onClick,
             )
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 1.dp, vertical = 8.dp),
+            .heightIn(min = TRAY_HEIGHT.dp)
+            .padding(start = 1.dp, top = 8.dp, end = 1.dp, bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ClipraIcon(icon, contentDescription = null, tint = ClipraTheme.colors.textPrimary)
+        ClipraIcon(
+            icon,
+            contentDescription = null,
+            tint = ClipraTheme.colors.textPrimary,
+            size = 21.dp,
+        )
         Text(
             text = label,
             style = type.toolLabel.copy(fontWeight = type.button.fontWeight),
@@ -207,8 +223,8 @@ private fun ToolButton(label: String, icon: Int, onClick: () -> Unit, modifier: 
     }
 }
 
-internal const val TRAY_HEIGHT = 96
-private const val TOOL_WIDTH = 68
+internal const val TRAY_HEIGHT = 58
+private const val TOOL_WIDTH = 62
 
 /**
  * How wide each of [count] tools is in [room] dp: where they don't all fit, the last one in view

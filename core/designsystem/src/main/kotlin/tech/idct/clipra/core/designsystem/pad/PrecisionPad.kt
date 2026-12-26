@@ -52,6 +52,8 @@ fun PrecisionPad(
     modifier: Modifier = Modifier,
     read: (String) -> Float? = ::readNumber,
     onChange: (Float) -> Unit = {},
+    /** False where the number is shown somewhere else; the scale then lies in the middle. */
+    number: Boolean = true,
 ) {
     val colors = ClipraTheme.colors
     val haptics = rememberHaptics()
@@ -110,7 +112,7 @@ fun PrecisionPad(
         modifier = modifier
             .clip(ClipraTheme.shapes.pad)
             .background(Color.Black.copy(alpha = PAD_SHADE))
-            .heightIn(min = 150.dp),
+            .heightIn(min = 96.dp, max = 150.dp),
     ) {
         Canvas(
             modifier = Modifier
@@ -127,7 +129,7 @@ fun PrecisionPad(
                 .padGestures(axis) { touch }
                 .testTag("pad"),
         ) {
-            val middle = Offset(center.x, scaleY(size.height, density))
+            val middle = if (number) Offset(center.x, scaleY(size.height, density)) else center
             ruler(live ?: current, axis, colors.textPrimary, middle)
             val half = minOf(size.height - middle.y - 4.dp.toPx(), 42.dp.toPx())
             drawLine(
@@ -138,7 +140,7 @@ fun PrecisionPad(
                 cap = StrokeCap.Round,
             )
         }
-        PadNumber(
+        if (number) PadNumber(
             label = label,
             text = text(axis.rounded(live ?: value)),
             onTyped = { typed -> read(typed)?.let(set) },

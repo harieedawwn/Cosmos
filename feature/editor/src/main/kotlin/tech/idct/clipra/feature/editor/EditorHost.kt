@@ -1,5 +1,6 @@
 package tech.idct.clipra.feature.editor
 
+import tech.idct.clipra.core.model.edit.takesEffects
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -113,15 +114,23 @@ internal class EditorHost(
         mode = CosmosMode.Effect
     }
 
-    /** Volume or speed of the selected clip, on the pad. */
+    /** Opens [next] for the selected clip, if it has what the panel changes. */
     fun openPanel(next: EditorPanel?) {
         val clip = selected
         val fits = when (next) {
             EditorPanel.Volume -> clip != null && project?.hasSound(clip) == true
             EditorPanel.Speed -> clip?.hasSpeed() == true
+            EditorPanel.Motion, EditorPanel.Blend ->
+                clip?.isVisual() == true && clip.type != ClipType.Adjustment
+            EditorPanel.Shape -> clip?.type == ClipType.Shape
+            EditorPanel.Effects, EditorPanel.Color -> clip?.takesEffects() == true
             null -> true
         }
-        if (fits) panel = next else viewModel.say(EditorMessage.NotAvailable)
+        if (!fits) return viewModel.say(EditorMessage.NotAvailable)
+        if (next?.onPicture == true && clip != null && !clip.contains(state.playheadUs)) {
+            viewModel.seek(clip.startUs)
+        }
+        panel = next
     }
 
     fun openStabilize() {

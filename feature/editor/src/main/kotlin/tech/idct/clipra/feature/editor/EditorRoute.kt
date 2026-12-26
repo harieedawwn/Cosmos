@@ -1,5 +1,7 @@
 package tech.idct.clipra.feature.editor
 
+import tech.idct.clipra.feature.editor.layers.rememberDrawnPart
+import tech.idct.clipra.feature.editor.layers.MotionPath
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -207,14 +209,6 @@ private fun EditorWindow(
     }
 }
 
-private fun panelActions(host: EditorHost) = PanelActions(
-    onClose = { host.panel = null },
-    onAudio = host.viewModel::setAudio,
-    onSpeed = host.viewModel::setSpeed,
-    onMoreAudio = { host.open(EditorTool.Audio) },
-    onCurve = { host.open(EditorTool.Speed) },
-)
-
 /**
  * Handles on the selected clip while it is on screen and the preview is paused. An adjustment
  * clip (#23) has no picture of its own to move.
@@ -235,9 +229,12 @@ internal fun PreviewHandles(
             if (selected.contains(at)) selected.transformAt(at - selected.startUs) else null
         }
     }
+    val frame = project.format.outputSize
+    if (host.mode == CosmosMode.Effect) MotionPath(selected, project.format)
     TransformOverlay(
         transform = host.liveTransform ?: shown ?: return,
-        frame = project.format.outputSize,
+        frame = frame,
+        content = rememberDrawnPart(selected, frame),
         source = sourceSize(project, selected),
         onChange = { host.transformLive(selected.id, it) },
         onCommit = { host.viewModel.setTransform(selected.id, it) },

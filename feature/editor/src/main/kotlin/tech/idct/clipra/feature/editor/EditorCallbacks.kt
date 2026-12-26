@@ -87,6 +87,13 @@ class EditorCallbacks(
     val onSplitAt: (clipId: String, timeUs: Long) -> Unit = { _, _ -> },
     /** The Effect mode, for the selected clip or the one on top at the playhead. */
     val onEffect: () -> Unit = {},
+    /** Adds a shape, chosen and with its panel open. */
+    val onAddShape: () -> Unit = {},
+    val onAddText: () -> Unit = {},
+    /** Hides, mutes or locks a layer. */
+    val onHideLayer: (layerId: String, Boolean) -> Unit = { _, _ -> },
+    val onMuteLayer: (layerId: String, Boolean) -> Unit = { _, _ -> },
+    val onLockLayer: (layerId: String, Boolean) -> Unit = { _, _ -> },
     /** The switch at the top: the same project, shown the other way. */
     val onMode: (CosmosMode) -> Unit = {},
 )

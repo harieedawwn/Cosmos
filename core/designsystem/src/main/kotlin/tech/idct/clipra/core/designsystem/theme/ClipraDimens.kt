@@ -4,6 +4,9 @@ import androidx.compose.ui.unit.dp
 
 /** Sizes of design/tokens.json ("size") and design/design-system.md ("Layout"). */
 object ClipraDimens {
+    /** The least a finger can hit, where what is drawn is smaller. */
+    val CompactTouch = 44.dp
+
     val TouchTarget = 48.dp
     val PrimaryButtonHeight = 56.dp
     val SecondaryButtonHeight = 48.dp

@@ -13,10 +13,10 @@ import tech.idct.clipra.core.model.transitionOn
 
 /** What a row of the phone's timeline is; it decides where the row stands and how tall it is. */
 enum class RowKind(val height: Float) {
-    Words(32f),
-    Picture(40f),
-    Main(60f),
-    Sound(36f),
+    Words(30f),
+    Picture(30f),
+    Main(52f),
+    Sound(30f),
 }
 
 /** One layer on the timeline, [top] dp under the ruler. The main track is there even when empty. */
@@ -27,8 +27,9 @@ class TrackRow(
     val number: Int,
     val top: Float,
     val clips: List<TrackClip>,
+    val height: Float = kind.height,
 ) {
-    val bottom: Float get() = top + kind.height
+    val bottom: Float get() = top + height
     val locked: Boolean get() = layer?.locked == true
 
     /** Hidden, or muted for a sound: drawn faint. */
@@ -58,7 +59,11 @@ class TrackClip(
 
 /** The timeline's rows, from top to bottom, made again only when the project changes. */
 @Immutable
-class TrackModel(val project: Project, val rows: List<TrackRow>) {
+class TrackModel(
+    val project: Project,
+    val rows: List<TrackRow>,
+    val look: TrackLook = TrackLook.Tracks,
+) {
     val clips: List<TrackClip> = rows.flatMap { it.clips }
 
     /** The height of all rows, in dp. */
@@ -70,18 +75,21 @@ class TrackModel(val project: Project, val rows: List<TrackRow>) {
     fun rowAt(y: Float): TrackRow? = rows.firstOrNull { y >= it.top && y < it.bottom + ROW_GAP }
 
     companion object {
-        const val RULER = 28f
+        const val RULER = 24f
         const val ROW_GAP = 8f
 
         /**
          * The rows of [project]: what lies over the main track above it, the highest first; then
-         * the main track; then the sounds. [names] says what is written on a clip.
+         * the main track; then the sounds. As [TrackLook.Layers], every layer in its order, and
+         * as [TrackLook.Strip], only the clip [only]. [names] says what is written on a clip.
          */
         fun of(
             project: Project,
             missing: Set<String> = emptySet(),
             previewOnly: Set<String> = emptySet(),
             beats: Map<String, List<Long>> = emptyMap(),
+            look: TrackLook = TrackLook.Tracks,
+            only: String? = null,
             names: (Clip) -> String = { it.text?.text.orEmpty() },
         ): TrackModel {
             val main = project.mainTrack
@@ -95,7 +103,9 @@ class TrackModel(val project: Project, val rows: List<TrackRow>) {
             val rows = ArrayList<TrackRow>()
             var top = 0f
             val add = { kind: RowKind, layer: Layer?, number: Int ->
-                val clips = layer?.clips.orEmpty().map { clip ->
+                val clips = layer?.clips.orEmpty().filter {
+                    look != TrackLook.Strip || it.id == only
+                }.map { clip ->
                     val media = clip.source?.mediaId
                     val room = trimRoom(project, layer!!, clip, kind == RowKind.Main)
                     TrackClip(
@@ -112,13 +122,29 @@ class TrackModel(val project: Project, val rows: List<TrackRow>) {
                         latestUs = room.last,
                     )
                 }
-                rows += TrackRow(kind, layer, number, top, clips)
-                top += kind.height + ROW_GAP
+                val row = TrackRow(kind, layer, number, top, clips, look.height ?: kind.height)
+                rows += row
+                top = row.bottom + ROW_GAP
             }
-            over.reversed().forEach { (index, layer) ->
-                val picture = layer.clips.any { it.isPicture }
-                add(if (picture) RowKind.Picture else RowKind.Words, layer, index + 1)
+            val kindOf = { layer: Layer ->
+                when {
+                    layer.id == main?.id -> RowKind.Main
+                    layer.isSound -> RowKind.Sound
+                    layer.clips.any { it.isPicture } -> RowKind.Picture
+                    else -> RowKind.Words
+                }
             }
+            if (look != TrackLook.Tracks) {
+                numbered.reversed().filter { (_, layer) ->
+                    if (look == TrackLook.Strip) {
+                        layer.clips.any { it.id == only }
+                    } else {
+                        layer.clips.isNotEmpty()
+                    }
+                }.forEach { (index, layer) -> add(kindOf(layer), layer, index + 1) }
+                return TrackModel(project, rows, look)
+            }
+            over.reversed().forEach { (index, layer) -> add(kindOf(layer), layer, index + 1) }
             add(RowKind.Main, main, project.layers.indexOf(main) + 1)
             sounds.forEach { (index, layer) -> add(RowKind.Sound, layer, index + 1) }
             return TrackModel(project, rows)

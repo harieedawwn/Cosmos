@@ -49,7 +49,7 @@ internal fun ClipNodes(
                         val placeable = measurable.measure(
                             Constraints.fixed(
                                 ((to - from) * density).roundToInt(),
-                                (row.kind.height * density).roundToInt(),
+                                (row.height * density).roundToInt(),
                             ),
                         )
                         layout(0, 0) {

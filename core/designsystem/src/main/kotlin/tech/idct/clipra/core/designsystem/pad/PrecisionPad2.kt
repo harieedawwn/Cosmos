@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +37,8 @@ fun PrecisionPad2(
     onCommit: (Offset) -> Unit,
     modifier: Modifier = Modifier,
     onChange: (Offset) -> Unit = {},
+    /** The way the pair takes over time, as pairs; drawn under the dot. */
+    trail: List<Offset> = emptyList(),
 ) {
     val colors = ClipraTheme.colors
     val haptics = rememberHaptics()
@@ -105,10 +108,22 @@ fun PrecisionPad2(
         }
         val shown = live ?: current
         val edge = 16.dp.toPx()
-        val dot = Offset(
-            edge + x.fraction(shown.x) * (size.width - 2 * edge),
-            edge + y.fraction(shown.y) * (size.height - 2 * edge),
-        )
+        val place = { pair: Offset ->
+            Offset(
+                edge + x.fraction(pair.x) * (size.width - 2 * edge),
+                edge + y.fraction(pair.y) * (size.height - 2 * edge),
+            )
+        }
+        for (i in 1 until trail.size) {
+            drawLine(
+                colors.accent,
+                place(trail[i - 1]),
+                place(trail[i]),
+                3.dp.toPx(),
+                StrokeCap.Round,
+            )
+        }
+        val dot = place(shown)
         drawCircle(colors.accent.copy(alpha = 0.35f), 24.dp.toPx(), dot)
         drawCircle(colors.textPrimary, 10.dp.toPx(), dot)
     }

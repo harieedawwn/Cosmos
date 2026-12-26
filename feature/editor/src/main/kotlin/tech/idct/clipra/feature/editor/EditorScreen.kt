@@ -109,30 +109,22 @@ fun EditorScreen(
         ) {
             EditorHeader(canExport = project.durationUs > 0, callbacks = callbacks)
             PreviewArea(project.format, preview, previewOverlay, Modifier.weight(PREVIEW_SHARE))
-            Transport(state, playing, playheadUs, callbacks)
-            val clip = state.selectedClipId?.let { project.findClip(it)?.second }
-            AnimatedContent(
-                targetState = panel.takeIf { clip != null },
-                modifier = Modifier.weight(BENCH_SHARE),
-                transitionSpec = {
-                    val rise = tween<IntOffset>(Feel.PANEL_MS)
-                    (fadeIn(tween(Feel.PANEL_MS)) + slideInVertically(rise) { it / 10 })
-                        .togetherWith(
-                            fadeOut(tween(Feel.PANEL_MS / 2)) + slideOutVertically(rise) {
-                                it / 10
-                            },
-                        )
-                },
-                label = "bench",
-            ) { open ->
-                if (open != null) {
-                    if (clip != null) {
-                        ClipPanel(open, clip, panelActions, Modifier.fillMaxSize())
-                    }
-                } else {
-                    Bench(state, playheadUs, dpPerSecond, callbacks, pictures, petals)
-                }
+            // This panel has the playhead and play in its own strip.
+            if (panel != EditorPanel.Motion || state.selectedClipId == null) {
+                Transport(state, playing, playheadUs, callbacks)
             }
+            Bench(
+                state,
+                playing,
+                playheadUs,
+                dpPerSecond,
+                callbacks,
+                pictures,
+                petals,
+                panel,
+                panelActions,
+                Modifier.weight(BENCH_SHARE),
+            )
         }
         Messages(
             state.message,
@@ -140,7 +132,7 @@ fun EditorScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 112.dp),
+                .padding(bottom = 80.dp),
         )
         BackHandler(enabled = petals.isOpen, onBack = petals::close)
         PetalMenu(petals, Modifier.fillMaxSize())
@@ -150,67 +142,6 @@ fun EditorScreen(
 /** The preview's part of the height the header and the transport leave, and the rest's. */
 private const val PREVIEW_SHARE = 0.48f
 private const val BENCH_SHARE = 0.52f
-
-/** The timeline and, under it, the tools or the voiceover. */
-@Composable
-private fun Bench(
-    state: EditorUiState,
-    playheadUs: () -> Long,
-    dpPerSecond: () -> Float,
-    callbacks: EditorCallbacks,
-    pictures: TrackPictures,
-    petals: PetalMenuState,
-) {
-    val project = state.project ?: return
-    val current by rememberUpdatedState(state)
-    val names = petalNames()
-    val seconds = stringResource(R.string.editor_seconds_long)
-    val actions = remember(callbacks, petals, names, seconds) {
-        TrackActions(
-            timeline = callbacks.timeline,
-            onHold = hold@{ clipId, timeUs, root ->
-                if (current.voiceover != null) return@hold
-                val held = current.project ?: return@hold
-                val clip = held.findClip(clipId)?.second ?: return@hold
-                if (clipId != current.selectedClipId) callbacks.timeline.onSelect(clipId)
-                petals.open(
-                    at = petals.fromRoot(root),
-                    heart = seconds.format(
-                        secondsText(clip.durationUs),
-                    ),
-                    petals = clipPetals(held, clip, timeUs, playheadUs(), names, callbacks),
-                )
-            },
-            onHoldMoved = { petals.slide(petals.fromRoot(it)) },
-            onHoldEnded = { cancelled -> if (cancelled) petals.cancel() else petals.release() },
-            onKeyframe = { clipId, timeUs ->
-                callbacks.timeline.onSelect(clipId)
-                callbacks.timeline.onSeek(timeUs)
-                callbacks.onEffect()
-            },
-        )
-    }
-    Column(modifier = Modifier.fillMaxSize()) {
-        PhoneTimeline(
-            state = state,
-            playheadUs = playheadUs,
-            dpPerSecond = dpPerSecond,
-            actions = actions,
-            pictures = pictures,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        )
-        val voiceover = state.voiceover
-        if (voiceover != null) {
-            Box(Modifier.navigationBarsPadding()) {
-                VoiceoverPanel(voiceover, callbacks.voiceover)
-            }
-        } else {
-            ToolTray(project, state.selectedClipId, state.canPaste, callbacks)
-        }
-    }
-}
 
 /** What went wrong, or what to do next, for a moment over the timeline. */
 @Composable

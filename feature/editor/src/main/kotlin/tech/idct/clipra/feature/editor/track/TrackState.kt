@@ -12,6 +12,12 @@ import androidx.compose.ui.geometry.Size
 /** What a finger holds on the timeline. */
 enum class Grab { TrimStart, TrimEnd, Move, Keyframe }
 
+/** The layer of [row] being carried; [top] is where it is now, in dp under the ruler. */
+@Stable
+class RowOrder(val row: TrackRow) {
+    var top by mutableFloatStateOf(row.top)
+}
+
 /** A clip being trimmed or moved: nothing in the project changes until the finger lifts. */
 @Stable
 class TrackDrag(
@@ -48,8 +54,15 @@ class TrackDrag(
  * so scrubbing, playing and zooming compose nothing.
  */
 @Stable
-class TrackState(val playheadUs: () -> Long, val dpPerSecond: () -> Float) {
+class TrackState(
+    val playheadUs: () -> Long,
+    val dpPerSecond: () -> Float,
+    val look: TrackLook = TrackLook.Tracks,
+) {
     var drag by mutableStateOf<TrackDrag?>(null)
+
+    /** A layer held by its name, on its way to another place. */
+    var order by mutableStateOf<RowOrder?>(null)
 
     /** How far the rows are scrolled up, in dp. */
     var scroll by mutableFloatStateOf(0f)
@@ -58,24 +71,27 @@ class TrackState(val playheadUs: () -> Long, val dpPerSecond: () -> Float) {
     var size by mutableStateOf(Size.Zero)
     var corner = Offset.Zero
 
+    /** Where the playhead stands. */
+    val middle: Float get() = (look.gutter + size.width) / 2
+
     fun x(timeUs: Long): Float =
-        size.width / 2 + (timeUs - playheadUs()) / 1_000_000f * dpPerSecond()
+        middle + (timeUs - playheadUs()) / 1_000_000f * dpPerSecond()
 
     fun width(durationUs: Long): Float = durationUs / 1_000_000f * dpPerSecond()
 
     fun time(x: Float): Long =
-        playheadUs() + ((x - size.width / 2) / dpPerSecond() * 1_000_000).toLong()
+        playheadUs() + ((x - middle) / dpPerSecond() * 1_000_000).toLong()
 
     fun duration(dp: Float): Long = (dp / dpPerSecond() * 1_000_000).toLong()
 
     /** The y of a row in the view. */
-    fun y(top: Float): Float = TrackModel.RULER + top - scroll
+    fun y(top: Float): Float = look.ruler + top - scroll
 
     /** The height of all rows, set with the model. */
     var rowsHeight = 0f
 
     val maxScroll: Float
-        get() = (rowsHeight + BOTTOM - (size.height - TrackModel.RULER)).coerceAtLeast(0f)
+        get() = (rowsHeight + BOTTOM - (size.height - look.ruler)).coerceAtLeast(0f)
 
     fun scrollBy(dp: Float) {
         scroll = (scroll + dp).coerceIn(0f, maxScroll)
@@ -83,7 +99,7 @@ class TrackState(val playheadUs: () -> Long, val dpPerSecond: () -> Float) {
 
     /** Scrolls as little as it takes to show [row] whole. */
     fun reveal(row: TrackRow) {
-        val room = size.height - TrackModel.RULER
+        val room = size.height - look.ruler
         if (room <= 0f) return
         val lowest = (row.bottom + BOTTOM - room).coerceAtLeast(0f)
         scroll =
@@ -105,7 +121,7 @@ class TrackState(val playheadUs: () -> Long, val dpPerSecond: () -> Float) {
 fun TrackModel.dropRow(drag: TrackDrag): TrackRow? {
     val clip = drag.clip
     val own = rows[clip.row]
-    val middle = drag.top + own.kind.height / 2
+    val middle = drag.top + own.height / 2
     val row = rowAt(middle)
     val sound = own.kind == RowKind.Sound
     val fits = row?.layer != null && !row.locked && when (row.kind) {
@@ -119,6 +135,12 @@ fun TrackModel.dropRow(drag: TrackDrag): TrackRow? {
         !sound && middle < -OFF_ROWS -> null
         else -> own
     }
+}
+
+/** The row whose place the carried layer would take. */
+fun TrackModel.orderRow(order: RowOrder): TrackRow {
+    val middle = order.top + order.row.height / 2
+    return rows.minBy { kotlin.math.abs((it.top + it.bottom) / 2 - middle) }
 }
 
 private const val OFF_ROWS = 4f
