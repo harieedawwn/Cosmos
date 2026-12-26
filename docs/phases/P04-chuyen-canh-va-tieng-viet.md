@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-26T14:18Z
+Status: PARTIAL
 Needs: none
 Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/color/**, core/model/src/main/kotlin/tech/idct/clipra/core/model/Transitions.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/LayerCompositor.kt, feature/effects/**, feature/text/**, feature/captions/**, feature/audio/**, feature/models/**
 Model: Sonnet 5.6 · medium — porting shaders one by one against a fixed pattern, plus translation; tests and golden images prove it
@@ -22,13 +22,34 @@ The transition list grows from 24 to about 50 that people would really use, one 
 - Vietnamese in `values-vi` for the touched modules, words from `docs/spec/product.md#Words`; English stays; Polish can go.
 
 ## Done when
-- [ ] a golden-image or JVM test proves progress 0 shows only A and progress 1 only B for every transition
-- [ ] tests on synthetic frames: too dark, too bright, yellow cast, already good (changes under 3 %)
-- [ ] one sheet of all transitions at progress 0.5 in `docs/ref/p04-transitions.png`
-- [ ] lint reports no missing Vietnamese string in the touched modules
+- [x] a golden-image or JVM test proves progress 0 shows only A and progress 1 only B for every transition
+- [x] tests on synthetic frames: too dark, too bright, yellow cast, already good (changes under 3 %)
+- [x] one sheet of all transitions at progress 0.5 in `docs/ref/p04-transitions.png`
+- [x] lint reports no missing Vietnamese string in the touched modules
 - [ ] `scripts/check.sh` passes
 
 ## Not now
 - AbsentMotion effects, templates, text animations
 
 ## Log
+
+Đã làm
+- 27 chuyển cảnh từ gl-transitions, tổng 51; mỗi cái một file trong `core/engine/.../render/transitions/`, chương trình GL riêng, biên dịch khi mở danh sách. Sửa lỗi có sẵn: `spin` và `zoom-out` lộ clip B ở khung đầu.
+- Tự động màu (`core/model/AutoColor.kt` + `core/engine/color/ClipAutoColor.kt`): lấy 5 khung cả clip, kéo điểm đen/trắng bằng exposure + contrast (ColorGrade không có thanh đen/trắng riêng), giữ màu da.
+- Tiếng Việt cho effects, text, captions, audio, models. Tiếng Ba Lan giữ lại vì test cũ dùng.
+
+Đã kiểm tra
+- `tools/transition_sheet.py` (WebGL, Edge headless): 51 cái bắt đầu đúng A, kết thúc đúng B; ảnh `docs/ref/p04-transitions.png`.
+- Test 5 module feature, test chuyển cảnh và màu, lint 5 module: đạt.
+
+Chưa thử được / giả định
+- Chưa đo trên OPPO (phase không nêu tên máy để cài): thời gian tự động màu < 500 ms, độ mượt chuyển cảnh, lần biên dịch shader khi mở danh sách.
+- Nút Tự động trên tablet (`feature/editor`, ngoài Touches) vẫn đọc 1 khung, nhưng đã dùng công thức mới.
+- Giấy phép MIT của gl-transitions mới ghi ở `docs/third-party.md`, chưa có trong màn Giấy phép của app (`feature/settings`, của P01).
+
+Còn lại (PARTIAL)
+- Lấy tiếng từ video không nằm trong dự án: nút thêm âm thanh ở `feature/editor/EditorNavigation.kt` chỉ chọn `audio/*`. Sau khi P03 xong: cho chọn thêm `video/*`, nhập thành clip chỉ có tiếng, và thử cả nút Extract trên clip đang chọn từ công cụ Âm thanh.
+
+Cổng `scripts/check.sh`: KHÔNG đạt (chạy đủ với `--continue`: 82 test hỏng trên Windows).
+- 81 cái hỏng y hệt trên code trước P04 (commit 4223f3e): core/data, core/engine (OldPictures, OldTimes, RetrievedStills), core/model (Recordings, SharedCopies), app AllBoardsTest (thiếu `design/README.md`), feature editor/export/home.
+- 1 cái do P04: `app/.../AppLanguageSetupTest` còn chờ `[en, pl]`, nay là `[en, pl, vi]`. P01 (chủ `app/`) sửa dòng kỳ vọng đó.
