@@ -12,6 +12,7 @@ import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
+import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.model.HdrSignal
 
 /**
@@ -84,6 +85,7 @@ internal class VideoFrameSource(
      */
     private val offset: TrackOffset
     private val codec: MediaCodec
+    private val format: MediaFormat
 
     // Shared by the GL thread and the decoder thread, under [lock].
     private val lock = Object()
@@ -132,10 +134,15 @@ internal class VideoFrameSource(
             width = if (rotation % 180 == 0) rawWidth else rawHeight
             height = if (rotation % 180 == 0) rawHeight else rawWidth
             hdr = format.hdrSignal()
+            this.format = format
             codec = trace("cosmos:open") {
-                MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!).also {
-                    made = it
-                    it.configure(format, surface, null, 0)
+                DecoderTraffic.shared.open {
+                    made?.release()
+                    made = null
+                    MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!).also {
+                        made = it
+                        it.configure(format, surface, null, 0)
+                    }
                 }
             }
         } catch (e: Throwable) {
@@ -428,7 +435,7 @@ internal class VideoFrameSource(
             endOfStream = false
         }
         if (!started) {
-            codec.start()
+            startCodec()
             started = true
         } else if (inputQueued) {
             // Flushing before any input would drop the codec-specific data given at configure().
@@ -441,6 +448,19 @@ internal class VideoFrameSource(
             seekKeyUs = keyUs ?: NONE
             seekRequestUs = NONE
             lock.notifyAll()
+        }
+    }
+
+    /** A phone out of decoders says so at the first start: background work then gives way. */
+    private fun startCodec() {
+        var failed = false
+        DecoderTraffic.shared.open {
+            if (failed) {
+                codec.reset()
+                codec.configure(format, surface, null, 0)
+            }
+            failed = true
+            codec.start()
         }
     }
 

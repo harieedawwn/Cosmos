@@ -2,11 +2,21 @@ package tech.idct.clipra.core.engine.preview
 
 /** The numbers behind how scrubbing and playing feel, in one place (docs/spec/smoothness.md). */
 object PreviewTuning {
+    /** Proxies are made again after this much quiet; filmstrips, cheaper, sooner. */
+    const val PROXY_QUIET_MS = 2_000L
+    const val STRIP_QUIET_MS = 300L
+
+    /** How long the preview waits for background work to give its decoder back. */
+    const val MAKE_ROOM_MS = 1_500L
+
     /**
      * Changes not measured on the phone yet, each off until its number improves
      * (docs/perf/p02.md). SmokeActivity's `--es tune` turns them on by name.
      */
-    enum class Switch
+    enum class Switch {
+        /** Proxies and filmstrips wait while the preview plays or is scrubbed. */
+        Background,
+    }
 
     @Volatile
     private var on: Set<Switch> = emptySet()

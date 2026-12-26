@@ -1,6 +1,7 @@
 package tech.idct.clipra.core.engine.media
 
 import android.content.Context
+import android.graphics.Matrix
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -9,6 +10,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.Presentation
 import androidx.media3.muxer.Muxer
 import androidx.media3.transformer.Composition
@@ -21,12 +23,17 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.EditLists
 import tech.idct.clipra.core.engine.render.LateStart
 import tech.idct.clipra.core.engine.render.LayerCompositor
 import tech.idct.clipra.core.engine.render.MediaSources
+import tech.idct.clipra.core.engine.render.PauseGate
 import tech.idct.clipra.core.engine.render.hdrSignal
 import tech.idct.clipra.core.engine.render.shownSize
 import tech.idct.clipra.core.engine.render.soundMime
@@ -67,7 +74,13 @@ object ProxyGenerator {
         return Size(even(video.width), even(video.height))
     }
 
-    suspend fun generate(context: Context, source: Uri, output: File) {
+    /** While [gate] is closed the work stops where it is. */
+    suspend fun generate(
+        context: Context,
+        source: Uri,
+        output: File,
+        gate: PauseGate = PauseGate(),
+    ) {
         output.parentFile?.mkdirs()
         val partial = File(output.path + ".part").apply { delete() }
         // Throws when the file can't be opened, so that ProxyWorker tries again: a proxy made as
@@ -87,7 +100,13 @@ object ProxyGenerator {
         if (video.hdrSignal() == null && !cutAndLate) {
             val item = EditedMediaItem.Builder(MediaItem.fromUri(source))
                 .setEffects(
-                    Effects(emptyList(), listOf(Presentation.createForShortSide(SHORT_SIDE))),
+                    Effects(
+                        emptyList(),
+                        listOf(
+                            GateTransformation(gate),
+                            Presentation.createForShortSide(SHORT_SIDE),
+                        ),
+                    ),
                 )
                 .build()
             val muxers = muxers(maxOf(0, pictureUs), soundUs, sound != null)
@@ -99,7 +118,14 @@ object ProxyGenerator {
             try {
                 CanvasClips.write(canvas, timesUs.asSequence())
                 val composition =
-                    composited(source, size(video.shownSize()), timesUs, canvas, sound)
+                    composited(
+                        source,
+                        size(video.shownSize()),
+                        timesUs,
+                        canvas,
+                        sound,
+                        gate,
+                    )
                 val muxers = muxers(timesUs.first(), soundUs, sound != null)
                 transform(context, muxers) { it.start(composition, partial.path) }
             } finally {
@@ -128,12 +154,13 @@ object ProxyGenerator {
         timesUs: List<Long>,
         canvas: File,
         sound: String?,
+        gate: PauseGate,
     ): Composition {
         val endUs = timesUs.last() + TAIL_US
         val timeline = videoTimeline(source.toString(), size, endUs, canvasRate(timesUs))
         val picture = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(canvas)))
             .setRemoveAudio(true)
-            .setEffects(Effects(emptyList(), listOf(LayerCompositor(timeline))))
+            .setEffects(Effects(emptyList(), listOf(LayerCompositor(timeline, gate = gate))))
             .build()
         val sequences = mutableListOf(
             EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO)).addItem(picture).build(),
@@ -168,40 +195,59 @@ object ProxyGenerator {
     ) {
         val main = Handler(Looper.getMainLooper())
         var transformer: Transformer? = null
-        suspendCancellableCoroutine { continuation ->
-            // Transformer runs on the thread that builds it; the main looper is always there.
-            main.post {
-                transformer = Transformer.Builder(context)
-                    .setVideoMimeType(MimeTypes.VIDEO_H264)
-                    .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                    .setMuxerFactory(muxers)
-                    .setEncoderFactory(
-                        DefaultEncoderFactory.Builder(context)
-                            .setRequestedVideoEncoderSettings(
-                                VideoEncoderSettings.Builder().setiFrameIntervalSeconds(1f).build(),
-                            )
-                            .build(),
-                    )
-                    .addListener(object : Transformer.Listener {
-                        override fun onCompleted(
-                            composition: Composition,
-                            exportResult: ExportResult,
-                        ) {
-                            continuation.resume(Unit)
-                        }
+        try {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                // Transformer runs on the thread that builds it; the main looper is always there.
+                main.post {
+                    transformer = Transformer.Builder(context)
+                        .setVideoMimeType(MimeTypes.VIDEO_H264)
+                        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                        .setMuxerFactory(muxers)
+                        // The gate can hold it for as long as the preview plays.
+                        .setMaxDelayBetweenMuxerSamplesMs(C.TIME_UNSET)
+                        .setEncoderFactory(
+                            DefaultEncoderFactory.Builder(context)
+                                .setRequestedVideoEncoderSettings(
+                                    VideoEncoderSettings.Builder()
+                                        .setiFrameIntervalSeconds(1f)
+                                        .build(),
+                                )
+                                .build(),
+                        )
+                        .addListener(object : Transformer.Listener {
+                            override fun onCompleted(
+                                composition: Composition,
+                                exportResult: ExportResult,
+                            ) {
+                                continuation.resume(Unit)
+                            }
 
-                        override fun onError(
-                            composition: Composition,
-                            exportResult: ExportResult,
-                            exportException: ExportException,
-                        ) {
-                            continuation.resumeWithException(exportException)
-                        }
-                    })
-                    .build()
-                    .also(start)
+                            override fun onError(
+                                composition: Composition,
+                                exportResult: ExportResult,
+                                exportException: ExportException,
+                            ) {
+                                continuation.resumeWithException(exportException)
+                            }
+                        })
+                        .build()
+                        .also(start)
+                }
             }
-            continuation.invokeOnCancellation { main.post { transformer?.cancel() } }
+        } catch (stopped: CancellationException) {
+            // The decoder and the encoder are free once this returns: the preview may be waiting.
+            withContext(NonCancellable + Dispatchers.Main) { transformer?.cancel() }
+            throw stopped
+        }
+    }
+
+    /** Leaves the picture as it is; holds each frame at [gate]. It adds no pass to draw. */
+    private class GateTransformation(private val gate: PauseGate) : MatrixTransformation {
+        private val same = Matrix()
+
+        override fun getMatrix(presentationTimeUs: Long): Matrix {
+            gate.awaitOpen()
+            return same
         }
     }
 

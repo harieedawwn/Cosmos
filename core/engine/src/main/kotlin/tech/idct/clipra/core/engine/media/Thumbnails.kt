@@ -10,6 +10,7 @@ import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.engine.render.EditLists
 import tech.idct.clipra.core.engine.render.MediaSources
 import tech.idct.clipra.core.engine.render.TrackOffset
@@ -71,6 +72,7 @@ object Thumbnails {
         val uri = if (proxy.exists()) Uri.fromFile(proxy) else Uri.parse(asset.uri)
         val width = if (asset.height > 0) asset.width * FILMSTRIP_HEIGHT / asset.height else 0
         val timeUs = index * MediaCache.FILMSTRIP_STEP_US
+        DecoderTraffic.shared.awaitQuiet(PreviewTuning.STRIP_QUIET_MS)
         frame(context, uri, timeUs, width.coerceAtLeast(1), FILMSTRIP_HEIGHT)
     }
 

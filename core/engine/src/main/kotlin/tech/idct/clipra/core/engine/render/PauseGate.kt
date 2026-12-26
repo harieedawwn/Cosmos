@@ -4,8 +4,11 @@ package tech.idct.clipra.core.engine.render
  * Pauses an export: while closed, the compositor waits before drawing the next frame, so the
  * whole pipeline stops without losing anything; opening it carries on. The preparation before
  * the render waits at it too, through [stopCheck] (#323).
+ *
+ * It is closed as well while [held] says so, asked every [WAIT_MS]: a proxy stops like this while
+ * the preview is used (`DecoderTraffic`).
  */
-class PauseGate {
+class PauseGate(private val held: () -> Boolean = { false }) {
     @Volatile
     var closed: Boolean = false
         private set
@@ -30,9 +33,9 @@ class PauseGate {
      * when nobody opens the gate.
      */
     fun awaitOpen(cancelled: () -> Boolean) {
-        if (!closed) return
+        if (!closed && !held()) return
         synchronized(lock) {
-            while (closed && !cancelled()) lock.wait(WAIT_MS)
+            while ((closed || held()) && !cancelled()) lock.wait(WAIT_MS)
         }
     }
 

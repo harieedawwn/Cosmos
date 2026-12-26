@@ -16,6 +16,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.CompositionPlayer
 import tech.idct.clipra.core.engine.media.CameraMotion
 import tech.idct.clipra.core.engine.media.CutoutMasks
+import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.ProjectMediaResolver
 import tech.idct.clipra.core.engine.render.CanvasClips
@@ -71,7 +72,9 @@ class PreviewPlayer internal constructor(
     // Declared before the first player is built, since that adds it.
     private val events = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) onEnded?.invoke()
+            if (playbackState != Player.STATE_ENDED) return
+            traffic.idle(this@PreviewPlayer)
+            onEnded?.invoke()
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -92,6 +95,7 @@ class PreviewPlayer internal constructor(
     /** The current composition's gesture values; each rebuild starts without any. */
     private var live = LiveEdits()
 
+    private val traffic = DecoderTraffic.shared
     private val draws = object : LayerCompositor.Listener {
         override fun onFrameDrawn(presentationTimeUs: Long, drawTimeNs: Long) {
             listener?.onFrameDrawn(presentationTimeUs, drawTimeNs)
@@ -121,12 +125,15 @@ class PreviewPlayer internal constructor(
      * is replaced first, without asking [retries]: an edit is the user's own retry.
      */
     fun setProject(project: Project, positionUs: Long) {
-        val playing = player.playWhenReady
+        val wasPlaying = player.playWhenReady
         val replaced = player.playerError != null
         if (replaced) replacePlayer()
         this.project = project
         val size = previewSize(project.format)
         val timeline = ProjectRender.timeline(project, media, size.width, size.height)
+        // Background work leaves the decoders alone while the new composition opens its own.
+        traffic.busy(this)
+        if (!wasPlaying) traffic.idle(this)
         live = LiveEdits()
         splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
         val canvas = canvasClip(timeline.frameRate)
@@ -145,7 +152,7 @@ class PreviewPlayer internal constructor(
         player.seekTo(positionUs / 1_000)
         player.prepare()
         // The failed player was playing: so is the new one, as a kept player would be.
-        if (replaced && playing) player.playWhenReady = true
+        if (replaced && wasPlaying) player.playWhenReady = true
     }
 
     /**
@@ -230,11 +237,14 @@ class PreviewPlayer internal constructor(
         if (player.playerError != null && project != null && !released) {
             setProject(project, positionUs)
         }
-        if (hasComposition) player.playWhenReady = true
+        if (!hasComposition) return
+        traffic.busy(this)
+        player.playWhenReady = true
     }
 
     fun pause() {
         player.playWhenReady = false
+        traffic.idle(this)
     }
 
     /** Plays the sound at [volume], 0 to 1: silent while a voiceover is recorded (#41). */
@@ -308,6 +318,7 @@ class PreviewPlayer internal constructor(
 
     fun release() {
         released = true
+        traffic.idle(this)
         player.release()
     }
 

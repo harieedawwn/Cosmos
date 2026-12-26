@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.engine.render.MediaSources
 import tech.idct.clipra.core.engine.render.hadWrongTimes
 import tech.idct.clipra.core.engine.render.hdrSignal
@@ -242,10 +243,14 @@ class ProxyWorker @AssistedInject constructor(
         val proxy = cache.proxy(mediaId)
         if (proxy.exists()) return Result.success()
         return try {
-            ProxyGenerator.generate(applicationContext, uri, proxy)
+            DecoderTraffic.shared.background(PreviewTuning.PROXY_QUIET_MS) { gate ->
+                ProxyGenerator.generate(applicationContext, uri, proxy, gate)
+            }
             // The preview plays the proxy from its next rebuild.
             cache.voiceReady()
             Result.success()
+        } catch (stopped: CancellationException) {
+            throw stopped
         } catch (_: Exception) {
             // A failed proxy would fail every proxy queued after it; the editor plays the
             // original instead.
