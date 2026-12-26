@@ -107,7 +107,8 @@ class HomeViewModelTest {
     fun aFileFromANewerClipraGivesImportNewer() {
         val model = viewModel()
         val project = Project(id = "source", name = "Lisbon weekend")
-        val text = ProjectJson().encode(project).replace("\"version\":1", "\"version\":2")
+        val text = ProjectJson().encode(project)
+            .replace(Regex("\"version\":\\d+"), "\"version\":999")
         val imported = mutableListOf<String>()
 
         model.import(pick(text)) { imported += it }
