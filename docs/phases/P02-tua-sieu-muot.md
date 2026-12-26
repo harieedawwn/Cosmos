@@ -1,0 +1,30 @@
+Status: TODO
+Needs: P01
+Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameSource.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameDrawer.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoStills.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/PauseGate.kt, benchmark/**, scripts/perf/**
+Model: Opus 5.6 · medium — the core of the product: concurrency, decoders and real measurements
+Chain: no
+Deploy: no
+Read: docs/spec/smoothness.md, docs/adr/0001-media-engine.md, reference/trimo/, reference/clearcut/CodecInstanceBudget.kt, reference/absentmotion-4.4.1/PreviewCache.kt
+
+# P02 · Tua và phát không khựng
+
+## Goal
+Dragging the timeline feels glued to the finger on the user's phone, and playback holds its rate with three layers.
+
+## Fixed
+- `docs/spec/smoothness.md` is the contract: three-stage scrubbing, proxies with a key frame every 8 frames, one seek in flight, look-ahead ring, decoder leases, degrade ladder, heat.
+- Public API used by `feature/editor` stays source compatible; another session is rewriting that UI now. Add, don't rename.
+- Measure first: add a benchmark for "finger stops to exact frame" (1 layer and 3 layers) and for playback rate, record "before", then change one thing at a time and keep it only if a number improves.
+- This phase owns the phone. Other sessions don't install on it.
+
+## Done when
+- [ ] benchmarks print settle time, shown frame rate, late timeline frames and peak PSS, and run with one documented command
+- [ ] on the user's phone: settle at most 100 ms with 1 layer and 150 ms with 3; playback at least 29 fps; or, for a number still missed, the Perfetto evidence of what limits it and the next idea
+- [ ] unit tests cover: WHEN positions arrive faster than decoding THE SYSTEM SHALL show the newest and never an older one after it; WHEN the app needs a decoder and none is free THE SYSTEM SHALL pause background work and never fail playback
+- [ ] every file type in the Compatibility test set plays, scrubs and exports, listed in `docs/perf/compat.md`
+- [ ] before and after table in `docs/perf/`
+
+## Not now
+- new effects, visual changes, export speed beyond the target
+
+## Log

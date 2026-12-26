@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title_main">Projects</string>
+    <string name="home_title_new_project">New project</string>
+    <string name="home_brand" translatable="false">Clipra</string>
+    <string name="home_tagline">No account · no upload · no watermark</string>
+    <string name="home_pro">Pro</string>
+    <string name="home_new_project_formats">9:16, 16:9, 1:1, mosaic - up to 4K</string>
+    <string name="home_quick_captions">Auto captions</string>
+    <string name="home_quick_text">Text card</string>
+    <string name="home_quick_mosaic">Mosaic layout</string>
+    <string name="home_ai_ready">On-device AI ready</string>
+    <string name="home_ai_title">On-device AI</string>
+    <string name="home_ai_setup">Captions and voice cleanup</string>
+    <!-- A captions model in the AI card: "Whisper Base". -->
+    <string name="home_ai_whisper">Whisper %1$s</string>
+    <string name="home_recent">Recent</string>
+    <plurals name="home_recent_count">
+        <item quantity="one">%d project</item>
+        <item quantity="other">%d projects</item>
+    </plurals>
+    <string name="home_recent_empty">No projects yet. Start one with New project.</string>
+    <string name="home_nav_projects">Projects</string>
+    <string name="home_nav_models">Models</string>
+    <string name="home_nav_settings">Settings</string>
+    <string name="home_screen_index">All screens</string>
+    <string name="home_badge">%1$s · %2$s</string>
+    <string name="home_badge_mosaic">Mosaic %1$s · %2$s</string>
+    <string name="home_layout_single">Single</string>
+    <string name="home_layout_split2">Split 2</string>
+    <string name="home_layout_split3">Split 3</string>
+    <string name="home_layout_grid2x2" translatable="false">2×2</string>
+    <string name="home_layout_grid3x3" translatable="false">3×3</string>
+    <string name="home_edited_just_now">Edited just now</string>
+    <string name="home_edited_minutes">Edited %1$d min ago</string>
+    <string name="home_edited_hours">Edited %1$d h ago</string>
+    <string name="home_edited_yesterday">Edited yesterday</string>
+    <plurals name="home_edited_days">
+        <item quantity="one">Edited %d day ago</item>
+        <item quantity="other">Edited %d days ago</item>
+    </plurals>
+    <string name="home_edited_last_week">Edited last week</string>
+    <string name="home_edited_on">Edited %1$s</string>
+    <string name="home_menu_rename">Rename</string>
+    <string name="home_menu_duplicate">Duplicate</string>
+    <string name="home_menu_delete">Delete</string>
+    <string name="home_menu_save_file">Save project file</string>
+    <string name="home_import">Import project</string>
+    <!-- After Save project file (#339): "Saved to Download/Clipra as lisbon-weekend.clipra.json". -->
+    <string name="home_file_saved">Saved to Download/Clipra as %1$s</string>
+    <string name="home_file_save_failed">Couldn\'t save the project file</string>
+    <string name="home_import_failed">Couldn\'t read that file</string>
+    <string name="home_import_newer">This project is from a newer Clipra. Update the app to open it.</string>
+    <string name="home_delete_title">Delete \"%1$s\"?</string>
+    <string name="home_delete_body">This can\'t be undone. Your photos and videos in the Gallery stay where they are.</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_copy_name">%1$s copy</string>
+    <string name="home_new_ratio">Aspect ratio</string>
+    <string name="home_new_layout">Layout</string>
+    <string name="home_new_layout_note">mosaic splits the frame into cells</string>
+    <string name="home_new_resolution">Resolution</string>
+    <string name="home_new_4k_unsupported">This phone has no encoder for 2160p video, so 4K may not export. The editor still works.</string>
+    <string name="home_new_frame_rate">Frame rate</string>
+    <string name="home_new_background">Background</string>
+    <string name="home_new_background_note">fills empty space and text cards</string>
+    <string name="home_new_size" translatable="false">%1$d × %2$d</string>
+    <string name="home_new_summary">%1$s · %2$s · %3$d fps · %4$s</string>
+    <string name="home_new_create">Create project</string>
+    <string name="home_new_default_name">Untitled project</string>
+    <string name="home_ratio_reels">Reels</string>
+    <string name="home_ratio_youtube">YouTube</string>
+    <string name="home_ratio_square">Square</string>
+    <string name="home_ratio_feed">Feed</string>
+    <string name="home_ratio_classic">Classic</string>
+    <string name="home_ratio_cinema">Cinema</string>
+    <string name="home_background_black">Black</string>
+    <string name="home_background_white">White</string>
+    <string name="home_background_yellow">Yellow</string>
+    <string name="home_background_blur">Blur</string>
+    <string name="home_new_card_title">Day one</string>
+
+    <!-- Tablet home (#71) -->
+    <string name="home_tablet_search">Search projects</string>
+    <string name="home_tablet_go_pro">Go Pro</string>
+    <string name="home_tablet_go_pro_price">Go Pro · %1$s</string>
+    <string name="home_tablet_pro_owned">Clipra Pro</string>
+    <string name="home_tablet_models">AI models</string>
+    <string name="home_tablet_import">Import from Gallery</string>
+    <string name="home_tablet_order_edited">Last edited</string>
+    <string name="home_tablet_order_name">Name</string>
+    <string name="home_tablet_no_match">No project has that in its name.</string>
+</resources>

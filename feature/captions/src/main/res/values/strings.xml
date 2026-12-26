@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="captions_title_captions_setup">Auto captions</string>
+    <string name="captions_title_captions_edit">Captions</string>
+    <string name="captions_title_transcript">Edit by text</string>
+    <string name="captions_on_device_title">Runs on this phone</string>
+    <string name="captions_on_device_detail">Whisper transcribes on-device. Your audio never leaves the phone and works offline.</string>
+    <string name="captions_listen_to">Listen to</string>
+    <string name="captions_main_clips">Main clips</string>
+    <string name="captions_voiceover">Voiceover</string>
+    <string name="captions_all_tracks">All tracks</string>
+    <string name="captions_language">Spoken language</string>
+    <string name="captions_auto_detect">Auto-detect</string>
+    <string name="captions_translate">Translate\nto English</string>
+    <string name="captions_model">Whisper model</string>
+    <string name="captions_model_tiny">Fastest, rough on accents and noise</string>
+    <string name="captions_model_base">Good balance for most phones</string>
+    <string name="captions_model_small">More accurate, a few times slower</string>
+    <string name="captions_model_turbo">Quantized. Most accurate, flagship phones</string>
+    <string name="captions_recommended">Recommended</string>
+    <string name="captions_get">Get</string>
+    <string name="captions_installed">Installed</string>
+    <string name="captions_percent">%1$d%%</string>
+    <string name="captions_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="captions_polish_hint">Small or larger is noticeably more accurate for Polish.</string>
+    <string name="captions_highlight">Highlight each word as it is spoken</string>
+    <string name="captions_fillers">Remove filler words (um, uh)</string>
+    <string name="captions_new_layer">Put captions on a new top layer</string>
+    <string name="captions_generate">Generate captions</string>
+    <string name="captions_download_generate">Download %1$s and generate</string>
+    <string name="captions_downloading_model">Downloading the model… %1$d%%</string>
+    <string name="captions_waiting_model">Waiting for the model…</string>
+    <string name="captions_transcribing">Transcribing… %1$d%%</string>
+    <string name="captions_cancel">Cancel</string>
+    <string name="captions_failed">Transcription failed. Try again.</string>
+    <string name="captions_no_sources">No clips with sound to listen to</string>
+    <string name="captions_notification_channel">Auto captions</string>
+    <string name="captions_notification_title">Transcribing speech</string>
+    <string name="captions_done">Done</string>
+    <string name="captions_size">Size</string>
+    <string name="captions_points">%1$d pt</string>
+    <plurals name="captions_count">
+        <item quantity="one">%1$d caption</item>
+        <item quantity="other">%1$d captions</item>
+    </plurals>
+    <plurals name="captions_to_check">
+        <item quantity="one">%1$d word to check</item>
+        <item quantity="other">%1$d words to check</item>
+    </plurals>
+    <string name="captions_detected">%1$s (detected)</string>
+    <string name="captions_whisper">Whisper %1$s</string>
+    <string name="captions_style_clean">Clean</string>
+    <string name="captions_style_bold_pop">Bold pop</string>
+    <string name="captions_style_boxed">Boxed</string>
+    <string name="captions_style_karaoke">Karaoke</string>
+    <string name="captions_style_minimal">Minimal</string>
+    <string name="captions_top">Top</string>
+    <string name="captions_middle">Middle</string>
+    <string name="captions_bottom">Bottom</string>
+    <string name="captions_play">Play</string>
+    <string name="captions_pause">Pause</string>
+    <string name="captions_ripple">Cuts ripple through every layer</string>
+    <string name="captions_length">Length</string>
+    <string name="captions_no_cuts">No cuts yet</string>
+    <string name="captions_play_edited">Play edited version</string>
+    <string name="captions_cut_fillers">Cut filler words</string>
+    <string name="captions_cut_pauses">Cut pauses</string>
+    <string name="captions_fillers_found">%1$d found</string>
+    <string name="captions_long_pauses">%1$d longer than %2$s s</string>
+    <string name="captions_pauses_longer">Pauses longer than</string>
+    <string name="captions_seconds">%1$s s</string>
+    <string name="captions_pause_token">pause %1$s s</string>
+    <string name="captions_restore_all">Restore all</string>
+    <string name="captions_no_transcript">Transcribe the speech first, then cut it by its words.</string>
+    <string name="captions_cut">Cut</string>
+    <string name="captions_filler_sample">um</string>
+    <string name="captions_filler">Filler</string>
+    <string name="captions_tap_word">Tap a word to cut or restore it</string>
+    <plurals name="captions_cuts">
+        <item quantity="one">%1$d cut · %2$s s shorter</item>
+        <item quantity="other">%1$d cuts · %2$s s shorter</item>
+    </plurals>
+    <string name="captions_edit_word">Edit word</string>
+    <string name="captions_word">Word</string>
+    <string name="captions_split_here">Split caption here</string>
+    <string name="captions_merge_next">Merge with next</string>
+    <string name="captions_save">Save</string>
+    <string name="captions_search">Search and replace</string>
+    <string name="captions_search_close">Close search</string>
+    <string name="captions_find">Find</string>
+    <string name="captions_replace_with">Replace with</string>
+    <string name="captions_replace_all">Replace all</string>
+    <plurals name="captions_matches">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+    <string name="captions_save_srt">Save .srt</string>
+    <string name="captions_import_srt">Import .srt</string>
+    <!-- Translation (#47) -->
+    <string name="captions_translate_short">Translate</string>
+    <string name="captions_language_original">%1$s · original</string>
+    <string name="captions_language_heard">Original</string>
+    <string name="captions_translate_title">Translate captions</string>
+    <string name="captions_translate_body">Runs on this phone. The captions never leave it.</string>
+    <string name="captions_translate_spoken">The captions are in</string>
+    <string name="captions_translate_from">From %1$s into</string>
+    <string name="captions_translate_download">Download %1$s</string>
+    <string name="captions_translate_ready">On this phone</string>
+    <string name="captions_translate_downloading">Downloading…</string>
+    <string name="captions_translate_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="captions_translating">Translating…</string>
+    <string name="captions_translated">Captions in %1$s added</string>
+    <string name="captions_translate_failed">Couldn\'t translate the captions. Try again.</string>
+    <string name="captions_saved_srt">Captions saved</string>
+    <string name="captions_not_saved_srt">Couldn\'t save the captions there</string>
+    <plurals name="captions_imported">
+        <item quantity="one">Imported %1$d caption</item>
+        <item quantity="other">Imported %1$d captions</item>
+    </plurals>
+    <string name="captions_unreadable_srt">Couldn\'t read captions from that file</string>
+    <string name="captions_not_here">Can\'t do that here</string>
+    <string name="captions_locked">That layer is locked</string>
+    <string name="captions_import_srt_instead">Import .srt instead</string>
+    <string name="captions_transcript">Transcript</string>
+    <string name="captions_none_yet">No captions yet. Auto captions writes them from the speech, on this device.</string>
+    <string name="captions_make_cuts">Cut</string>
+    <!-- Making captions again (#181) -->
+    <string name="captions_regenerate">Regenerate captions</string>
+    <string name="captions_regenerate_with">Regenerate with %1$s</string>
+    <string name="captions_generate_with">Generate with %1$s</string>
+    <string name="captions_tab_style">Style</string>
+    <string name="captions_tab_transcribe">Transcribe</string>
+    <string name="captions_model_here">Whisper model (on this tablet)</string>
+    <plurals name="captions_replaces">
+        <item quantity="one">Replaces the caption made from these clips, edits included</item>
+        <item quantity="other">Replaces the %1$d captions made from these clips, edits included</item>
+    </plurals>
+    <!-- Asking before an .srt import replaces the captions (#233) -->
+    <string name="captions_import_title">Replace the captions?</string>
+    <plurals name="captions_import_replaces">
+        <item quantity="one">Replaces the caption, edits included.</item>
+        <item quantity="other">Replaces the %1$d captions, edits included.</item>
+    </plurals>
+    <plurals name="captions_import_replaces_translated">
+        <item quantity="one">Replaces the caption and its translations, edits included.</item>
+        <item quantity="other">Replaces the %1$d captions and their translations, edits included.</item>
+    </plurals>
+</resources>

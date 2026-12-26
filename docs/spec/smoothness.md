@@ -1,0 +1,36 @@
+# Smoothness: targets and engine rules
+
+Numbers count only from a real phone, `benchmark` build, median of 5 runs, written to `docs/perf/<phone>-<date>.md`. The user's phone is the judge until a weaker one is available.
+
+## Targets
+
+| What | Target | Known starting point |
+|---|---|---|
+| Finger moves on the timeline | something for that time on screen in the next frame | Clipra: exact seeks only |
+| Finger stops | exact frame within 100 ms, 1 layer; 150 ms, 3 layers | Trimo on a Galaxy A06: 337 / 734 ms |
+| Timeline drag, fling, pinch | P95 frame inside the display interval, no gap over 50 ms | Clipra on a Galaxy S9: 5 to 11 % slow frames |
+| Tap play | picture and sound start within 150 ms | |
+| Playback 1080p30, 3 video layers, 2 effects | at least 29 fps shown, sound never breaks | Clipra on a Galaxy S9: 30 fps |
+| Split, delete, undo | visible in the next frame | |
+| Open a project | usable within 500 ms | |
+| Memory while editing | under 400 MB PSS | Clipra peaked at 466 MB in engine tests |
+| 42 s of 1080p30, 3 layers, export | under 60 s, and the file plays to its end | Clipra on a Galaxy S9: 52 to 61 s |
+
+## Rules
+1. **One compositor.** Media3 runs a single blank sequence for clock, codecs and sound; `LayerCompositor` draws every layer. Never switch to Media3's multi-input video graph: it does not support seeking.
+2. **Scrubbing has three stages**, each replacing the last: (a) nearest cached thumbnail, stretched over the preview, same frame as the touch; (b) nearest proxy key frame; (c) exact frame once the finger slows or stops. Stale results are dropped by a request number, never shown late.
+3. **Proxies are built for seeking:** H.264, short side 720 (540 on phones with under 6 GB of RAM), a key frame every 8 frames, no B-frames. Edit on the proxy, export from the original. The original is usable until its proxy is ready.
+4. **At most one seek in flight.** New positions overwrite the waiting one. Start from a 120 ms floor and shorten it only if measurements allow.
+5. **Look ahead in the drag direction.** Keep a small ring of decoded frames around the playhead, larger on the side the finger is moving to, sized from `memoryClass`.
+6. **Decoders are a budget.** Playback owns them. Thumbnails, waveforms and proxies take leases and run one at a time, paused while the user scrubs or plays.
+7. **Degrade in this order:** preview resolution 720, 540, 360, then effect sample counts, then shown frame rate. Never sound, never the timeline. Climb back one step after 3 s without a late frame. Export ignores this ladder.
+8. **Heat:** listen to thermal headroom; go down one step before the system throttles, and tell the user only when an export will take noticeably longer.
+9. **UI thread does layout and drawing only.** The timeline is one custom-drawn surface: state is read in the draw phase, no per-clip composables while dragging, no allocation per frame. Thumbnails come from a cache at the exact strip size.
+10. **Shaders compile before they are needed** (when the effect list opens), and are cached.
+11. **Every edit is an immutable command**; autosave writes to a temporary file and renames it.
+
+## Compatibility
+- Android 10 and later, arm64; x86_64 in debug. Native code supports 16 KB pages.
+- Codecs: ask `MediaCodecList`, never assume. Hardware first, platform software decoder as fallback, clear message if neither can read the file.
+- Sources to keep in the test set: variable frame rate phone video, 60 fps, HEVC 10-bit HDR (tone-mapped to SDR), rotated, no sound, odd sizes, a 1 h file, photos over 40 MP.
+- Failed codec, full storage, app killed in the middle of an export: each ends in a state the user can continue from.

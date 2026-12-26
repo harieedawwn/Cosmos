@@ -1,0 +1,29 @@
+Status: TODO
+Needs: P01
+Touches: core/model/src/main/kotlin/tech/idct/clipra/core/model/Transitions.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/LayerCompositor.kt, feature/effects/**, feature/text/**, feature/captions/**, feature/audio/**, feature/models/**
+Model: Sonnet 5.6 · medium — porting shaders one by one against a fixed pattern, plus translation; golden images prove it
+Chain: no
+Deploy: no
+Read: reference/README.md, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt
+
+# P04 · Thêm chuyển cảnh, tiếng Việt cho các màn còn lại
+
+## Goal
+The transition list grows from 24 to about 50 that people would really use, and text, captions, sound, effects and models screens speak Vietnamese.
+
+## Fixed
+- Port from `reference/gl-transitions/transitions`. Choose clean, modern ones (directional wipes, zooms, blurs, light, liquid, film); skip novelty and anything needing extra textures. Prefer cheap shaders: at most 8 texture reads per pixel.
+- Keep author and licence lines in the source and in `docs/third-party.md`. `GL_ES 2` compatible, aspect ratio correct, first frame equals clip A, last frame equals clip B.
+- Preview and export use the same shader. Each compiles when the list opens, not when it is first played.
+- Vietnamese in `values-vi` for the touched modules, plain and short; English stays; Polish can go.
+
+## Done when
+- [ ] a golden-image or JVM test proves progress 0 shows only A and progress 1 only B for every transition
+- [ ] one sheet of all transitions at progress 0.5 in `docs/ref/p04-transitions.png`
+- [ ] lint reports no missing Vietnamese string in the touched modules
+- [ ] `scripts/check.sh` passes
+
+## Not now
+- AbsentMotion effects, templates, text animations
+
+## Log

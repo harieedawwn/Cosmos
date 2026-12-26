@@ -1,0 +1,28 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python (scripts/ and their tests)
+__pycache__/
+.pytest_cache/
+
+# Plan publishing logs
+scripts/plan/.publish-log.json
+scripts/plan/.bodies/
+
+.claude/settings.local.json

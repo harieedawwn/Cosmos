@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designsystem_back">Back</string>
+    <string name="designsystem_close">Close</string>
+    <string name="designsystem_close_tools">Close clip tools</string>
+    <string name="designsystem_gallery_title">Design system</string>
+    <string name="designsystem_placeholder_note">This screen is a placeholder. It is built later in the plan.</string>
+    <string name="designsystem_preview_fps">%1$d fps</string>
+    <string name="designsystem_rename_title">Rename project</string>
+    <string name="designsystem_rename_label">Name</string>
+    <string name="designsystem_rename_confirm">Rename</string>
+    <string name="designsystem_rename_cancel">Cancel</string>
+</resources>

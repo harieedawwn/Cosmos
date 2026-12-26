@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+    Backups and device-to-device transfers are off, so projects, media and transcripts are never
+    copied off the device (CLAUDE.md, "On-device only"). Only the person moves a project, as a
+    file they save (Save project file, ADR 0008). dataExtractionRules covers Android 12 and
+    later; fullBackupContent covers Android 10 and 11.
+    -->
+    <application
+        android:name=".ClipraApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Clipra"
+        tools:targetApi="33">
+
+        <!--
+        adjustResize: with edge to edge, screens make room for the keyboard themselves
+        (safeDrawingPadding) instead of the window being panned off the top.
+        -->
+        <!-- Size changes (split screen, foldables, rotation) recompose in place, so the editor
+             keeps what is open when it switches between the phone and tablet layouts (#68). -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Videos, photos and sounds shared by other apps open New project with them (#338).
+                 A share of several kinds comes as */*, which these types match. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- The language chosen in Settings (#337): Android 13 and later keep it themselves;
+             on Android 10 to 12 AppCompat stores it, so it outlives the process.
+             ClipraApplication enables this service on a first start that finds a language
+             chosen on the system's page, so AppCompat's one-time sync keeps it (#367). -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <!-- WorkManager starts on demand with Hilt's worker factory (ClipraApplication). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+    </application>
+</manifest>
