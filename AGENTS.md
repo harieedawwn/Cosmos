@@ -5,6 +5,7 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 ## Where things are
 - `docs/spec/product.md`: what makes an editor good and what Cosmos does about it.
 - `docs/spec/smoothness.md`: performance targets and engine rules. **Read before touching `core/engine`, the timeline or anything per frame.**
+- `docs/notes/P##.md`: what each phase struggled with and asked. Write yours as you go (`docs/EXECUTOR.md`).
 - `docs/DESIGN.md` + `docs/ref/`: the look. `docs/architecture.md`, `docs/adr/`: how the base works.
 - `reference/`: pinned third-party code to adapt (never compiled as is). `reference/README.md` has sources and licences.
 - The code base started as Clipra (Apache-2.0). Packages stay `tech.idct.clipra.*`; app id is `app.cosmos.editor`. `docs/base/clipra-guide.md` is their old guide: background only, this file wins.
@@ -19,7 +20,8 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 ## Commands (Git Bash on Windows)
 - Build: `./gradlew assembleDebug`. Unit tests: `./gradlew testDebugUnitTest :core:model:test`. Style: `./gradlew spotlessApply`.
 - Phone: `./gradlew installDebug`. Judge smoothness only on the `benchmark` build type (`installBenchmark`), never on debug.
-- Gate before every push: `scripts/check.sh` (`CHECK_TIMEOUT=1500` the first time).
+- Gate before every push: `scripts/check.sh` (app build, tests of changed modules). `--full` is the 10-minute run, only when a phase asks.
+- Never `./gradlew --stop`: other sessions share the daemons.
 - `adb` is at `$ANDROID_HOME/platform-tools/adb`. If `python3` is missing on Windows, use `python`.
 
 ## Hard rules

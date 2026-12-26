@@ -8,7 +8,9 @@
       "Read(.env)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
-      "Bash(git clean *)"
+      "Bash(git clean *)",
+      "Bash(./gradlew --stop*)",
+      "Bash(gradlew --stop*)"
     ]
   },
   "outputStyle": "Concise",

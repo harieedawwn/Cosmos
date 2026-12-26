@@ -45,4 +45,4 @@ Vietnamese, short, the words editors really use. Keep English where Vietnamese s
 
 ## First version
 Import several clips as main track or layers · trim, split, reorder, delete · extract sound from a video · text · music · speed · volume · one-tap auto colour, adjustments, HSL, curves, filters and LUT · transitions · keyframes with curves · mask and blend · background removal · 1080p and 4K export · Vietnamese and English.
-Later: templates, community, cloud, iPhone.
+Later: templates, community, cloud, iPhone. Not planned: 3D layers, cameras and 3D effects.

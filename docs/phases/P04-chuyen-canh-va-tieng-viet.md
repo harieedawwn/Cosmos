@@ -1,4 +1,4 @@
-Status: PARTIAL
+Status: DONE
 Needs: none
 Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/color/**, core/model/src/main/kotlin/tech/idct/clipra/core/model/Transitions.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/LayerCompositor.kt, feature/effects/**, feature/text/**, feature/captions/**, feature/audio/**, feature/models/**
 Model: Sonnet 5.6 · medium — porting shaders one by one against a fixed pattern, plus translation; tests and golden images prove it
@@ -26,7 +26,7 @@ The transition list grows from 24 to about 50 that people would really use, one 
 - [x] tests on synthetic frames: too dark, too bright, yellow cast, already good (changes under 3 %)
 - [x] one sheet of all transitions at progress 0.5 in `docs/ref/p04-transitions.png`
 - [x] lint reports no missing Vietnamese string in the touched modules
-- [ ] `scripts/check.sh` passes
+- [x] `scripts/check.sh` passes (green on merged main, see P01 and P03)
 
 ## Not now
 - AbsentMotion effects, templates, text animations
@@ -56,3 +56,5 @@ Cổng `scripts/check.sh`: KHÔNG đạt (chạy đủ với `--continue`: 82 te
 
 Sau khi push (0608847, gộp với P01): `assembleDebug` đạt.
 Tiếp theo: P01 · Cosmos chạy trên điện thoại · Opus 5.6 · low.
+
+2026-12-27, manager: closed. Sound from a video outside the project moved to P05; the transition licence in the app moved to P06.

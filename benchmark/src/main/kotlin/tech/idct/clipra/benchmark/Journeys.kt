@@ -31,7 +31,7 @@ private const val PLAY_MS = 2_000L
 // The app's labels in English and Vietnamese, so the journeys work on phones set to either
 // (#197). Each one is the string resource named next to it.
 private val SKIP = label("Skip downloads for now", "Chưa tải, để sau") // models_onboarding_skip
-private val NEW_VIDEO = label("New video", "Video mới") // home_new_video
+private val NEW_VIDEO = label("Cosmos Video", "Cosmos Video") // home_new_video
 private val MORE = label("More", "Thêm") // home_more
 private val TEXT_CARD = label("Text card", "Thẻ chữ") // home_quick_text
 private val CREATE_PROJECT = label("Create project", "Tạo dự án") // home_new_create

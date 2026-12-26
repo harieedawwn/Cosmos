@@ -163,9 +163,7 @@ private fun Brand(actions: HomeActions, onImport: () -> Unit) {
         Image(
             painter = painterResource(DesignR.drawable.cosmos_logo),
             contentDescription = null,
-            modifier = Modifier
-                .size(44.dp)
-                .clip(ClipraTheme.shapes.button),
+            modifier = Modifier.size(40.dp),
         )
         Text(
             text = stringResource(R.string.home_brand),

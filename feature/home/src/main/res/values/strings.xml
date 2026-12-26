@@ -83,7 +83,7 @@
     <string name="home_tablet_order_name">Name</string>
     <string name="home_tablet_no_match">No project has that in its name.</string>
 
-    <string name="home_new_video">New video</string>
+    <string name="home_new_video">Cosmos Video</string>
     <string name="home_new_video_detail">Cut, music, text, colour</string>
     <string name="home_new_effect">Cosmos Effect</string>
     <string name="home_new_effect_detail">Layer, keyframe, motion</string>
