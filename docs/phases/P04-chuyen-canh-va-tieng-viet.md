@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T14:18Z
 Needs: none
 Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/color/**, core/model/src/main/kotlin/tech/idct/clipra/core/model/Transitions.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/LayerCompositor.kt, feature/effects/**, feature/text/**, feature/captions/**, feature/audio/**, feature/models/**
 Model: Sonnet 5.6 · medium — porting shaders one by one against a fixed pattern, plus translation; tests and golden images prove it
