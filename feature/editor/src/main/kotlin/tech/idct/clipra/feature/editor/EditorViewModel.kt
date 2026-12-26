@@ -256,6 +256,7 @@ class EditorViewModel @Inject constructor(
     val state: StateFlow<EditorUiState> = mutableState.asStateFlow()
 
     init {
+        keepPlace(savedState, mutableState)
         viewModelScope.launch {
             val opened = projectId?.let { projects.acquire(it) }
             session = opened
