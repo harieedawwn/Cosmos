@@ -17,6 +17,7 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import tech.idct.clipra.core.engine.media.CutoutMasks
+import tech.idct.clipra.core.engine.render.transitions.TransitionPass
 import tech.idct.clipra.core.model.Behind
 import tech.idct.clipra.core.model.BlendMode
 import tech.idct.clipra.core.model.CellRect
@@ -111,7 +112,7 @@ private class LayerCompositorProgram(
     private val copyProgram = GlProgram(Shaders.VERTEX, Shaders.COPY)
     private val filterProgram = GlProgram(Shaders.VERTEX, Shaders.FILTER)
     private val blurProgram = GlProgram(Shaders.VERTEX, Shaders.BLUR)
-    private val transitionProgram = GlProgram(Shaders.VERTEX, Shaders.TRANSITION)
+    private val transitionPass = TransitionPass()
     private val gradeProgram = GlProgram(Shaders.VERTEX, Shaders.GRADE)
     private val cutoutProgram = GlProgram(Shaders.VERTEX, Shaders.CUTOUT)
 
@@ -251,11 +252,11 @@ private class LayerCompositorProgram(
             copyProgram,
             filterProgram,
             blurProgram,
-            transitionProgram,
             gradeProgram,
             cutoutProgram,
         )
         programs.forEach { it.delete() }
+        transitionPass.release()
         maskTextures.values.forEach { GlUtil.deleteTexture(it.id) }
         maskTextures.clear()
         callbackThread.quitSafely()
@@ -533,19 +534,22 @@ private class LayerCompositorProgram(
         val clipLayer = clipTarget!!
         GlUtil.focusFramebufferUsingCurrentContext(clipLayer.fbo, clipLayer.width, clipLayer.height)
         GLES20.glDisable(GLES20.GL_BLEND)
-        transitionProgram.use()
-        transitionProgram.setSamplerTexIdUniform("uA", targets[0].texture, 0)
-        transitionProgram.setSamplerTexIdUniform("uB", targets[1].texture, 1)
-        transitionProgram.setFloatUniform("uProgress", progress)
-        transitionProgram.setIntUniform("uType", Shaders.transitionIndex(transition.type))
-        transitionProgram.setFloatsUniform(
-            "uRegion",
-            floatArrayOf(region.left, 1 - region.top - region.height, region.width, region.height),
-        )
         val aspect = region.width * timeline.width / (region.height * timeline.height)
-        transitionProgram.setFloatUniform("uAspect", aspect)
-        transitionProgram.setFloatUniform("uTime", timeUs / 1_000_000f)
-        drawQuad(transitionProgram, FULL_FRAME, FULL_UNIT, identity)
+        val program = transitionPass.bind(
+            type = transition.type,
+            fromTexture = targets[0].texture,
+            toTexture = targets[1].texture,
+            progress = progress,
+            region = floatArrayOf(
+                region.left,
+                1 - region.top - region.height,
+                region.width,
+                region.height,
+            ),
+            aspect = aspect,
+            timeSeconds = timeUs / 1_000_000f,
+        )
+        drawQuad(program, FULL_FRAME, FULL_UNIT, identity)
         blendLayer(if (progress < 0.5f) from.blend else to.blend)
     }
 
