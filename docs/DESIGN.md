@@ -9,6 +9,7 @@ Reference images: `docs/ref/ui-1-home-edit-petal-color.png`, `docs/ref/ui-2-effe
 | accent / text on it | `#FF8A2B` / `#2A0F00` | `#7F8BFF` / `#0B0A2A` |
 | tray silk, base colour | `tray_orange`, `#1D1512` | `tray_violet`, `#151428` |
 | control on tray | `#2C221D` | `#25244A` |
+| petal at rest | `#3B2A22` | same |
 | bench, timeline ground | `#131214`, `#1A181B` | `#0F0F17`, `#171722` |
 
 | Shared token | Value | Use |

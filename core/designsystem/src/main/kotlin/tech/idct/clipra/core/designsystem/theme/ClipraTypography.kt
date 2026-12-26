@@ -4,47 +4,19 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import tech.idct.clipra.core.designsystem.R
 import tech.idct.clipra.core.fonts.R as FontsR
 
-/**
- * Geist for UI text, Geist Mono for measurements (timecodes, sizes, resolutions, LUFS) and
- * Bricolage Grotesque for titles, the brand and big numbers. All three are bundled variable
- * fonts (OFL); see design/design-system.md, "Type".
- */
-object ClipraFonts {
-    val Geist: FontFamily =
-        FontFamily(listOf(400, 500, 600, 700).map { variable(FontsR.font.geist, it) })
+/** Be Vietnam Pro (OFL) for everything on screen: drawn for Vietnamese, with even digits. */
+val BeVietnamPro: FontFamily = FontFamily(
+    Font(FontsR.font.be_vietnam_pro_400, FontWeight(400)),
+    Font(FontsR.font.be_vietnam_pro_500, FontWeight(500)),
+    Font(FontsR.font.be_vietnam_pro_600, FontWeight(600)),
+    Font(FontsR.font.be_vietnam_pro_700, FontWeight(700)),
+)
 
-    val GeistMono: FontFamily =
-        FontFamily(listOf(400, 500, 600, 700).map { variable(FontsR.font.geist_mono, it) })
-
-    /**
-     * Bricolage Grotesque has an optical size axis that defaults to 96. Browsers set it to the
-     * font size, as the design was drawn, so every display style gets a family for its size.
-     */
-    fun display(size: Float): FontFamily = FontFamily(
-        listOf(700, 800).map {
-            variable(
-                FontsR.font.bricolage_grotesque,
-                it,
-                FontVariation.Setting("opsz", size.coerceIn(12f, 96f)),
-                FontVariation.width(100f),
-            )
-        },
-    )
-
-    private fun variable(resId: Int, weight: Int, vararg extra: FontVariation.Setting): Font = Font(
-        resId = resId,
-        weight = FontWeight(weight),
-        variationSettings = FontVariation.Settings(FontVariation.weight(weight), *extra),
-    )
-}
-
-/** The text styles of design/tokens.json ("type"), plus the big numbers of the design system. */
+/** The text styles of docs/DESIGN.md. */
 @Immutable
 data class ClipraTypography(
     val heroTitle: TextStyle,
@@ -71,48 +43,38 @@ data class ClipraTypography(
     val numberMedium: TextStyle,
 )
 
-private fun display(size: Int, weight: Int) = TextStyle(
-    fontFamily = ClipraFonts.display(size.toFloat()),
-    fontWeight = FontWeight(weight),
-    fontSize = size.sp,
-    lineHeight = (size * 1.15f).sp,
-)
-
-private fun ui(size: Int, weight: Int, lineHeight: Float = 1.35f) = TextStyle(
-    fontFamily = ClipraFonts.Geist,
+private fun text(size: Int, weight: Int, lineHeight: Float = 1.35f) = TextStyle(
+    fontFamily = BeVietnamPro,
     fontWeight = FontWeight(weight),
     fontSize = size.sp,
     lineHeight = (size * lineHeight).sp,
 )
 
-private fun mono(size: Int, weight: Int) = TextStyle(
-    fontFamily = ClipraFonts.GeistMono,
-    fontWeight = FontWeight(weight),
-    fontSize = size.sp,
-    lineHeight = (size * 1.3f).sp,
-)
+/** Digits of one width, so a running number does not shake. */
+private fun number(size: Int, weight: Int) =
+    text(size, weight, lineHeight = 1.3f).copy(fontFeatureSettings = "tnum")
 
 val ClipraDefaultTypography = ClipraTypography(
-    heroTitle = display(34, 800),
-    screenTitle = display(22, 700),
-    cardTitle = display(24, 800),
-    sectionTitle = ui(17, 700),
-    brand = display(26, 800),
-    headerTitle = ui(15, 600),
-    sectionLabel = ui(13, 600),
-    body = ui(14, 500),
-    bodyStrong = ui(15, 600),
-    caption = ui(12, 400),
-    label = ui(13, 500),
-    button = ui(15, 700),
-    primaryButton = ui(16, 700),
-    chip = ui(13, 600),
-    toolLabel = ui(11, 500),
-    navLabel = ui(12, 600),
-    meta = mono(11, 400),
-    metaStrong = mono(15, 600),
-    clipLabel = mono(10, 600),
-    clipTitle = ui(10, 600),
-    numberLarge = display(56, 800),
-    numberMedium = display(32, 800),
+    heroTitle = text(34, 700, lineHeight = 1.2f),
+    screenTitle = text(22, 700, lineHeight = 1.2f),
+    cardTitle = text(22, 700, lineHeight = 1.2f),
+    sectionTitle = text(18, 700),
+    brand = text(22, 700, lineHeight = 1.2f),
+    headerTitle = text(15, 600),
+    sectionLabel = text(13, 600),
+    body = text(14, 500),
+    bodyStrong = text(15, 600),
+    caption = text(12, 400),
+    label = text(13, 500),
+    button = text(15, 600),
+    primaryButton = text(16, 700),
+    chip = text(13, 600),
+    toolLabel = text(12, 500, lineHeight = 1.25f),
+    navLabel = text(12, 600),
+    meta = number(12, 400),
+    metaStrong = number(15, 600),
+    clipLabel = number(11, 600),
+    clipTitle = text(12, 600),
+    numberLarge = number(56, 700),
+    numberMedium = number(34, 700),
 )

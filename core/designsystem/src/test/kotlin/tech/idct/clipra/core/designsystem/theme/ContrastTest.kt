@@ -4,19 +4,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
 /** WCAG 2.1 contrast of every text and background pair the components use: at least 4.5:1. */
-class ContrastTest {
-    private val c = ClipraDarkColors
+@RunWith(Parameterized::class)
+class ContrastTest(@Suppress("unused") private val name: String, private val c: ClipraColors) {
+    private val porcelain = c == PorcelainColors
 
     private val surfaces = listOf(
         "background" to c.background,
         "surface" to c.surface,
         "surfaceRaised" to c.surfaceRaised,
         "surfaceSunken" to c.surfaceSunken,
-        "timelineBackground" to c.timelineBackground,
-        "layerHeaderBackground" to c.layerHeaderBackground,
-    )
+    ) + if (porcelain) {
+        // There is no timeline and no tray on home.
+        emptyList()
+    } else {
+        listOf(
+            "timelineBackground" to c.timelineBackground,
+            "layerHeaderBackground" to c.layerHeaderBackground,
+            "tray" to c.tray,
+            "trayControl" to c.trayControl,
+        )
+    }
 
     @Test
     fun textOnEverySurface() {
@@ -39,6 +50,7 @@ class ContrastTest {
     fun accentAndSelection() {
         assertContrast("onAccent on accent", c.onAccent, c.accent)
         assertContrast("onAccentMuted on accent", c.onAccentMuted, c.accent)
+        assertContrast("onButton on button", c.onButton, c.button)
         assertContrast("onAccent on textPrimary (tabs)", c.onAccent, c.textPrimary)
         assertContrast(
             "textPrimary on accentSelectedBackground",
@@ -75,22 +87,23 @@ class ContrastTest {
     @Test
     fun clipLabels() {
         val clips = listOf(
-            "text" to c.clip.text,
             "photo" to c.clip.photo,
             "caption" to c.clip.caption,
             "music" to c.clip.music,
             "voice" to c.clip.voice,
         )
-        for ((name, fill) in clips) {
-            assertContrast("textPrimary on clip.$name", c.textPrimary, fill)
+        // Clips lie only on the dark bench, whose text is light.
+        for ((clip, fill) in clips) {
+            assertContrast("light text on clip.$clip", EditColors.textPrimary, fill)
         }
-        assertContrast("captionText on surface", c.clip.captionText, c.surface)
+        assertContrast("onText on clip.text", c.clip.onText, c.clip.text)
+        assertContrast("captionText on surface", c.clip.captionText, EditColors.surface)
     }
 
     @Test
     fun adBadge() {
         assertContrast("badgeText on badgeBackground", c.ad.badgeText, c.ad.badgeBackground)
-        assertContrast("textPrimary on ad background", c.textPrimary, c.ad.background)
+        assertContrast("light text on ad background", EditColors.textPrimary, c.ad.background)
     }
 
     @Test
@@ -105,6 +118,16 @@ class ContrastTest {
     private fun assertContrast(pair: String, text: Color, background: Color) {
         val ratio = contrast(text, background)
         assertTrue("$pair is %.2f:1, below 4.5:1".format(ratio), ratio >= 4.5)
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun palettes() = listOf(
+            arrayOf("edit", EditColors),
+            arrayOf("effect", EffectColors),
+            arrayOf("porcelain", PorcelainColors),
+        )
     }
 
     private fun contrast(a: Color, b: Color): Double {

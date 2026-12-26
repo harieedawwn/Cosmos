@@ -81,8 +81,8 @@ fun PrimaryButton(
             .semantics { role = Role.Button },
         enabled = enabled,
         shape = ClipraTheme.shapes.buttonLarge,
-        color = if (enabled) colors.accent else colors.surfaceRaised,
-        contentColor = if (enabled) colors.onAccent else colors.textDisabled,
+        color = if (enabled) colors.button else colors.surfaceRaised,
+        contentColor = if (enabled) colors.onButton else colors.textDisabled,
     ) {
         ButtonContent(
             text = text,

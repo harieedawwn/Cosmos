@@ -1,42 +1,53 @@
 package tech.idct.clipra.core.designsystem
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import tech.idct.clipra.core.designsystem.theme.ClipraColors
-import tech.idct.clipra.core.designsystem.theme.ClipraDarkColors
 import tech.idct.clipra.core.designsystem.theme.ClipraDefaultTypography
 import tech.idct.clipra.core.designsystem.theme.ClipraDimens
 import tech.idct.clipra.core.designsystem.theme.ClipraShapes
 import tech.idct.clipra.core.designsystem.theme.ClipraTypography
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
+import tech.idct.clipra.core.designsystem.theme.EditColors
+import tech.idct.clipra.core.designsystem.theme.cosmosColors
 
-private val LocalClipraColors = staticCompositionLocalOf { ClipraDarkColors }
+private val LocalCosmosMode = staticCompositionLocalOf { CosmosMode.Edit }
+private val LocalClipraColors = staticCompositionLocalOf { EditColors }
 private val LocalClipraTypography = staticCompositionLocalOf { ClipraDefaultTypography }
 private val LocalClipraShapes = staticCompositionLocalOf { ClipraShapes() }
 
 /**
- * The Clipra theme: the colours, type and shapes of design/tokens.json. Screens read them through
- * [ClipraTheme.colors], [ClipraTheme.typography] and [ClipraTheme.shapes], never as raw values.
- * Material components get the same palette and fonts, and every interactive component keeps a
- * 48 dp touch area.
+ * The Cosmos theme: the colours, type and shapes of docs/DESIGN.md. [mode] picks the bench's
+ * colour, orange or violet blue; [porcelain] is home's light surface instead. Themes nest, so one
+ * screen can lie in another's. Screens read the values through [ClipraTheme], never as raw values,
+ * and Material components get the same palette and fonts.
  */
 @Composable
-fun ClipraTheme(content: @Composable () -> Unit) {
-    val colors = ClipraDarkColors
+fun ClipraTheme(
+    mode: CosmosMode = CosmosMode.Edit,
+    porcelain: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val colors = cosmosColors(mode, porcelain)
     val type = ClipraDefaultTypography
     CompositionLocalProvider(
+        LocalCosmosMode provides mode,
         LocalClipraColors provides colors,
         LocalClipraTypography provides type,
         LocalClipraShapes provides ClipraShapes(),
         LocalMinimumInteractiveComponentSize provides ClipraDimens.TouchTarget,
+        LocalContentColor provides colors.textPrimary,
     ) {
         MaterialTheme(
-            colorScheme = darkColorScheme(
+            colorScheme = (if (porcelain) lightColorScheme() else darkColorScheme()).copy(
                 primary = colors.accent,
                 onPrimary = colors.onAccent,
                 primaryContainer = colors.accentSelectedBackground,
@@ -81,6 +92,10 @@ fun ClipraTheme(content: @Composable () -> Unit) {
 
 /** Reads the current theme values. */
 object ClipraTheme {
+    val mode: CosmosMode
+        @Composable @ReadOnlyComposable
+        get() = LocalCosmosMode.current
+
     val colors: ClipraColors
         @Composable @ReadOnlyComposable
         get() = LocalClipraColors.current

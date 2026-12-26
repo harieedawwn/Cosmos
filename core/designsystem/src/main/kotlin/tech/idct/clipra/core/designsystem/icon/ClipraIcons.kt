@@ -74,6 +74,9 @@ object ClipraIcons {
 
     @DrawableRes val Export = R.drawable.designsystem_ic_export
 
+    /** The sound of a video, taken out as its own clip. */
+    @DrawableRes val ExtractSound = R.drawable.designsystem_ic_extract_sound
+
     /** Picks the chroma key's colour from the picture (Cutout board, #51). */
     @DrawableRes val Eyedropper = R.drawable.designsystem_ic_eyedropper
 
@@ -104,6 +107,10 @@ object ClipraIcons {
     @DrawableRes val Image = R.drawable.designsystem_ic_image
 
     @DrawableRes val Keyframe = R.drawable.designsystem_ic_keyframe
+
+    @DrawableRes val LayerDown = R.drawable.designsystem_ic_layer_down
+
+    @DrawableRes val LayerUp = R.drawable.designsystem_ic_layer_up
 
     @DrawableRes val Layers = R.drawable.designsystem_ic_layers
 
@@ -171,13 +178,22 @@ object ClipraIcons {
 
     @DrawableRes val Snap = R.drawable.designsystem_ic_snap
 
+    /** Cosmos Effect, the mode for layers and motion. */
+    @DrawableRes val Sparkle = R.drawable.designsystem_ic_sparkle
+
     @DrawableRes val Speed = R.drawable.designsystem_ic_speed
 
     @DrawableRes val Split = R.drawable.designsystem_ic_split
 
+    /** Splits a clip in two at the playhead. */
+    @DrawableRes val SplitClip = R.drawable.designsystem_ic_split_clip
+
     @DrawableRes val Stabilize = R.drawable.designsystem_ic_stabilize
 
     @DrawableRes val Text = R.drawable.designsystem_ic_text
+
+    /** Colour, as three circles of light. */
+    @DrawableRes val ThreeColors = R.drawable.designsystem_ic_three_colors
 
     @DrawableRes val Transition = R.drawable.designsystem_ic_transition
 
@@ -230,6 +246,7 @@ object ClipraIcons {
         "edit_by_text" to EditByText,
         "effects" to Effects,
         "export" to Export,
+        "extract_sound" to ExtractSound,
         "eyedropper" to Eyedropper,
         "face" to Face,
         "fades" to Fades,
@@ -244,6 +261,8 @@ object ClipraIcons {
         "hidden" to Hidden,
         "image" to Image,
         "keyframe" to Keyframe,
+        "layer_down" to LayerDown,
+        "layer_up" to LayerUp,
         "layers" to Layers,
         "link" to Link,
         "lock" to Lock,
@@ -276,10 +295,13 @@ object ClipraIcons {
         "skip_back" to SkipBack,
         "skip_forward" to SkipForward,
         "snap" to Snap,
+        "sparkle" to Sparkle,
         "speed" to Speed,
         "split" to Split,
+        "split_clip" to SplitClip,
         "stabilize" to Stabilize,
         "text" to Text,
+        "three_colors" to ThreeColors,
         "transition" to Transition,
         "translate" to Translate,
         "undo" to Undo,

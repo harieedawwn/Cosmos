@@ -20,12 +20,16 @@ Keep this list in sync with the build. Every entry needs a license that is compa
 | MediaPipe object detector model | Subject follow (planned) | Apache-2.0 |
 | Marian NMT, browsermt fork (`browsermt/marian-dev` at 2781d735, built from source in `ml:translate`, each archive checked with SHA-256), with SentencePiece (Apache-2.0), ruy (Apache-2.0), cpuinfo (BSD-2-Clause), simd_utils (BSD-2-Clause), intgemm (MIT) and the code Marian builds in (CLI11 BSD-3, cnpy, faiss, mio, phf, spdlog, yaml-cpp, zstr MIT, pathie-cpp BSD-2, zlib, half_float BSD, sse_mathfun zlib); notices in `feature/settings/src/main/assets/licenses/Marian.txt` | Offline caption translation (#47) | MIT and the licenses listed |
 | Mozilla Firefox Translations models (downloaded at run time from Mozilla's model registry, unmodified) | Translation models | MPL-2.0 (model data, ADR 0007) |
-| Bricolage Grotesque, Geist, Geist Mono | Fonts | SIL Open Font License 1.1 |
+| Be Vietnam Pro (interface), Bricolage Grotesque, Geist, Geist Mono | Fonts | SIL Open Font License 1.1 |
 
-The fonts are the variable TTFs from the google/fonts repository, bundled in `core/fonts/src/main/res/font` (shared by the interface and the text renderer) with their licenses in `core/designsystem/src/main/assets/licenses`:
+The fonts are the TTFs from the google/fonts repository, bundled in `core/fonts/src/main/res/font` (shared by the interface and the text renderer) with their licenses in `core/designsystem/src/main/assets/licenses`:
 
 | File | Source (google/fonts) | SHA-256 |
 |---|---|---|
+| `be_vietnam_pro_400.ttf` | `ofl/bevietnampro/BeVietnamPro-Regular.ttf`, changed: digits of one width added as the `tnum` feature | `1ae35727bad5a0179e4fccbcab6afae0ec0e963b4137eb844d9ab4a6dd8217cb` |
+| `be_vietnam_pro_500.ttf` | `ofl/bevietnampro/BeVietnamPro-Medium.ttf`, changed: digits of one width added as the `tnum` feature | `278ff7fee2d6beba863342ea7003f14eff81303aaaf61c59943592dec47bf84f` |
+| `be_vietnam_pro_600.ttf` | `ofl/bevietnampro/BeVietnamPro-SemiBold.ttf`, changed: digits of one width added as the `tnum` feature | `6c963c289070f356dfb5a2800e085d51962d734b8f1b8588ad4cdd809868ce41` |
+| `be_vietnam_pro_700.ttf` | `ofl/bevietnampro/BeVietnamPro-Bold.ttf`, changed: digits of one width added as the `tnum` feature | `62dddfb31a7221ff891279918fc2789bce5aec1a94a3adcab1a3054869bd30df` |
 | `geist.ttf` | `ofl/geist/Geist[wght].ttf` at 718e1db | `73894e0448cae90a92b6c2f8732b7bb9acb7b94c418bff559dad4a18e1de9659` |
 | `geist_mono.ttf` | `ofl/geistmono/GeistMono[wght].ttf` at 9e25e2b | `d00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196` |
 | `bricolage_grotesque.ttf` | `ofl/bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf` at 6ce172f | `413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682` |

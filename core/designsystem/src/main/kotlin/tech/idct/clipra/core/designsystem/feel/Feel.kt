@@ -1,0 +1,56 @@
+package tech.idct.clipra.core.designsystem.feel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** Every number that decides how touching Cosmos feels. Change them here and nowhere else. */
+object Feel {
+    /** How long a finger rests on a clip before the petals open. */
+    const val HOLD_MS = 250L
+
+    /** How far a finger may shake while it rests, in dp. */
+    const val HOLD_SLOP_DP = 10f
+
+    /** The finger chooses petals once it is this far from where it held, in dp. */
+    const val PETAL_LEAVE_DP = 20f
+
+    /** Each petal starts this long after the one before it, and takes this long to open. */
+    const val PETAL_STAGGER_MS = 15
+    const val PETAL_OPEN_MS = 170
+
+    /** The accent sliding across the mode switch, and the tray's silk crossfading with it. */
+    const val MODE_SWITCH_MS = 200
+
+    /** A panel rising out of the tray. */
+    const val PANEL_MS = 180
+
+    /** A pressed control shrinks to this. */
+    const val PRESS_SCALE = 0.94f
+
+    /** An edge on the timeline jumps to a cut or the playhead from this far, in dp. */
+    const val SNAP_DP = 8f
+
+    /** How fast a timeline flung by the finger slows down: more stops sooner. */
+    const val FLING_FRICTION = 1.6f
+
+    /** The precision pad's numbers; a state, so the debug sliders change them while it is used. */
+    var pad by mutableStateOf(PadFeel())
+}
+
+/**
+ * How the precision pad turns finger movement into value (docs/spec/product.md, Precision pad):
+ * [slowGain] units per dp up to [slowSpeed] dp/s, [midGain] at [midSpeed], [fastGain] from
+ * [fastSpeed], eased in between, with the speed smoothed over [smoothingMs].
+ */
+data class PadFeel(
+    val slowGain: Float = 0.15f,
+    val midGain: Float = 1f,
+    val fastGain: Float = 2.5f,
+    val slowSpeed: Float = 40f,
+    val midSpeed: Float = 400f,
+    val fastSpeed: Float = 1200f,
+    val smoothingMs: Float = 50f,
+    /** A value resting on a snap point stays there for this much more finger movement, in dp. */
+    val snapReleaseDp: Float = 6f,
+)

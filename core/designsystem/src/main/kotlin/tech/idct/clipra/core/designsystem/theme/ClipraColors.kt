@@ -3,7 +3,10 @@ package tech.idct.clipra.core.designsystem.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/** The colours of design/tokens.json. Clipra is dark only, so there is one palette. */
+/**
+ * Every colour a screen may use. There are three palettes, all from docs/DESIGN.md: the dark bench
+ * in orange (Edit) and in violet blue (Effect), and porcelain for home. See [cosmosColors].
+ */
 @Immutable
 data class ClipraColors(
     val background: Color,
@@ -41,6 +44,12 @@ data class ClipraColors(
     val ad: AdColors,
     val record: RecordColors,
     val support: SupportColors,
+    /** The main button of a screen; the accent, except on porcelain where the accent is a link. */
+    val button: Color,
+    val onButton: Color,
+    /** The tools' tray: its base colour under the silk, and a control lying on it. */
+    val tray: Color,
+    val trayControl: Color,
     /** The custom colour swatch (Text board): a colour wheel. */
     val colorWheel: List<Color> = listOf(
         Color(0xFFFF5A36),
@@ -57,6 +66,8 @@ data class ClipraColors(
 @Immutable
 data class ClipColors(
     val text: Color,
+    /** Words on a text clip, which is light. */
+    val onText: Color,
     val photo: Color,
     val caption: Color,
     val captionText: Color,
@@ -97,29 +108,30 @@ data class SupportColors(
     val sponsorHeart: Color,
 )
 
-val ClipraDarkColors = ClipraColors(
-    background = Color(0xFF0D0D0F),
-    surface = Color(0xFF17171A),
-    surfaceRaised = Color(0xFF1F1F23),
-    surfaceSunken = Color(0xFF131316),
-    timelineBackground = Color(0xFF111114),
-    layerHeaderBackground = Color(0xFF141417),
-    border = Color(0xFF2A2A30),
-    borderSubtle = Color(0xFF1F1F23),
-    borderStrong = Color(0xFF3A3A40),
-    textPrimary = Color(0xFFF4F3EF),
-    textSecondary = Color(0xFFA6A5AD),
-    textSecondaryAlt = Color(0xFFB4B3BB),
-    textTertiary = Color(0xFF8C8B94),
-    textDisabled = Color(0xFF6E6D76),
-    accent = Color(0xFFFFD23F),
-    accentHover = Color(0xFFFFE27A),
-    onAccent = Color(0xFF141210),
+/** The bench in orange: cutting, sound, words, colour. */
+val EditColors = ClipraColors(
+    background = Color(0xFF131214),
+    surface = Color(0xFF1F1D20),
+    surfaceRaised = Color(0xFF2A2729),
+    surfaceSunken = Color(0xFF18161A),
+    timelineBackground = Color(0xFF1A181B),
+    layerHeaderBackground = Color(0xFF1C1A1D),
+    border = Color(0xFF332F32),
+    borderSubtle = Color(0xFF262326),
+    borderStrong = Color(0xFF4A4548),
+    textPrimary = Color(0xFFF6F3F4),
+    textSecondary = Color(0xFFB9B2B6),
+    textSecondaryAlt = Color(0xFFC6C0C3),
+    textTertiary = Color(0xFF9D959A),
+    textDisabled = Color(0xFF6F686C),
+    accent = Color(0xFFFF8A2B),
+    accentHover = Color(0xFFFFA65C),
+    onAccent = Color(0xFF2A0F00),
     // Secondary text on the accent, such as the New project card's line on Home.
-    onAccentMuted = Color(0xFF3B3418),
-    accentSelectedBackground = Color(0xFF221F12),
-    accentSelectedBorder = Color(0xFF5A4C16),
-    accentChipBackground = Color(0xFF2B2716),
+    onAccentMuted = Color(0xFF4A2208),
+    accentSelectedBackground = Color(0xFF2C221D),
+    accentSelectedBorder = Color(0xFF7A4A24),
+    accentChipBackground = Color(0xFF2C221D),
     onDeviceBackground = Color(0xFF1F2A1F),
     onDeviceText = Color(0xFF8FE388),
     onDeviceCardBackground = Color(0xFF131A13),
@@ -131,20 +143,20 @@ val ClipraDarkColors = ClipraColors(
     fillerUnderline = Color(0xFFFFB547),
     lowConfidenceUnderline = Color(0xFFFF9A6B),
     clip = ClipColors(
-        text = Color(0xFFA8431A),
+        text = Color(0xFFFFD9B0),
+        onText = Color(0xFF2A0F00),
         photo = Color(0xFF5B45C4),
         caption = Color(0xFF1F4FC2),
         captionText = Color(0xFF7FA6FF),
-        music = Color(0xFF0E4F49),
-        musicWave = Color(0xFF5EE0C8),
+        music = Color(0xFF143A37),
+        musicWave = Color(0xFF5FD0C2),
         voice = Color(0xFF5A2238),
         voiceWave = Color(0xFFFF9CC2),
         adjustmentStripeA = Color(0xFF3A3552),
         adjustmentStripeB = Color(0xFF2E2A40),
         adjustmentBorder = Color(0xFF6E5FA8),
         textCardBorder = Color(0xFF3A3A40),
-        // rgba(255, 210, 63, 0.95)
-        beatMarker = Color(0xF2FFD23F),
+        beatMarker = Color(0xF2FFB26B),
     ),
     feature = FeatureColors(
         captions = Color(0xFF7FA6FF),
@@ -170,4 +182,73 @@ val ClipraDarkColors = ClipraColors(
         onSponsor = Color(0xFFF0F6FC),
         sponsorHeart = Color(0xFFDB61A2),
     ),
+    button = Color(0xFFFF8A2B),
+    onButton = Color(0xFF2A0F00),
+    tray = Color(0xFF1D1512),
+    trayControl = Color(0xFF2C221D),
 )
+
+/** The same bench in violet blue: layers and motion. */
+val EffectColors = EditColors.copy(
+    background = Color(0xFF0F0F17),
+    surface = Color(0xFF1B1B29),
+    surfaceRaised = Color(0xFF25253A),
+    surfaceSunken = Color(0xFF14141F),
+    timelineBackground = Color(0xFF171722),
+    layerHeaderBackground = Color(0xFF191926),
+    border = Color(0xFF2E2E45),
+    borderSubtle = Color(0xFF212131),
+    borderStrong = Color(0xFF454566),
+    accent = Color(0xFF7F8BFF),
+    accentHover = Color(0xFFA0A9FF),
+    onAccent = Color(0xFF0B0A2A),
+    onAccentMuted = Color(0xFF1D1C4A),
+    accentSelectedBackground = Color(0xFF1C1B38),
+    accentSelectedBorder = Color(0xFF4A4F9E),
+    accentChipBackground = Color(0xFF1C1B38),
+    clip = EditColors.clip.copy(
+        text = Color(0xFFD7DCFF),
+        onText = Color(0xFF0B0A2A),
+        beatMarker = Color(0xF2A0A9FF),
+    ),
+    button = Color(0xFF7F8BFF),
+    onButton = Color(0xFF0B0A2A),
+    tray = Color(0xFF151428),
+    trayControl = Color(0xFF25244A),
+)
+
+/** Home and what opens from it. Text on it is ink; the accent is the colour of a link. */
+val PorcelainColors = EditColors.copy(
+    background = Color(0xFFFDF8F3),
+    surface = Color(0xFFF7EFE8),
+    surfaceRaised = Color(0xFFF1E7E0),
+    surfaceSunken = Color(0xFFF7EFE8),
+    border = Color(0xFFE6D9D0),
+    borderSubtle = Color(0xFFEFE5DD),
+    borderStrong = Color(0xFFCDBBB0),
+    textPrimary = Color(0xFF251A21),
+    textSecondary = Color(0xFF6F5E67),
+    textSecondaryAlt = Color(0xFF5E4E57),
+    textTertiary = Color(0xFF75646D),
+    textDisabled = Color(0xFFA89AA1),
+    accent = Color(0xFF9A3C00),
+    accentHover = Color(0xFFB84A05),
+    onAccent = Color(0xFFFFF8F2),
+    onAccentMuted = Color(0xFFFFE3CC),
+    accentSelectedBackground = Color(0xFFFFEBDA),
+    accentSelectedBorder = Color(0xFFE0A878),
+    accentChipBackground = Color(0xFFFFEBDA),
+    onDeviceBackground = Color(0xFFE3F0DF),
+    onDeviceText = Color(0xFF2B6325),
+    onDeviceCardBackground = Color(0xFFEFF6EC),
+    onDeviceCardBorder = Color(0xFFD3E4CD),
+    onDeviceCardText = Color(0xFF465A42),
+    danger = Color(0xFFB3261E),
+)
+
+/** The palette for [mode], or porcelain's. */
+fun cosmosColors(mode: CosmosMode, porcelain: Boolean): ClipraColors = when {
+    porcelain -> PorcelainColors
+    mode == CosmosMode.Effect -> EffectColors
+    else -> EditColors
+}

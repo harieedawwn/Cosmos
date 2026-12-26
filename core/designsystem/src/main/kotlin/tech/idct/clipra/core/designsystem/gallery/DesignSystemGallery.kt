@@ -59,6 +59,7 @@ fun DesignSystemGallery(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .testTag("gallery"),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
+            item { Section("Feel") { FeelSample() } }
             item { Section("Colours") { ColorsSample() } }
             item { Section("Type") { TypeSample() } }
             item { Section("Buttons") { ButtonsSample() } }

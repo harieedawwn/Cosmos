@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designsystem_back">Quay lại</string>
+    <string name="designsystem_close">Đóng</string>
+    <string name="designsystem_close_tools">Đóng công cụ của clip</string>
+    <string name="designsystem_gallery_title">Bộ giao diện</string>
+    <string name="designsystem_placeholder_note">Màn hình này chưa làm xong.</string>
+    <string name="designsystem_preview_fps">%1$d hình/giây</string>
+    <string name="designsystem_rename_title">Đổi tên dự án</string>
+    <string name="designsystem_rename_label">Tên</string>
+    <string name="designsystem_rename_confirm">Đổi tên</string>
+    <string name="designsystem_rename_cancel">Hủy</string>
+    <string name="designsystem_pad_type">Nhập %1$s</string>
+</resources>

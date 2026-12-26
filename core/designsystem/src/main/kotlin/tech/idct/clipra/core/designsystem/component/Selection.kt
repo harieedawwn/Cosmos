@@ -118,11 +118,12 @@ fun SegmentedControl(
                     autoSize = ShrinkToFit(max = labelStyle.fontSize, min = 11.dp),
                 )
                 if (segment.detail != null) {
-                    Text(
+                    val detail = if (selected) colors.onAccentMuted else colors.textSecondary
+                    BasicText(
                         text = segment.detail,
-                        style = type.meta,
-                        color = if (selected) colors.onAccentMuted else colors.textSecondary,
+                        style = type.meta.copy(color = detail),
                         maxLines = 1,
+                        autoSize = ShrinkToFit(max = type.meta.fontSize, min = 9.dp),
                     )
                 }
             }

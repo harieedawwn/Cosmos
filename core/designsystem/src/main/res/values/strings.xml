@@ -10,4 +10,8 @@
     <string name="designsystem_rename_label">Name</string>
     <string name="designsystem_rename_confirm">Rename</string>
     <string name="designsystem_rename_cancel">Cancel</string>
+    <string name="designsystem_mode_edit" translatable="false">Edit</string>
+    <string name="designsystem_mode_effect" translatable="false">Effect</string>
+    <!-- TalkBack, on a value: "Type Volume" -->
+    <string name="designsystem_pad_type">Type %1$s</string>
 </resources>
