@@ -94,7 +94,8 @@ internal fun ColorsSample() {
         "accent" to c.accent, "onAccent" to c.onAccent,
         "accentSelected" to c.accentSelectedBackground,
         "onDevice" to c.onDeviceText, "danger" to c.danger,
-        "clip.text" to c.clip.text, "clip.photo" to c.clip.photo, "clip.caption" to c.clip.caption,
+        "clip.text" to c.clip.text, "clip.photo" to c.clip.photo,
+        "clip.shape" to c.clip.shape, "clip.caption" to c.clip.caption,
         "clip.music" to c.clip.music, "clip.voice" to c.clip.voice, "musicWave" to c.clip.musicWave,
     )
     FlowRow(

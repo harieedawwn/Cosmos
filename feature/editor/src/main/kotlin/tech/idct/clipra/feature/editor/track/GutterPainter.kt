@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.ClipraColors
@@ -64,7 +65,7 @@ class GutterPainter(
         if (top > size.height || top + height < 0) return
         if (chosen) {
             drawRoundRect(
-                color = if (carried) colors.surfaceRaised else colors.surface,
+                color = if (carried) colors.surfaceRaised else colors.trayControl,
                 topLeft = Offset(4 * density, top),
                 size = Size(width - 8 * density, height),
                 cornerRadius = CornerRadius(TrackPainter.CORNER * density),
@@ -72,7 +73,7 @@ class GutterPainter(
         }
         val tint = if (row.faint) colors.textDisabled else colors.textPrimary
         kinds[first.clip.type]?.let { icon(it, 12f, top, height, KIND, tint) }
-        var end = TrackLook.Layers.gutter - 8f
+        var end = TrackLook.Layers.gutter - 6f
         if (row.locked) {
             icon(locked, end - SIGN, top, height, SIGN, colors.textSecondary)
             end -= SIGN + 6
@@ -89,14 +90,19 @@ class GutterPainter(
 
     private fun name(id: String, words: String, room: Int): TextLayoutResult {
         names[id]?.takeIf { it.words == words && it.room == room }?.let { return it.text }
-        val text = measurer.measure(
-            text = words,
-            style = type.clipTitle,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false,
-            maxLines = 1,
-            constraints = Constraints(maxWidth = room),
-        )
+        // A long name goes on two smaller lines, which a row has room for.
+        val line = measurer.measure(words, type.clipTitle, softWrap = false, maxLines = 1)
+        val text = if (line.size.width <= room) {
+            line
+        } else {
+            measurer.measure(
+                text = words,
+                style = type.clipTitle.copy(fontSize = 11.sp, lineHeight = 13.sp),
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
+                constraints = Constraints(maxWidth = room),
+            )
+        }
         names[id] = Name(words, room, text)
         return text
     }
@@ -120,7 +126,9 @@ class GutterPainter(
         val target = model.orderRow(order)
         if (target.number == order.row.number) return
         val over = target.top < order.row.top
-        val edge = if (over) target.top - TrackModel.ROW_GAP / 2 else {
+        val edge = if (over) {
+            target.top - TrackModel.ROW_GAP / 2
+        } else {
             target.bottom + TrackModel.ROW_GAP / 2
         }
         val y = state.y(edge) * density
@@ -136,7 +144,7 @@ class GutterPainter(
     private companion object {
         const val KIND = 18f
         const val SIGN = 14f
-        const val NAME_AT = 37f
+        const val NAME_AT = 34f
     }
 }
 

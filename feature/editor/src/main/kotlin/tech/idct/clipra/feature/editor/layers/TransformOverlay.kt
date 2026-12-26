@@ -149,25 +149,25 @@ private fun Handles(
             }
             return@Canvas
         }
-        val expanded = expand(corners, 4.dp.toPx())
+        val expanded = expand(corners, 4.dp.toPx()).within(size.height, EDGE.toPx())
         drawPolygon(expanded, colors.textPrimary, dashed = false)
         expanded.forEach { drawCircle(colors.textPrimary, 5.dp.toPx(), it) }
 
-        val (top, up) = topOf(corners, transform.rotation)
+        val (top, up) = knobSide(corners, transform.rotation, KNOB_DISTANCE.toPx(), size.height)
         drawLine(
-            color = colors.accent,
+            color = colors.textPrimary,
             start = top + up * 6.dp.toPx(),
             end = top + up * 24.dp.toPx(),
             strokeWidth = 1.5.dp.toPx(),
         )
         val knob = top + up * KNOB_DISTANCE.toPx()
-        drawCircle(colors.accent, 7.dp.toPx(), knob)
-        val icon = 10.dp.toPx()
+        drawCircle(colors.textPrimary, 9.dp.toPx(), knob)
+        val icon = 12.dp.toPx()
         translate(knob.x - icon / 2, knob.y - icon / 2) {
             with(rotateIcon) {
                 draw(
                     androidx.compose.ui.geometry.Size(icon, icon),
-                    colorFilter = ColorFilter.tint(colors.onAccent),
+                    colorFilter = ColorFilter.tint(colors.background),
                 )
             }
         }
@@ -190,14 +190,26 @@ private fun Chip(text: String) {
 }
 
 /** The transform with its crop at the edges of [content], to draw and catch the handles by. */
-private fun Transform.around(content: Rect?): Transform = if (content == null) this else copy(
-    cropLeft = content.left,
-    cropTop = content.top,
-    cropRight = 1 - content.right,
-    cropBottom = 1 - content.bottom,
-)
+private fun Transform.around(content: Rect?): Transform = if (content == null) {
+    this
+} else {
+    copy(
+        cropLeft = content.left,
+        cropTop = content.top,
+        cropRight = 1 - content.right,
+        cropBottom = 1 - content.bottom,
+    )
+}
 
 private val KNOB_DISTANCE = 29.dp
+private val EDGE = 6.dp
+
+/** An upright box from edge to edge of the area, or beyond, with all of its corners in it. */
+private fun List<Offset>.within(height: Float, edge: Float): List<Offset> {
+    val upright = abs(this[0].y - this[1].y) < 1f
+    if (!upright || minOf { it.y } > edge || maxOf { it.y } < height - edge) return this
+    return map { it.copy(y = it.y.coerceIn(edge, height - edge)) }
+}
 
 /** The polygon through [corners] (source top-left, top-right, bottom-left, bottom-right). */
 private fun DrawScope.drawPolygon(
@@ -249,8 +261,16 @@ private fun expand(corners: List<Offset>, margin: Float): List<Offset> {
     )
 }
 
-/** The middle of the picture's upper edge as seen on screen, and the screen's "up" for it. */
-private fun topOf(corners: List<Offset>, rotation: Float): Pair<Offset, Offset> {
+/**
+ * The middle of the edge the turning knob is at, and the way out from there: the upper edge, or
+ * the lower one where the knob would be off the area above but not below.
+ */
+private fun knobSide(
+    corners: List<Offset>,
+    rotation: Float,
+    knob: Float,
+    height: Float,
+): Pair<Offset, Offset> {
     val angle = Math.toRadians(rotation.toDouble())
     val up = Offset(sin(angle).toFloat(), -cos(angle).toFloat())
     val centre = Offset(
@@ -258,7 +278,11 @@ private fun topOf(corners: List<Offset>, rotation: Float): Pair<Offset, Offset> 
         corners.sumOf { it.y.toDouble() }.toFloat() / 4,
     )
     val extent = corners.maxOf { (it - centre).x * up.x + (it - centre).y * up.y }
-    return centre + up * extent to up
+    val inside = { way: Offset ->
+        (centre + way * (extent + knob)).y in knob / 3..height - knob / 3
+    }
+    val out = if (!inside(up) && inside(-up)) -up else up
+    return centre + out * extent to out
 }
 
 private fun unit(offset: Offset): Offset {
@@ -292,7 +316,13 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.transfor
         val down = awaitFirstDown(requireUnconsumed = false)
         val start = current()
         val box = FrameBox.of(size.width.toFloat(), size.height.toFloat(), frame, cell)
-        val reaches = Reaches(22.dp.toPx(), 4.dp.toPx(), KNOB_DISTANCE.toPx())
+        val reaches = Reaches(
+            handle = 22.dp.toPx(),
+            margin = 4.dp.toPx(),
+            knob = KNOB_DISTANCE.toPx(),
+            height = size.height.toFloat(),
+            edge = EDGE.toPx(),
+        )
         var grab = grabAt(start.around(content), area, source, mode, box, down.position, reaches)
         if (grab != null) down.consume()
 
@@ -389,8 +419,17 @@ private class FrameBox(
     }
 }
 
-/** Touch distances in pixels: how far a handle reaches, the outline margin, the knob's offset. */
-private class Reaches(val handle: Float, val margin: Float, val knob: Float)
+/**
+ * Touch distances in pixels: how far a handle reaches, the outline margin, the knob's offset, and
+ * the height of the area they are in with the gap kept to its edges.
+ */
+private class Reaches(
+    val handle: Float,
+    val margin: Float,
+    val knob: Float,
+    val height: Float,
+    val edge: Float,
+)
 
 private fun grabAt(
     transform: Transform,
@@ -407,10 +446,10 @@ private fun grabAt(
         val near = (corners[index] - at).getDistance() <= reaches.handle
         return if (near) Grab.CropCorner(index) else null
     }
-    val (top, up) = topOf(corners, transform.rotation)
+    val (top, up) = knobSide(corners, transform.rotation, reaches.knob, reaches.height)
     val knob = top + up * reaches.knob
     if ((knob - at).getDistance() <= reaches.handle) return Grab.Rotate
-    val expanded = expand(corners, reaches.margin)
+    val expanded = expand(corners, reaches.margin).within(reaches.height, reaches.edge)
     val index = expanded.indices.minBy { (expanded[it] - at).getDistance() }
     if ((expanded[index] - at).getDistance() <= reaches.handle) return Grab.Corner(index)
     return if (ClipGeometry.contains(transform, frame, source, box.frame(at))) {

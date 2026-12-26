@@ -390,4 +390,5 @@
     <string name="editor_effect_on">Turn on</string>
     <string name="editor_effect_off">Turn off</string>
     <string name="editor_filter_off">None</string>
+    <string name="editor_message_silent_video">That video has no sound</string>
 </resources>

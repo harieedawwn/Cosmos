@@ -13,6 +13,7 @@ import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.edit.AddClip
 import tech.idct.clipra.core.model.edit.AddSound
 import tech.idct.clipra.core.model.edit.AddToMosaic
+import tech.idct.clipra.core.model.edit.EditRejected
 import tech.idct.clipra.core.model.edit.LayerTarget
 import tech.idct.clipra.core.model.edit.randomId
 import tech.idct.clipra.feature.editor.track.mainTrack
@@ -48,6 +49,15 @@ internal fun placeImported(project: Project, asset: MediaAsset, playheadUs: Long
         return AddSound(mediaClip(project, asset, playheadUs)).apply(withAsset)
     }
     return AddToMosaic(mediaClip(project, asset, 0), randomId()).apply(withAsset)
+}
+
+/** The project with the sound of [asset], a sound or a video that isn't shown, at the playhead. */
+internal fun placeSound(project: Project, asset: MediaAsset, playheadUs: Long): Project {
+    val silent = asset.kind == MediaKind.Photo ||
+        (asset.kind == MediaKind.Video && !asset.hasAudio)
+    if (silent) throw EditRejected(EditRejected.Reason.OutOfRange)
+    val clip = mediaClip(project, asset, playheadUs).copy(type = ClipType.Audio)
+    return AddSound(clip).apply(project.withAsset(asset))
 }
 
 /**

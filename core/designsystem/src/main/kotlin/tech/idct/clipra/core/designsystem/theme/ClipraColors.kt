@@ -71,6 +71,7 @@ data class ClipColors(
     /** Words on a text clip, which is light. */
     val onText: Color,
     val photo: Color,
+    val shape: Color,
     val caption: Color,
     val captionText: Color,
     val music: Color,
@@ -148,6 +149,7 @@ val EditColors = ClipraColors(
         text = Color(0xFFFFD9B0),
         onText = Color(0xFF2A0F00),
         photo = Color(0xFF5B45C4),
+        shape = Color(0xFFFFDB8C),
         caption = Color(0xFF1F4FC2),
         captionText = Color(0xFF7FA6FF),
         music = Color(0xFF143A37),

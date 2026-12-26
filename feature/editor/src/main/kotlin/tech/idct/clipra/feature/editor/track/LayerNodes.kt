@@ -12,8 +12,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import kotlin.math.roundToInt
 import tech.idct.clipra.feature.editor.R
+import kotlin.math.roundToInt
 
 /** The layers' names for a screen reader, with what holding and tapping them does. */
 @Composable

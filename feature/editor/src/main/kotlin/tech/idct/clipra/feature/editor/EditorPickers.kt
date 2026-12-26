@@ -23,6 +23,7 @@ internal class EditorPickers(
     val visual: () -> Unit,
     /** Videos and photos for a layer of their own, at the playhead. */
     val layer: () -> Unit,
+    /** Sounds, also taken from videos that aren't in the project. */
     val audio: () -> Unit,
     val replacement: () -> Unit,
     /** The file of missing media (#216), in the picker that fits it. */
@@ -73,7 +74,7 @@ internal fun rememberEditorPickers(
     }
     val pickAudio =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
-            viewModel.import(it)
+            viewModel.importSound(it)
         }
     val pickReplacement = rememberLauncherForActivityResult(PickMedia()) {
         it?.let(viewModel::replace)
@@ -92,7 +93,7 @@ internal fun rememberEditorPickers(
         EditorPickers(
             visual = { pickVisual.launch(pictures) },
             layer = { pickLayer.launch(pictures) },
-            audio = { pickAudio.launch(arrayOf("audio/*")) },
+            audio = { pickAudio.launch(arrayOf("audio/*", "video/*")) },
             replacement = { pickReplacement.launch(pictures) },
             missing = findMissing,
             record = {

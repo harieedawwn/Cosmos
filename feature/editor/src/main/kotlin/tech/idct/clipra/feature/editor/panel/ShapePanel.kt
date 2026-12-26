@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
@@ -43,8 +43,10 @@ import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.tools.fadeEnd
+import kotlin.math.roundToInt
 
-private val ShapeKind.look: Pair<Int, Int>
+/** What the kind is called, and its picture. */
+internal val ShapeKind.look: Pair<Int, Int>
     get() = when (this) {
         ShapeKind.Rectangle -> R.string.editor_shape_rectangle to ClipraIcons.ShapeRectangle
         ShapeKind.Rounded -> R.string.editor_shape_rounded to ClipraIcons.ShapeRounded
@@ -183,15 +185,8 @@ internal fun ShapeSpec.turnedInto(next: ShapeKind): ShapeSpec = when {
 /** The colours to choose from, and none. */
 @Composable
 private fun Swatches(chosen: Long?, none: Boolean, modifier: Modifier, onPick: (Long?) -> Unit) {
-    val scroll = rememberScrollState()
     Box(modifier) {
-        Row(
-            modifier = Modifier
-                .fadeEnd(scroll)
-                .horizontalScroll(scroll)
-                .padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (none) {
                 Swatch(null, chosen == null, ClipraIcons.MaskNone) { onPick(null) }
             }

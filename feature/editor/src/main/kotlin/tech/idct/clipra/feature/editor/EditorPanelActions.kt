@@ -16,7 +16,6 @@ import tech.idct.clipra.core.model.edit.SetEffectStrength
 import tech.idct.clipra.core.model.edit.SetEffectValues
 import tech.idct.clipra.core.model.edit.SetShape
 import tech.idct.clipra.core.model.edit.ToggleEffectKeyframe
-
 import tech.idct.clipra.core.model.edit.randomId
 import tech.idct.clipra.feature.editor.panel.ColorActions
 import tech.idct.clipra.feature.editor.panel.EffectActions

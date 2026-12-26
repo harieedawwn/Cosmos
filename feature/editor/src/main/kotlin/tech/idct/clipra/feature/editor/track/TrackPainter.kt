@@ -70,7 +70,7 @@ class TrackPainter(
         val drag = state.drag
         val ruler = model.look.ruler
         val left = model.look.gutter * density
-        if (ruler > 0) clipRect(left = left) { drawRuler(state) }
+        if (ruler > 0) clipRect(left = left) { drawRuler(state, left) }
         clipRect(left = left, top = ruler * density) {
             model.rows.forEach { row -> drawRowGround(row, state, drag, model) }
             model.rows.forEach { row ->
@@ -103,7 +103,7 @@ class TrackPainter(
         )
     }
 
-    private fun DrawScope.drawRuler(state: TrackState) {
+    private fun DrawScope.drawRuler(state: TrackState, left: Float) {
         val dps = state.dpPerSecond()
         val step = RULER_STEPS.firstOrNull { it / 1000f * dps >= LABEL_GAP } ?: RULER_STEPS.last()
         val first = (state.time(0f) / 1000 / step - 1).coerceAtLeast(0).toInt()
@@ -116,6 +116,8 @@ class TrackPainter(
             ).also { ruler.put(ms, it) }
             val x = state.x(ms * 1000L) * density
             val middle = TrackModel.RULER / 2 * density
+            // Beside the names a time is there whole or not at all.
+            if (left > 0 && x - text.size.width / 2f < left) continue
             val corner = Offset(x - text.size.width / 2f, middle - text.size.height / 2f)
             drawText(text, topLeft = corner)
             val dot = state.x(ms * 1000L + step * 500L) * density
@@ -199,7 +201,11 @@ class TrackPainter(
                 drawBeats(track, state, startUs, height)
                 val named = model.look == TrackLook.Tracks || track.missing || track.previewOnly
                 if (named) drawLabel(track, left, width, height, alpha)
-                if (selected && !moved && row.kind == RowKind.Main && named) drawLength(endUs - startUs, left, width)
+                if (selected && !moved && row.kind == RowKind.Main &&
+                    named
+                ) {
+                    drawLength(endUs - startUs, left, width)
+                }
             }
             val strokes = strokes?.takeIf { it.density == density }
                 ?: Strokes(density).also { strokes = it }
@@ -240,7 +246,7 @@ class TrackPainter(
         ClipType.Caption -> colors.clip.caption
         ClipType.Audio -> if (project.isVoiceover(clip)) colors.clip.voice else colors.clip.music
         ClipType.Adjustment -> colors.clip.adjustmentStripeA
-        ClipType.Shape -> colors.clip.photo
+        ClipType.Shape -> colors.clip.shape
     }
 
     private fun DrawScope.drawFrames(
@@ -379,6 +385,7 @@ class TrackPainter(
             warning -> colors.danger
             track.clip.type == ClipType.Text -> colors.clip.onText
             track.clip.type == ClipType.TextCard -> colors.clip.onText
+            track.clip.type == ClipType.Shape -> colors.clip.onText
             else -> colors.textPrimary
         }
         val style = type.clipTitle.copy(color = color)

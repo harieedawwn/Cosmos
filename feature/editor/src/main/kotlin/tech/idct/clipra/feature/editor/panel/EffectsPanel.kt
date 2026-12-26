@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
@@ -54,6 +53,7 @@ import tech.idct.clipra.core.model.at
 import tech.idct.clipra.core.model.keyed
 import tech.idct.clipra.core.model.keyframeAt
 import tech.idct.clipra.feature.editor.R
+import kotlin.math.roundToInt
 
 class EffectActions(
     /** An effect's name, as the filters call it. */

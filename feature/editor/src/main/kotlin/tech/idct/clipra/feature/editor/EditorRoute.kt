@@ -1,7 +1,5 @@
 package tech.idct.clipra.feature.editor
 
-import tech.idct.clipra.feature.editor.layers.rememberDrawnPart
-import tech.idct.clipra.feature.editor.layers.MotionPath
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,8 +31,10 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.transformAt
+import tech.idct.clipra.feature.editor.layers.MotionPath
 import tech.idct.clipra.feature.editor.layers.TransformOverlay
 import tech.idct.clipra.feature.editor.layers.isVisual
+import tech.idct.clipra.feature.editor.layers.rememberDrawnPart
 import tech.idct.clipra.feature.editor.layers.sourceSize
 import tech.idct.clipra.feature.editor.panel.PanelActions
 import tech.idct.clipra.feature.editor.tablet.InspectorActions

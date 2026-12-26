@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
@@ -49,6 +50,7 @@ import tech.idct.clipra.core.model.keyframeAt
 import tech.idct.clipra.core.model.transformAt
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
+import tech.idct.clipra.feature.editor.timeline.clipName
 import tech.idct.clipra.feature.editor.track.PhoneTimeline
 import tech.idct.clipra.feature.editor.track.TrackActions
 import tech.idct.clipra.feature.editor.track.TrackLook
@@ -186,6 +188,16 @@ private fun Strip(scene: PanelScene, actions: PanelActions) {
             onClick = actions.onPlayPause,
             modifier = Modifier.testTag("play"),
         )
+        val name = clipName(scene.project, scene.clip)
+            .ifEmpty { scene.clip.shape?.let { stringResource(it.kind.look.first) }.orEmpty() }
+        Text(
+            text = name,
+            style = ClipraTheme.typography.toolLabel,
+            color = colors.textPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(88.dp),
+        )
         PhoneTimeline(
             state = scene.state,
             playheadUs = scene.playheadUs,
@@ -194,7 +206,7 @@ private fun Strip(scene: PanelScene, actions: PanelActions) {
             pictures = scene.pictures,
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = 4.dp)
+                .padding(top = 8.dp)
                 .height(40.dp),
             look = TrackLook.Strip,
         )
@@ -209,7 +221,7 @@ private fun KeyframeToggle(scene: PanelScene, onClick: () -> Unit) {
         derivedStateOf { clip.transform.keyframeAt(scene.clipTimeUs()) != null }
     }
     PanelButton(
-        icon = ClipraIcons.Keyframe,
+        icon = if (here) ClipraIcons.Keyframe else ClipraIcons.KeyframeAdd,
         label = stringResource(
             if (here) R.string.editor_keyframe_delete else R.string.editor_keyframe,
         ),

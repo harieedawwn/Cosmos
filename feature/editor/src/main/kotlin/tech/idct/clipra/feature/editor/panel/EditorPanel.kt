@@ -1,21 +1,14 @@
 package tech.idct.clipra.feature.editor.panel
 
-import androidx.compose.foundation.layout.height
-import androidx.annotation.DrawableRes
-import tech.idct.clipra.core.model.BlendMode
-import tech.idct.clipra.core.model.Project
-import tech.idct.clipra.core.model.ShapeSpec
-import tech.idct.clipra.feature.editor.EditorUiState
-import tech.idct.clipra.feature.editor.track.TrackActions
-import tech.idct.clipra.feature.editor.track.TrackPictures
-import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -33,14 +26,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.component.SilkTray
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.model.AudioSettings
+import tech.idct.clipra.core.model.BlendMode
 import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.Speed
+import tech.idct.clipra.feature.editor.EditorUiState
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.tools.fadeEnd
+import tech.idct.clipra.feature.editor.track.TrackActions
+import tech.idct.clipra.feature.editor.track.TrackPictures
 
 /**
  * The panels that change the chosen clip, in the place of the tools. A [whole] one takes the
@@ -50,10 +50,10 @@ enum class EditorPanel(val whole: Boolean = false, val onPicture: Boolean = fals
     Volume,
     Speed,
     Motion(whole = true, onPicture = true),
-    Shape(whole = true, onPicture = true),
+    Shape(onPicture = true),
     Blend(onPicture = true),
     Effects(whole = true, onPicture = true),
-    Color(whole = true, onPicture = true),
+    Color(onPicture = true),
 }
 
 /** What a panel shows: the chosen [clip], and the timeline's own pieces for its strip. */
@@ -115,7 +115,7 @@ fun ClipPanel(
                 EditorPanel.Shape -> ShapePanel(clip, actions, fill)
                 EditorPanel.Blend -> BlendPanel(scene, actions, fill)
                 EditorPanel.Effects -> EffectsPanel(scene, actions, fill)
-                EditorPanel.Color -> ColorPanel(scene, actions, fill)
+                EditorPanel.Color -> ColorPanel(scene, actions)
                 EditorPanel.Motion -> Unit
             }
         }
@@ -150,7 +150,7 @@ internal fun PanelTabs(
                 .weight(1f)
                 .fadeEnd(scroll)
                 .horizontalScroll(scroll),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             tabs.forEach { tab ->
                 Box(
@@ -159,7 +159,7 @@ internal fun PanelTabs(
                         .clip(CircleShape)
                         .background(if (tab.selected) colors.accent else Color.Transparent)
                         .selectable(tab.selected, role = Role.Tab, onClick = tab.onClick)
-                        .padding(horizontal = 12.dp)
+                        .padding(horizontal = 9.dp)
                         .testTag("tab:${tab.id}"),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -175,18 +175,20 @@ internal fun PanelTabs(
                             text = tab.label,
                             style = ClipraTheme.typography.chip,
                             color = tint,
-                            maxLines = 1,
+                            maxLines = 2,
                             softWrap = false,
                         )
                     }
                 }
             }
         }
-        if (onClose != null) IconAction(
-            icon = ClipraIcons.Check,
-            contentDescription = stringResource(R.string.editor_layers_done),
-            onClick = onClose,
-            modifier = Modifier.testTag("panel-done"),
-        )
+        if (onClose != null) {
+            IconAction(
+                icon = ClipraIcons.Check,
+                contentDescription = stringResource(R.string.editor_layers_done),
+                onClick = onClose,
+                modifier = Modifier.testTag("panel-done"),
+            )
+        }
     }
 }

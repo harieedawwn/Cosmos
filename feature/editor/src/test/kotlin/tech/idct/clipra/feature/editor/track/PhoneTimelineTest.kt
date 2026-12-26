@@ -12,18 +12,22 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.edit.Edge
 import tech.idct.clipra.feature.editor.EditorCallbacks
 import tech.idct.clipra.feature.editor.EditorScreen
@@ -59,6 +63,10 @@ class PhoneTimelineTest {
         onPanel = { calls += "panel:$it" },
         onSplitAt = { id, at -> calls += "split $id at $at" },
         onEffect = { calls += "effect" },
+        onMoveLayer = { id, to -> calls += "layer:$id to $to" },
+        onHideLayer = { id, on -> calls += "hide:$id $on" },
+        onLockLayer = { id, on -> calls += "lock:$id $on" },
+        onAddShape = { calls += "shape" },
         timeline = TimelineActions(
             onSeek = { playhead = it.coerceIn(0, 24_000_000) },
             onZoom = { calls += "zoom" },
@@ -75,12 +83,14 @@ class PhoneTimelineTest {
         ),
     )
 
+    private var mode by mutableStateOf(CosmosMode.Edit)
+
     private fun show(selected: String? = null) {
         state = state.copy(selectedClipId = selected)
         val time = { playhead }
         val zoom = { 40f }
         compose.setContent {
-            ClipraTheme {
+            ClipraTheme(mode = mode) {
                 EditorScreen(
                     state = state,
                     playing = false,
@@ -94,8 +104,7 @@ class PhoneTimelineTest {
         compose.waitForIdle()
     }
 
-    /** The middle of the main track: under the ruler, the words and the picture over it. */
-    private val mainY = (28 + 40 + 48 + 30).dp
+    private val mainY = PhoneScene.MAIN_Y.dp
 
     private fun touch(block: TouchInjectionScope.() -> Unit) =
         compose.onNodeWithTag("tracks").performTouchInput(block).also { compose.waitForIdle() }
@@ -211,10 +220,90 @@ class PhoneTimelineTest {
     }
 
     /** Nothing is composed while the timeline is scrubbed or a handle dragged, only drawn. */
-    @OptIn(InternalComposeTracingApi::class)
     @Test
-    fun nothingComposesWhileDragging() {
+    fun nothingComposesWhileDragging() = composesNothing(at(195 + 88 + 12f, PhoneScene.MAIN_Y))
+
+    @Test
+    fun nothingComposesWhileDraggingInEffect() {
+        mode = CosmosMode.Effect
+        // The end of the chosen clip, on the lowest row, beside the names.
+        composesNothing(at(118 + 136 + 88 + 12f, 24 + 3 * 44 + 18))
+    }
+
+    private fun at(x: Float, y: Int) = x to y
+
+    /** The middle of row [row] in Effect. */
+    private fun TouchInjectionScope.row(x: Float, row: Int) =
+        Offset(x.dp.toPx(), (24 + row * 44 + 18).dp.toPx())
+
+    /** A name chooses its layer; held, it is carried to another place. */
+    @Test
+    fun aNameChoosesAndCarriesItsLayer() {
+        mode = CosmosMode.Effect
+        show()
+        // From the top: the title (L4), the picture (L3), the music (L2), the videos (L1).
+        touch { click(row(60f, 3)) }
+        assertEquals(listOf("select:middle"), calls)
+        calls.clear()
+        touch {
+            down(row(60f, 0))
+            advanceEventTime(300)
+            repeat(10) { moveBy(Offset(0f, 9.dp.toPx()), delayMillis = 16) }
+            up()
+        }
+        assertEquals(listOf("layer:L4 to 1"), calls)
+        assertNull(compose.onAllNodesWithTag("petal-menu").fetchSemanticsNodes().firstOrNull())
+    }
+
+    @Test
+    fun theSignsOfAHiddenAndLockedLayerUndoThem() {
+        mode = CosmosMode.Effect
+        val project = PhoneScene.project
+        val layers = project.layers.map {
+            if (it.id == "L3") it.copy(hidden = true, locked = true) else it
+        }
+        state = state.copy(project = project.copy(layers = layers))
+        show()
+        touch { click(row(103f, 1)) }
+        touch { click(row(70f, 1)) }
+        assertEquals(listOf("lock:L3 false", "hide:L3 false"), calls)
+    }
+
+    /** The chosen bar is its own grip in Effect. */
+    @Test
+    fun theChosenBarMovesInEffect() {
+        mode = CosmosMode.Effect
+        show("over")
+        // It plays from 8.4 s, just right of the playhead.
+        touch { drag(row(254 + 70f, 1), byDp = 40f) }
+        assertEquals(listOf("move:over"), calls)
+    }
+
+    /** The button under the layers opens six things to add. */
+    @Test
+    fun theAddButtonOpensItsPetals() {
+        mode = CosmosMode.Effect
+        show()
+        compose.onNodeWithTag("add-media").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("petal-menu").assertExists()
+        val shape = compose.onNodeWithTag("petal:add-shape", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        compose.onNodeWithTag("petal-menu").performTouchInput {
+            click(
+                Offset(
+                    ((shape.left + shape.right) / 2).toPx(),
+                    ((shape.top + shape.bottom) / 2).toPx(),
+                ),
+            )
+        }
+        assertEquals(listOf("shape"), calls)
+    }
+
+    @OptIn(InternalComposeTracingApi::class)
+    private fun composesNothing(edge: Pair<Float, Int>) {
         show("middle")
+        val (x, y) = edge
         val composed = mutableListOf<String>()
         var tracing = false
         Composer.setTracer(
@@ -231,7 +320,7 @@ class PhoneTimelineTest {
         try {
             tracing = true
             touch {
-                down(at(195 + 88 + 12f))
+                down(Offset(x.dp.toPx(), y.dp.toPx()))
                 repeat(30) { moveBy(Offset(-1.dp.toPx(), 0f), delayMillis = 16) }
             }
             val trimming = composed.filter { "feature.editor" in it }
@@ -244,7 +333,7 @@ class PhoneTimelineTest {
             composed.clear()
             val before = playhead
             touch {
-                down(at(100f))
+                down(Offset(150.dp.toPx(), 10.dp.toPx()))
                 repeat(30) { moveBy(Offset(2.dp.toPx(), 0f), delayMillis = 16) }
             }
             // Only the clock's text, ten times a second of the video.

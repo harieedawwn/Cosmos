@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.editor
 
-import tech.idct.clipra.core.model.edit.takesEffects
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -12,6 +11,7 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.core.model.edit.takesEffects
 import tech.idct.clipra.feature.editor.layers.LayerTab
 import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.panel.EditorPanel
@@ -119,11 +119,16 @@ internal class EditorHost(
         val clip = selected
         val fits = when (next) {
             EditorPanel.Volume -> clip != null && project?.hasSound(clip) == true
+
             EditorPanel.Speed -> clip?.hasSpeed() == true
+
             EditorPanel.Motion, EditorPanel.Blend ->
                 clip?.isVisual() == true && clip.type != ClipType.Adjustment
+
             EditorPanel.Shape -> clip?.type == ClipType.Shape
+
             EditorPanel.Effects, EditorPanel.Color -> clip?.takesEffects() == true
+
             null -> true
         }
         if (!fits) return viewModel.say(EditorMessage.NotAvailable)

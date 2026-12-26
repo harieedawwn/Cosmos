@@ -1,11 +1,6 @@
 package tech.idct.clipra.feature.editor.track
 
-import androidx.compose.ui.layout.boundsInParent
-import tech.idct.clipra.core.designsystem.component.SmallAction
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.annotation.StringRes
-import tech.idct.clipra.core.model.ClipType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -19,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +26,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -44,11 +42,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
+import tech.idct.clipra.core.designsystem.component.SmallAction
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.feel.isTalkBackOn
 import tech.idct.clipra.core.designsystem.feel.pressScale
 import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
+import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.edit.Edge
 import tech.idct.clipra.core.model.edit.LayerTarget
 import tech.idct.clipra.core.model.edit.Snapping
@@ -56,6 +57,7 @@ import tech.idct.clipra.core.model.edit.linkedChain
 import tech.idct.clipra.core.model.edit.randomId
 import tech.idct.clipra.feature.editor.EditorUiState
 import tech.idct.clipra.feature.editor.R
+import tech.idct.clipra.feature.editor.panel.look
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.timeline.clipName
 import kotlin.math.roundToInt
@@ -99,6 +101,8 @@ fun PhoneTimeline(
     pictures: TrackPictures,
     modifier: Modifier = Modifier,
     look: TrackLook = TrackLook.Tracks,
+    /** Shows the button that adds; it would lie over the chosen clip next to a panel. */
+    adds: Boolean = true,
 ) {
     val project = state.project ?: return
     val colors = ClipraTheme.colors
@@ -122,7 +126,12 @@ fun PhoneTimeline(
             state.beats,
             look,
             only,
-        ) { clip -> clipName(project, clip).ifEmpty { words[clip.type] ?: words.getValue(null) } }
+        ) { clip ->
+            clipName(project, clip).ifEmpty {
+                words[clip.shape?.kind]
+                    ?: words.getValue(null)
+            }
+        }
     }
     val choice = remember(project, state.selectedClipId) {
         TrackChoice(
@@ -169,11 +178,11 @@ fun PhoneTimeline(
             ClipNodes(model, track, state.selectedClipId, choice.linked, actions)
             if (look == TrackLook.Layers) LayerNodes(model, track, actions)
         }
-        if (look == TrackLook.Strip) return@Box
+        if (look == TrackLook.Strip || !adds) return@Box
         val main = model.main.takeIf { look == TrackLook.Tracks }
         AddMedia(
             onClick = { actions.onAdd(track.corner + it) },
-            label = if (look == TrackLook.Tracks) R.string.editor_add_media else R.string.editor_add,
+            label = if (main != null) R.string.editor_add_media else R.string.editor_add,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset {
@@ -195,12 +204,14 @@ private const val ADD = 48f
 private fun TrackClip.away(timeUs: Long): Long =
     maxOf(clip.startUs - timeUs, timeUs - clip.endUs, 0L)
 
-/** What a clip without a name of its own is called, by its type; null for any other. */
+/** What a clip without a name of its own is called, by its kind of shape; null for any other. */
 @Composable
-private fun nameless(): Map<ClipType?, String> {
-    val shape = stringResource(R.string.editor_clip_shape)
+private fun nameless(): Map<ShapeKind?, String> {
+    val shapes = ShapeKind.entries.map { stringResource(it.look.first) }
     val adjustment = stringResource(R.string.editor_clip_adjustment)
-    return remember(shape, adjustment) { mapOf(ClipType.Shape to shape, null to adjustment) }
+    return remember(shapes, adjustment) {
+        ShapeKind.entries.zip(shapes).toMap() + (null to adjustment)
+    }
 }
 
 /** Adds to the project. It floats at the edge, over whatever passes under it. */
@@ -217,7 +228,9 @@ private fun AddMedia(onClick: (Offset) -> Unit, @StringRes label: Int, modifier:
             .size(ADD.dp)
             .onGloballyPositioned { middle = it.boundsInParent().center }
             .testTag("add-media"),
-    ) { ClipraIcon(ClipraIcons.Add, contentDescription = null, tint = colors.onAccent, size = 21.dp) }
+    ) {
+        ClipraIcon(ClipraIcons.Add, contentDescription = null, tint = colors.onAccent, size = 21.dp)
+    }
 }
 
 /** Keeps the frames and waves around the playhead loaded as it moves. */

@@ -1065,7 +1065,7 @@ private fun clipColor(type: ClipType, voice: Boolean): Color {
         ClipType.Caption -> clip.caption
         ClipType.Audio -> clip.music
         ClipType.Adjustment -> clip.adjustmentStripeA
-        ClipType.Shape -> clip.photo
+        ClipType.Shape -> clip.shape
     }
 }
 
@@ -1155,8 +1155,8 @@ private fun Modifier.dashedOutline(color: Color): Modifier = drawBehind {
 }
 
 /** A text clip's words, or the media's file name. */
-internal fun clipName(project: Project, clip: Clip): String =
-    clip.text?.text ?: clip.caption?.text ?: clip.source?.let { project.asset(it.mediaId)?.displayName }.orEmpty()
+internal fun clipName(project: Project, clip: Clip): String = clip.text?.text ?: clip.caption?.text
+    ?: clip.source?.let { project.asset(it.mediaId)?.displayName }.orEmpty()
 
 /** How strongly a mark's stripes show over its band. */
 private const val STRIPE_ALPHA = 0.5f

@@ -74,13 +74,11 @@ class TrackState(
     /** Where the playhead stands. */
     val middle: Float get() = (look.gutter + size.width) / 2
 
-    fun x(timeUs: Long): Float =
-        middle + (timeUs - playheadUs()) / 1_000_000f * dpPerSecond()
+    fun x(timeUs: Long): Float = middle + (timeUs - playheadUs()) / 1_000_000f * dpPerSecond()
 
     fun width(durationUs: Long): Float = durationUs / 1_000_000f * dpPerSecond()
 
-    fun time(x: Float): Long =
-        playheadUs() + ((x - middle) / dpPerSecond() * 1_000_000).toLong()
+    fun time(x: Float): Long = playheadUs() + ((x - middle) / dpPerSecond() * 1_000_000).toLong()
 
     fun duration(dp: Float): Long = (dp / dpPerSecond() * 1_000_000).toLong()
 

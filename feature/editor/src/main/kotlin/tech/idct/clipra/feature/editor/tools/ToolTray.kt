@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.editor.tools
 
-import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -43,6 +43,7 @@ import tech.idct.clipra.core.designsystem.component.SilkTray
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.feel.pressScale
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.feature.editor.EditorCallbacks
 import tech.idct.clipra.feature.editor.R
@@ -93,6 +94,7 @@ fun ToolTray(
                     context = context,
                     callbacks = callbacks,
                     onBack = null,
+                    even = false,
                     modifier = Modifier.testTag("effect-tools"),
                 )
 
@@ -147,6 +149,7 @@ private fun ToolRow(
     context: ToolContext,
     callbacks: EditorCallbacks,
     onBack: (() -> Unit)?,
+    even: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // Kept while the row fades out, when the clip it was for is gone already.
@@ -157,14 +160,16 @@ private fun ToolRow(
             .heightIn(min = TRAY_HEIGHT.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) IconAction(
-            icon = ClipraIcons.ChevronLeft,
-            contentDescription = stringResource(R.string.editor_tools_back),
-            onClick = onBack,
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .testTag("tools-back"),
-        )
+        if (onBack != null) {
+            IconAction(
+                icon = ClipraIcons.ChevronLeft,
+                contentDescription = stringResource(R.string.editor_tools_back),
+                onClick = onBack,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .testTag("tools-back"),
+            )
+        }
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val scroll = rememberScrollState()
             val width = toolWidth(maxWidth.value, shown.size)
@@ -180,7 +185,7 @@ private fun ToolRow(
                         icon = tool.icon,
                         onClick = { tool.run(callbacks, context) },
                         modifier = Modifier
-                            .width(width.dp)
+                            .then(if (even) Modifier.width(width.dp) else NAMED)
                             .testTag("tool:${tool.id}"),
                     )
                 }
@@ -225,6 +230,11 @@ private fun ToolButton(label: String, icon: Int, onClick: () -> Unit, modifier: 
 
 internal const val TRAY_HEIGHT = 58
 private const val TOOL_WIDTH = 62
+
+/** As wide as its name, on one line. */
+private val NAMED = Modifier
+    .widthIn(min = 58.dp)
+    .padding(horizontal = 5.dp)
 
 /**
  * How wide each of [count] tools is in [room] dp: where they don't all fit, the last one in view

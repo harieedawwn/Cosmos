@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,7 +36,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
@@ -48,6 +48,7 @@ import tech.idct.clipra.core.model.HslShift
 import tech.idct.clipra.core.model.HueRange
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.tools.fadeEnd
+import kotlin.math.roundToInt
 
 class ColorActions(
     val onGrade: (clipId: String, ColorGrade) -> Unit = { _, _ -> },
@@ -62,12 +63,12 @@ private enum class ColorTab { Adjust, Filter, Hsl, Curves }
 
 /** The clip's colours: by itself, by hand, with a look, by hue and by brightness. */
 @Composable
-internal fun ColorPanel(scene: PanelScene, actions: PanelActions, modifier: Modifier) {
+internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
     val clip = scene.clip
     var tab by rememberSaveable { mutableStateOf(ColorTab.Adjust) }
     val auto = PanelTab(
         "auto",
-        stringResource(R.string.editor_color_auto),
+        autoLabel(),
         icon = ClipraIcons.Sparkle,
     ) {
         actions.color.onAuto(clip.id)
@@ -88,23 +89,37 @@ internal fun ColorPanel(scene: PanelScene, actions: PanelActions, modifier: Modi
     val grade = clip.color ?: ColorGrade()
     val live = { next: ColorGrade -> actions.color.onLive(clip.id, next) }
     val commit = { next: ColorGrade -> actions.color.onGrade(clip.id, next) }
-    when (tab) {
-        ColorTab.Adjust -> AdjustPart(grade, live, commit, modifier)
+    // As high in every tab, so the timeline above stays where it is.
+    Column(Modifier.height(BODY)) {
+        val modifier = Modifier.weight(1f)
+        when (tab) {
+            ColorTab.Adjust -> AdjustPart(grade, live, commit, modifier)
 
-        ColorTab.Filter -> LooksPart(scene, actions, modifier)
+            ColorTab.Filter -> LooksPart(scene, actions, modifier)
 
-        ColorTab.Hsl -> HslPart(grade, live, commit, modifier)
+            ColorTab.Hsl -> HslPart(grade, live, commit, modifier)
 
-        ColorTab.Curves -> ToneEditor(
-            grade.tone,
-            onLive = { live(grade.copy(tone = it)) },
-            onCommit = { commit(grade.copy(tone = it)) },
-            modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-        )
+            ColorTab.Curves -> ToneEditor(
+                grade.tone,
+                onLive = { live(grade.copy(tone = it)) },
+                onCommit = { commit(grade.copy(tone = it)) },
+                modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
+        }
     }
 }
+
+/** On two lines on a narrow phone, so all the tabs are in view. */
+@Composable
+private fun autoLabel(): String {
+    val label = stringResource(R.string.editor_color_auto)
+    return if (LocalConfiguration.current.screenWidthDp < 390) label.replace(' ', '\n') else label
+}
+
+/** Two rows of buttons and a pad. */
+private val BODY = 244.dp
 
 @Composable
 private fun AdjustPart(
@@ -129,7 +144,9 @@ private fun AdjustPart(
             }
         }
     }
-    AmountPad(stringResource(kind.label), kind.get(grade), modifier, { onLive(kind.set(grade, it)) }) {
+    AmountPad(stringResource(kind.label), kind.get(grade), modifier, {
+        onLive(kind.set(grade, it))
+    }) {
         onCommit(kind.set(grade, it))
     }
 }

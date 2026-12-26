@@ -140,20 +140,22 @@ fun PrecisionPad(
                 cap = StrokeCap.Round,
             )
         }
-        if (number) PadNumber(
-            label = label,
-            text = text(axis.rounded(live ?: value)),
-            onTyped = { typed -> read(typed)?.let(set) },
-            modifier = Modifier.layout { measurable, constraints ->
-                val number = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                layout(constraints.maxWidth, number.height) {
-                    val over = scaleY(constraints.maxHeight.toFloat(), density) -
-                        NUMBER_OVER_DP * density
-                    val top = (over.roundToInt() - number.height / 2).coerceAtLeast(0)
-                    number.place((constraints.maxWidth - number.width) / 2, top)
-                }
-            },
-        )
+        if (number) {
+            PadNumber(
+                label = label,
+                text = text(axis.rounded(live ?: value)),
+                onTyped = { typed -> read(typed)?.let(set) },
+                modifier = Modifier.layout { measurable, constraints ->
+                    val number = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    layout(constraints.maxWidth, number.height) {
+                        val over = scaleY(constraints.maxHeight.toFloat(), density) -
+                            NUMBER_OVER_DP * density
+                        val top = (over.roundToInt() - number.height / 2).coerceAtLeast(0)
+                        number.place((constraints.maxWidth - number.width) / 2, top)
+                    }
+                },
+            )
+        }
     }
 }
 

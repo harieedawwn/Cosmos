@@ -371,4 +371,5 @@
     <string name="editor_effect_on">Bật</string>
     <string name="editor_effect_off">Tắt</string>
     <string name="editor_filter_off">Không</string>
+    <string name="editor_message_silent_video">Video này không có tiếng</string>
 </resources>

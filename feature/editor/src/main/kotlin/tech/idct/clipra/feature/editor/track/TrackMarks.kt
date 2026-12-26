@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.editor.track
 
-import tech.idct.clipra.core.model.Keyframes
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -9,6 +8,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import tech.idct.clipra.core.designsystem.theme.ClipraColors
+import tech.idct.clipra.core.model.Keyframes
 
 /** What lies over the clips: keyframes, transitions on cuts, and the chosen clip's handles. */
 internal class TrackMarks(private val colors: ClipraColors) {

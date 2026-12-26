@@ -108,6 +108,8 @@ object ClipraIcons {
 
     @DrawableRes val Keyframe = R.drawable.designsystem_ic_keyframe
 
+    @DrawableRes val KeyframeAdd = R.drawable.designsystem_ic_keyframe_add
+
     @DrawableRes val LayerDown = R.drawable.designsystem_ic_layer_down
 
     @DrawableRes val LayerUp = R.drawable.designsystem_ic_layer_up
@@ -293,6 +295,7 @@ object ClipraIcons {
         "hidden" to Hidden,
         "image" to Image,
         "keyframe" to Keyframe,
+        "keyframe-add" to KeyframeAdd,
         "layer_down" to LayerDown,
         "layer_up" to LayerUp,
         "layers" to Layers,

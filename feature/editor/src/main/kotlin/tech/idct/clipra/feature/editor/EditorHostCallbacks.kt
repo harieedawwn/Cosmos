@@ -1,12 +1,12 @@
 package tech.idct.clipra.feature.editor
 
-import tech.idct.clipra.core.model.ShapeKind
-import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.core.model.Cut
+import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.cutAfter
 import tech.idct.clipra.core.model.cuts
 import tech.idct.clipra.feature.editor.layers.LayerTab
+import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.voiceover.VoiceoverActions
 
@@ -42,7 +42,11 @@ internal fun editorCallbacks(
             host.panel = null
             host.mode = it
         },
-        onAddShape = { host.whenNotRecording { if (viewModel.addShape(ShapeKind.Rounded)) host.openPanel(EditorPanel.Shape) } },
+        onAddShape = {
+            host.whenNotRecording {
+                if (viewModel.addShape(ShapeKind.Rounded)) host.openPanel(EditorPanel.Shape)
+            }
+        },
         onAddText = { host.whenNotRecording { viewModel.addText(host.newText) } },
         onHideLayer = viewModel::setHidden,
         onMuteLayer = viewModel::setMuted,

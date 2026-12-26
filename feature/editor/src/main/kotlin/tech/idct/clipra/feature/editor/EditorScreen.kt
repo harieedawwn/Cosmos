@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -108,7 +109,7 @@ fun EditorScreen(
                 ),
         ) {
             EditorHeader(canExport = project.durationUs > 0, callbacks = callbacks)
-            PreviewArea(project.format, preview, previewOverlay, Modifier.weight(PREVIEW_SHARE))
+            PreviewArea(project.format, preview, previewOverlay, Modifier.previewHeight())
             // This panel has the playhead and play in its own strip.
             if (panel != EditorPanel.Motion || state.selectedClipId == null) {
                 Transport(state, playing, playheadUs, callbacks)
@@ -123,7 +124,7 @@ fun EditorScreen(
                 petals,
                 panel,
                 panelActions,
-                Modifier.weight(BENCH_SHARE),
+                Modifier.weight(1f),
             )
         }
         Messages(
@@ -139,9 +140,16 @@ fun EditorScreen(
     }
 }
 
-/** The preview's part of the height the header and the transport leave, and the rest's. */
+/** The preview's part of the height the header and the transport leave. */
 private const val PREVIEW_SHARE = 0.48f
-private const val BENCH_SHARE = 0.52f
+
+/** The same height with every panel, also one that puts its own strip where the transport is. */
+private fun Modifier.previewHeight(): Modifier = layout { measurable, constraints ->
+    val height = ((constraints.maxHeight - 48.dp.roundToPx()) * PREVIEW_SHARE).toInt()
+        .coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(placeable.width, height) { placeable.place(0, 0) }
+}
 
 /** What went wrong, or what to do next, for a moment over the timeline. */
 @Composable

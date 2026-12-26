@@ -107,6 +107,7 @@ internal fun EditorMessage.textRes(): Int = when (this) {
     EditorMessage.NeedsPicture -> R.string.editor_message_needs_picture
     EditorMessage.NeedsCut -> R.string.editor_message_needs_cut
     EditorMessage.NeedsSound -> R.string.editor_message_needs_sound
+    EditorMessage.SilentVideo -> R.string.editor_message_silent_video
     EditorMessage.NeedsMicrophone -> R.string.editor_message_needs_microphone
     EditorMessage.PickClipToLink -> R.string.editor_message_pick_link
     EditorMessage.Unlinked -> R.string.editor_message_unlinked

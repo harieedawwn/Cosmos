@@ -55,6 +55,7 @@ import tech.idct.clipra.core.model.ColorStats
 import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.LoudnessTargets
 import tech.idct.clipra.core.model.MediaAsset
+import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Speed
@@ -189,6 +190,7 @@ enum class EditorMessage {
     NeedsPicture,
     NeedsCut,
     NeedsSound,
+    SilentVideo,
     NeedsMicrophone,
     MicrophoneUnavailable,
 
@@ -957,11 +959,16 @@ class EditorViewModel @Inject constructor(
     /** Imports picked videos and photos, each on a layer of its own at the playhead. */
     fun importAbove(uris: List<Uri>) = importAll(uris, false, shared = false, above = true)
 
+    /** Puts the sound of the picked sounds and videos at the playhead; a video stays unseen. */
+    fun importSound(uris: List<Uri>) =
+        importAll(uris, thenCaptions = false, shared = false, soundOnly = true)
+
     private fun importAll(
         uris: List<Uri>,
         thenCaptions: Boolean,
         shared: Boolean,
         above: Boolean = false,
+        soundOnly: Boolean = false,
     ) {
         if (uris.isEmpty()) return
         mutableState.update { it.copy(importing = true) }
@@ -975,9 +982,14 @@ class EditorViewModel @Inject constructor(
                     mutableState.update { it.copy(message = EditorMessage.ImportFailed) }
                     continue
                 }
+                if (soundOnly && asset.kind == MediaKind.Video && !asset.hasAudio) {
+                    say(EditorMessage.SilentVideo)
+                    continue
+                }
                 val now = state.value.playheadUs
                 edit { project ->
                     when {
+                        soundOnly -> placeSound(project, asset, now)
                         above -> placeAbove(project, asset, now)
                         mainTrackOnly -> placeOnTrack(project, asset, now)
                         else -> placeImported(project, asset, now)

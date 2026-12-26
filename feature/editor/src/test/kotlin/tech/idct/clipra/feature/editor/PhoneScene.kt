@@ -14,15 +14,22 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.Curve
+import tech.idct.clipra.core.model.Keyframe
+import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.ShapeKind
+import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.TextSpec
+import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.feature.editor.timeline.FilmstripLoader
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.timeline.WaveformLoader
@@ -33,6 +40,9 @@ import kotlin.math.sin
 
 /** The project of docs/ref/ui-1: flowers, a title, a picture above the main track, and music. */
 internal object PhoneScene {
+    /** The middle of the main track, in dp: under the ruler, the words and the picture. */
+    const val MAIN_Y = 24 + 38 + 38 + 26
+
     private const val SEC = 1_000_000L
 
     private fun media(id: String, kind: MediaKind) = MediaAsset(
@@ -84,6 +94,49 @@ internal object PhoneScene {
         ),
     )
 
+    private fun key(second: Double, x: Float, y: Float) =
+        Keyframe((second * SEC).toLong(), Transform(x = x, y = y), Curve.Smooth)
+
+    private fun Clip.moving(vararg keys: Keyframe<Transform>) =
+        copy(transform = Keyframed(Transform(fit = transform.value.fit), keys.toList()))
+
+    /** The layers of docs/ref/ui-2: a title and a circle that move over two pictures. */
+    val effectProject = project.copy(
+        media = listOf(
+            media("white", MediaKind.Video).copy(displayName = "Hoa trắng"),
+            media("pink", MediaKind.Video).copy(displayName = "Hoa hồng"),
+        ),
+        layers = listOf(
+            Layer(
+                "E1",
+                clips = listOf(
+                    clip("rose", ClipType.Video, 5.8, 12.0, "pink").moving(key(0.3, 0f, 0f)),
+                ),
+            ),
+            Layer("E2", clips = listOf(clip("daisy", ClipType.Video, 8.0, 9.0, "white"))),
+            Layer(
+                "E3",
+                clips = listOf(
+                    clip("circle", ClipType.Shape, 6.8, 2.9, null)
+                        .copy(shape = ShapeSpec.new(ShapeKind.Oval))
+                        .moving(key(0.6, 0f, 0.2f), key(2.0, 0f, 0f)),
+                ),
+            ),
+            Layer(
+                "E4",
+                clips = listOf(
+                    clip("headline", ClipType.Text, 6.2, 6.0, null)
+                        .copy(text = TextSpec("Sáng nay ngoài vườn"))
+                        .moving(
+                            key(0.3, -0.35f, 0.35f),
+                            key(1.7, 0f, -0.3375f),
+                            key(3.2, 0f, -0.3375f),
+                        ),
+                ),
+            ),
+        ),
+    )
+
     val state = EditorUiState(
         project = project,
         loaded = true,
@@ -130,6 +183,9 @@ internal object PhoneScene {
         return TrackPictures(FilmstripLoader(context, cache), WaveformLoader(context, cache))
     }
 
+    /** Stands for every effect: they are drawn by the phone's graphics chip. */
+    val effectPicture by lazy { flower(60, 484, 96, 96) }
+
     @Composable
     fun Preview() {
         Box(Modifier.fillMaxSize()) {
@@ -143,10 +199,14 @@ internal object PhoneScene {
     }
 
     @Composable
-    fun Scaled(fontScale: Float, content: @Composable () -> Unit) {
+    fun Scaled(
+        fontScale: Float,
+        mode: CosmosMode = CosmosMode.Edit,
+        content: @Composable () -> Unit,
+    ) {
         val density = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(density.density, fontScale),
-        ) { ClipraTheme(content = content) }
+        ) { ClipraTheme(mode = mode, content = content) }
     }
 }

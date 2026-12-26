@@ -27,10 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import tech.idct.clipra.core.designsystem.theme.ClipraDimens
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.R
 import tech.idct.clipra.core.designsystem.feel.Feel
+import tech.idct.clipra.core.designsystem.theme.ClipraDimens
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.designsystem.theme.cosmosColors
 

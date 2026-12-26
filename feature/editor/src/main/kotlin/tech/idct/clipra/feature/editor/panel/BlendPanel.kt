@@ -9,13 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import tech.idct.clipra.core.designsystem.pad.PadAxis
 import tech.idct.clipra.core.designsystem.pad.PrecisionPad
 import tech.idct.clipra.core.model.BlendMode
 import tech.idct.clipra.core.model.opacityAt
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.layers.blendLabel
+import kotlin.math.roundToInt
 
 /** How the clip mixes with what is under it, and how much of it shows. */
 @Composable

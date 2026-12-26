@@ -286,7 +286,7 @@ private fun chipColor(type: ClipType?): Color {
         ClipType.Caption -> clip.caption
         ClipType.Audio -> clip.music
         ClipType.Adjustment -> clip.adjustmentStripeA
-        ClipType.Shape -> clip.photo
+        ClipType.Shape -> clip.shape
     }
 }
 

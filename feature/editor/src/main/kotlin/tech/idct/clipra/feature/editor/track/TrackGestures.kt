@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.editor.track
 
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.exponentialDecay
@@ -14,6 +13,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlinx.coroutines.CoroutineScope
@@ -81,9 +81,11 @@ suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> Trac
 
                 Start.Hold -> if (hit is TrackHit.Name) {
                     followOrder(down.id, at.y, RowOrder(hit.row), on)
-                } else hit.clip()?.let { clip ->
-                    on.hold(clip, state.time(at.x), state.corner + down.position)
-                    followHold(down.id, state, on)
+                } else {
+                    hit.clip()?.let { clip ->
+                        on.hold(clip, state.time(at.x), state.corner + down.position)
+                        followHold(down.id, state, on)
+                    }
                 }
 
                 Start.Pinch -> pinch(state, on)
@@ -95,7 +97,9 @@ suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> Trac
                         is TrackHit.Grip -> TrackDrag(Grab.Move, hit.clip)
 
                         is TrackHit.Keyframe -> TrackDrag(Grab.Keyframe, hit.clip, hit.timeUs)
-                            .takeIf { hit.clip.id == on.selectedId || state.look != TrackLook.Tracks }
+                            .takeIf {
+                                hit.clip.id == on.selectedId || state.look != TrackLook.Tracks
+                            }
 
                         else -> null
                     }?.takeIf { !on.model.rows[it.clip.row].locked }
@@ -125,9 +129,13 @@ private sealed interface Start {
 
 private fun TrackHit.clip(): TrackClip? = when (this) {
     is TrackHit.OnClip -> clip
+
     is TrackHit.Grip -> clip
+
     is TrackHit.Missing -> clip
+
     is TrackHit.Keyframe -> clip
+
     is TrackHit.Trim, is TrackHit.Transition, is TrackHit.Name, is TrackHit.Flag,
     TrackHit.Nothing,
     -> null

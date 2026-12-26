@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.editor
 
-import tech.idct.clipra.feature.editor.track.secondsText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
@@ -26,7 +25,6 @@ import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.petal.PetalMenuState
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Clip
-
 import tech.idct.clipra.feature.editor.panel.ClipPanel
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.panel.PanelActions
@@ -40,6 +38,7 @@ import tech.idct.clipra.feature.editor.track.PhoneTimeline
 import tech.idct.clipra.feature.editor.track.TrackActions
 import tech.idct.clipra.feature.editor.track.TrackLook
 import tech.idct.clipra.feature.editor.track.TrackPictures
+import tech.idct.clipra.feature.editor.track.secondsText
 import tech.idct.clipra.feature.editor.voiceover.VoiceoverPanel
 
 /**
@@ -79,6 +78,7 @@ internal fun Bench(
                 } else {
                     TrackLook.Tracks
                 },
+                adds = open == null,
             )
         }
         AnimatedContent(

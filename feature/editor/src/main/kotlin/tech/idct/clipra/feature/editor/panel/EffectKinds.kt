@@ -1,11 +1,11 @@
 package tech.idct.clipra.feature.editor.panel
 
 import androidx.annotation.StringRes
-import java.text.Normalizer
 import tech.idct.clipra.core.designsystem.pad.PadAxis
 import tech.idct.clipra.core.model.EffectValues
 import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.feature.editor.R
+import java.text.Normalizer
 
 /** One value of an effect, on the pad in percent; it can have keyframes. */
 internal class EffectValue(
@@ -40,8 +40,7 @@ internal val EffectKinds: List<EffectKind> =
     }
 
 /** Whether [name] has [typed] in it, with or without the marks: "am" finds "Ấm". */
-internal fun nameMatches(name: String, typed: String): Boolean =
-    plain(typed.trim()) in plain(name)
+internal fun nameMatches(name: String, typed: String): Boolean = plain(typed.trim()) in plain(name)
 
 private fun plain(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
     .replace(MARKS, "")
