@@ -19,19 +19,17 @@ import kotlinx.coroutines.withContext
 import tech.idct.clipra.core.data.di.ApplicationScope
 import tech.idct.clipra.core.data.project.OpenProjects
 import tech.idct.clipra.core.data.project.ProjectSession
+import tech.idct.clipra.core.engine.color.ClipAutoColor
 import tech.idct.clipra.core.engine.media.LutLibrary
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.Thumbnails
-import tech.idct.clipra.core.model.AutoColor
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ColorGrade
-import tech.idct.clipra.core.model.ColorStats
 import tech.idct.clipra.core.model.CubeLut
 import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.edit.PasteColor
 import tech.idct.clipra.core.model.edit.SetColor
-import tech.idct.clipra.core.model.mediaTimeAt
 import javax.inject.Inject
 
 /**
@@ -70,7 +68,7 @@ class ColorViewModel @Inject constructor(
     private val projectId: String? = savedState["projectId"]
     private val clipId: String? = savedState["clipId"]
 
-    /** Where the editor's playhead was; the preview and Auto look at this moment. */
+    /** Where the editor's playhead was; the preview looks at this moment. */
     val playheadUs: Long = savedState["playheadUs"] ?: 0L
 
     private val library = LutLibrary.of(context)
@@ -116,20 +114,13 @@ class ColorViewModel @Inject constructor(
         if (state.value.pasteTargets > 0) session?.edit(PasteColor(clip.id))
     }
 
-    /** Balances the frame at the playhead: exposure, contrast, saturation and casts. */
+    /** Balances the whole clip: tones, casts and a dull picture's colour. */
     fun auto() {
         val project = state.value.project ?: return
         val clip = state.value.clip ?: return
         val asset = clip.source?.let { project.asset(it.mediaId) } ?: return
         viewModelScope.launch {
-            val offset = (playheadUs - clip.startUs).coerceIn(0, clip.durationUs - 1)
-            val time = clip.mediaTimeAt(offset) ?: 0
-            val still = withContext(Dispatchers.IO) {
-                Thumbnails.still(context, asset, mediaCache, time, AUTO_SIDE)
-            } ?: return@launch
-            val pixels = IntArray(still.width * still.height)
-            still.getPixels(pixels, 0, still.width, 0, 0, still.width, still.height)
-            val auto = withContext(Dispatchers.Default) { AutoColor.grade(ColorStats.of(pixels)) }
+            val auto = ClipAutoColor.grade(context, asset, mediaCache, clip) ?: return@launch
             setGrade(
                 state.value.grade.copy(
                     exposure = auto.exposure,
@@ -193,9 +184,5 @@ class ColorViewModel @Inject constructor(
 
     override fun onCleared() {
         if (session != null && projectId != null) appScope.launch { projects.release(projectId) }
-    }
-
-    private companion object {
-        const val AUTO_SIDE = 256
     }
 }
