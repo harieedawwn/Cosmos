@@ -5,4 +5,4 @@ description: Checks a change by really running this project the way a person use
 1. `scripts/check.sh` (returns at once if this exact code already passed).
 2. Go through the part that changed as a user would, once: start the app in the background, drive it with a short script, include one thing that should fail or be refused.
 3. Show evidence as text (assertion output, `tools/imgdiff.py`). Only for a new look: one contact sheet.
-Commands for this repo: `./gradlew installDebug` · start `adb shell am start -n app.cosmos.editor/tech.idct.clipra.MainActivity` · test clips go to the phone with `adb push` into `/sdcard/Movies/CosmosTest` · screenshots `adb exec-out screencap -p`
+Commands for this repo: `./gradlew installDebug` · start `adb shell am start -n app.cosmos.editor.test/tech.idct.clipra.MainActivity` · test clips go to the phone with `adb push` into `/sdcard/Movies/CosmosTest` · screenshots `adb exec-out screencap -p`

@@ -80,7 +80,8 @@ object ProxyGenerator {
 
     /** The short side of this phone's proxies. */
     fun shortSide(context: Context): Int {
-        if (!PreviewTuning.isOn(Switch.Proxies)) return SHORT_SIDE
+        val sharp = PreviewTuning.quality == PreviewTuning.Quality.Sharp
+        if (sharp || !PreviewTuning.isOn(Switch.Proxies)) return SHORT_SIDE
         val screen = context.resources.displayMetrics
         val memory = ActivityManager.MemoryInfo()
             .also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo).totalMem

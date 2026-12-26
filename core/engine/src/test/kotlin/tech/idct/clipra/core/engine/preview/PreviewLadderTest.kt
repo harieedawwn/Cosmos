@@ -44,6 +44,19 @@ class PreviewLadderTest {
         assertEquals(360, ladder.shortSide)
     }
 
+    @Test
+    fun onlyAutoFollowsTheLadder() {
+        try {
+            assertEquals(540, PreviewTuning.shortSide(auto = 540))
+            PreviewTuning.quality = PreviewTuning.Quality.Sharp
+            assertEquals(720, PreviewTuning.shortSide(auto = 360))
+            PreviewTuning.quality = PreviewTuning.Quality.Light
+            assertEquals(360, PreviewTuning.shortSide(auto = 540))
+        } finally {
+            PreviewTuning.quality = PreviewTuning.Quality.Auto
+        }
+    }
+
     private companion object {
         const val INTERVAL_MS = 1_000f / 30
     }

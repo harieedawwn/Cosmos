@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 export MSYS_NO_PATHCONV=1   # Git Bash would turn /sdcard into a Windows path
-APP=app.cosmos.editor
+APP=app.cosmos.editor.test
 REMOTE=/sdcard/Android/data/$APP/files
 WORK=app/build/smoke
 SECONDS_LONG=43
@@ -49,7 +49,7 @@ make_clip() {  # number, hue: 1080x1920, 30 fps, about 17 Mbps with stereo sound
 for n in 1 2 3; do make_clip $n $((n * 100)); done
 for n in 1 2 3; do
   [ -s "$WORK/clip$n.mp4" ] || continue
-  there=$("$adb" shell "stat -c %s $REMOTE/clip$n.mp4 2>/dev/null" </dev/null | tr -d '\r')
+  there=$("$adb" shell "stat -c %s $REMOTE/clip$n.mp4 2>/dev/null" </dev/null | tr -d '\r') || true   # not there yet
   [ "$there" = "$(stat -c %s "$WORK/clip$n.mp4")" ] || "$adb" push "$WORK/clip$n.mp4" "$REMOTE/" >/dev/null
 done
 

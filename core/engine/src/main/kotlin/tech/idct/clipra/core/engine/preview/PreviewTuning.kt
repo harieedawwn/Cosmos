@@ -28,6 +28,31 @@ object PreviewTuning {
     /** Thermal headroom from which the ladder goes down before the phone slows itself. */
     const val HOT = 0.95f
 
+    /** How sharp the preview is; the export is always full quality. */
+    enum class Quality {
+        /** As sharp as the phone can play without late frames. */
+        Auto,
+
+        /** [SHARP_SIDE] always, even when frames come late. */
+        Sharp,
+
+        /** The lowest step of the ladder: smoothest, and cooler. */
+        Light,
+    }
+
+    /** The person's choice; a preview takes it up when it is next built, as when a project opens. */
+    @Volatile
+    var quality = Quality.Auto
+
+    const val SHARP_SIDE = 720
+
+    /** The preview's short side at [quality]; [auto] is the ladder's. */
+    fun shortSide(auto: Int): Int = when (quality) {
+        Quality.Auto -> auto
+        Quality.Sharp -> SHARP_SIDE
+        Quality.Light -> LADDER_SIDES.last()
+    }
+
     /**
      * Changes not measured on the phone yet, each off until its number improves
      * (docs/perf/p02.md). SmokeActivity's `--es tune` turns them on by name.

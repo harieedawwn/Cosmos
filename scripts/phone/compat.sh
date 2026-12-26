@@ -32,6 +32,6 @@ for f in $OUT/*; do printf '%s\t%s\n' "$(basename "$f")" "$(ffprobe -v error -se
 
 [ "${1:-}" = --push ] || exit 0
 adb="${ANDROID_HOME:?set ANDROID_HOME}/platform-tools/adb"
-REMOTE=/sdcard/Android/data/app.cosmos.editor/files/compat
+REMOTE=/sdcard/Android/data/app.cosmos.editor.test/files/compat
 "$adb" shell mkdir -p $REMOTE </dev/null
 for f in $OUT/*; do "$adb" push "$f" "$REMOTE/" >/dev/null; done

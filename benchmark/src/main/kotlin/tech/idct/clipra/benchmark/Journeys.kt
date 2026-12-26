@@ -9,7 +9,7 @@ import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 
 /** The app under test. */
-const val PACKAGE = "app.cosmos.editor"
+const val PACKAGE = "app.cosmos.editor.test"
 
 /** The name of the project the editor is measured on. */
 const val BUDGET_PROJECT = "Budget"

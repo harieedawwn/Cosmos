@@ -8,7 +8,7 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 - `docs/notes/P##.md`: what each phase struggled with and asked. Write yours as you go (`docs/EXECUTOR.md`).
 - `docs/DESIGN.md` + `docs/ref/`: the look. `docs/architecture.md`, `docs/adr/`: how the base works.
 - `reference/`: pinned third-party code to adapt (never compiled as is). `reference/README.md` has sources and licences.
-- The code base started as Clipra (Apache-2.0). Packages stay `tech.idct.clipra.*`; app id is `app.cosmos.editor`. `docs/base/clipra-guide.md` is their old guide: background only, this file wins.
+- The code base started as Clipra (Apache-2.0). Packages stay `tech.idct.clipra.*`; app id is `app.cosmos.editor` (build type `daily`, the user's own app); debug and benchmark builds are `app.cosmos.editor.test`, Cosmos Test, which scripts drive. `docs/base/clipra-guide.md` is their old guide: background only, this file wins.
 
 ## Files that stay cheap to change
 - One idea per file, at most about 300 lines. When you change a file over 500 lines (`LayerCompositor`, `Timeline`, `EditorViewModel`, `Shaders`), first move out the part you touch, in its own commit, behaviour unchanged.
@@ -19,7 +19,7 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 
 ## Commands (Git Bash on Windows)
 - Build: `./gradlew assembleDebug`. Unit tests: `./gradlew testDebugUnitTest :core:model:test`. Style: `./gradlew spotlessApply`.
-- Phone: `./gradlew installDebug`. Judge smoothness only on the `benchmark` build type (`installBenchmark`), never on debug.
+- Phone: `scripts/phone/install.sh` puts Cosmos and Cosmos Test on it. Judge smoothness only on the `benchmark` build type, never on debug. Before touching the phone: `scripts/phone/free.sh`.
 - Gate before every push: `scripts/check.sh` (app build, tests of changed modules). `--full` is the 10-minute run, only when a phase asks.
 - Never `./gradlew --stop`: other sessions share the daemons.
 - `adb` is at `$ANDROID_HOME/platform-tools/adb`. If `python3` is missing on Windows, use `python`.

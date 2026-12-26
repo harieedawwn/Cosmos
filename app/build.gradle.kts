@@ -46,7 +46,9 @@ android {
     }
 
     buildTypes {
+        // Cosmos Test, beside the user's Cosmos on the phone: tests never touch the user's projects.
         debug {
+            applicationIdSuffix = ".test"
             // The emulators we develop on are x86_64.
             ndk {
                 abiFilters += "x86_64"
@@ -73,6 +75,7 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
+            applicationIdSuffix = ".test"
             // Readable names, so the baseline profile recorded on it applies to the release build;
             // R8 renames the profile's entries when it obfuscates the release.
             proguardFile("benchmark-rules.pro")
@@ -81,13 +84,23 @@ android {
                 abiFilters += "x86_64"
             }
         }
+        // The user's Cosmos: as fast as the benchmark build, without its test entry.
+        create("daily") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            // Readable names in a crash.
+            proguardFile("benchmark-rules.pro")
+        }
     }
 
-    // The phone test (scripts/phone/smoke.sh) and what it opens: never in the release build.
+    // The phone test (scripts/phone/smoke.sh) and what it opens, the test app's name and grey icon: never
+    // in the daily or the release build.
     sourceSets {
         listOf("debug", "benchmark").forEach {
             getByName(it) {
                 kotlin.directories.add("src/smoke/kotlin")
+                res.directories.add("src/smoke/res")
                 manifest.srcFile("src/smoke/AndroidManifest.xml")
             }
         }

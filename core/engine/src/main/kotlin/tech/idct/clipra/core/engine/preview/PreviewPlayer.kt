@@ -161,7 +161,7 @@ class PreviewPlayer internal constructor(
         val replaced = player.playerError != null
         if (replaced) replacePlayer()
         this.project = project
-        builtSide = if (PreviewTuning.isOn(Switch.Ladder)) ladder.shortSide else PREVIEW_SHORT_SIDE
+        builtSide = wantedSide()
         val size = previewSize(project.format, builtSide)
         val timeline = ProjectRender.timeline(project, media, size.width, size.height)
         // Background work leaves the decoders alone while the new composition opens its own.
@@ -322,8 +322,12 @@ class PreviewPlayer internal constructor(
             ladder.onHeadroom(power.getThermalHeadroom(HEADROOM_SECONDS))
         }
         val project = project ?: return
-        if (ladder.shortSide != builtSide) setProject(project, positionUs)
+        if (wantedSide() != builtSide) setProject(project, positionUs)
     }
+
+    private fun wantedSide(): Int = PreviewTuning.shortSide(
+        auto = if (PreviewTuning.isOn(Switch.Ladder)) ladder.shortSide else PREVIEW_SHORT_SIDE,
+    )
 
     /** Sends the player where the finger went. */
     private fun follow() {

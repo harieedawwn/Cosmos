@@ -2,6 +2,8 @@
 # P02 in one command: installs the benchmark APK (one tap on the phone), measures every switch of PreviewTuning
 # on and off, opens the compatibility set, and writes docs/perf/p02.md and docs/perf/compat.md.
 # A step that has its numbers is not run again; --fresh starts over. --table only writes the tables.
+# Drives Cosmos Test only, and only while scripts/phone/free.sh says the phone is free: it stops when somebody
+# takes the phone, throws away the step they were in the way of, and goes on from there when run again.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 export MSYS_NO_PATHCONV=1
@@ -26,12 +28,20 @@ fi
 step() {  # name, switches, parts, [until this row, with a trace]
   local name=$1 tune=$2 parts=$3 until=${4:-}
   grep -q $'^end\tok' "$RUNS/$name.tsv" 2>/dev/null && { echo "have $name"; return; }
+  scripts/phone/free.sh || { echo "stopped before $name: run again when the phone is free"; table >/dev/null; exit 3; }
+  local began=$SECONDS
   echo "== $name: ${parts:-everything} with ${tune:-nothing on}"
   local args=(--no-report --tune "$tune"); [ -n "$parts" ] && args+=(--parts "$parts")
   [ -n "$until" ] && args+=(--trace "$RUNS/$name.trace" --trace-until "$until")
   rm -f app/build/smoke/smoke.tsv
   scripts/phone/smoke.sh "${args[@]}" >"$RUNS/$name.log" 2>&1 || { echo "$name failed:"; tail -3 "$RUNS/$name.log"; }
-  [ -f app/build/smoke/smoke.tsv ] && cp app/build/smoke/smoke.tsv "$RUNS/$name.tsv"
+  # Seconds since the step began: a touch in that time spoiled it.
+  if ! QUIET=$((SECONDS - began)) scripts/phone/free.sh; then
+    "$adb" shell am force-stop app.cosmos.editor.test </dev/null; rm -f "$RUNS/$name.trace"
+    echo "$name thrown away: run again when the phone is free"; exit 3
+  fi
+  [ -f app/build/smoke/smoke.tsv ] || { echo "$name measured nothing: $RUNS/$name.log"; exit 1; }
+  cp app/build/smoke/smoke.tsv "$RUNS/$name.tsv"
   [ -f app/build/smoke/device.tsv ] && cp app/build/smoke/device.tsv "$RUNS/device.tsv"
   # The commit the APK was built from, not the one checked out now.
   [ -f "$APK.commit" ] && [ -f "$RUNS/device.tsv" ] && sed -i "s/^commit\t.*/commit\t$(cat "$APK.commit")/" "$RUNS/device.tsv"
