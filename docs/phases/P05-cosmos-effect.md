@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T17:09Z
 Needs: P03, P04
 Touches: feature/editor/**, feature/effects/**, core/model/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/component/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/theme/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/pad/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/petal/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/feel/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/icon/**
 Model: Opus 5.6 · medium — the second mode: new timeline, curves and their link to Edit
