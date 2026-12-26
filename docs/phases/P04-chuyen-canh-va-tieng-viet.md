@@ -53,3 +53,6 @@ Còn lại (PARTIAL)
 Cổng `scripts/check.sh`: KHÔNG đạt (chạy đủ với `--continue`: 82 test hỏng trên Windows).
 - 81 cái hỏng y hệt trên code trước P04 (commit 4223f3e): core/data, core/engine (OldPictures, OldTimes, RetrievedStills), core/model (Recordings, SharedCopies), app AllBoardsTest (thiếu `design/README.md`), feature editor/export/home.
 - 1 cái do P04: `app/.../AppLanguageSetupTest` còn chờ `[en, pl]`, nay là `[en, pl, vi]`. P01 (chủ `app/`) sửa dòng kỳ vọng đó.
+
+Sau khi push (0608847, gộp với P01): `assembleDebug` đạt.
+Tiếp theo: P01 · Cosmos chạy trên điện thoại · Opus 5.6 · low.
