@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-26T17:09Z
+Status: PARTIAL
 Needs: P01
 Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameSource.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameDrawer.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoStills.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/PauseGate.kt, benchmark/**, scripts/phone/**
 Model: Opus 5.6 · medium — the core of the product: concurrency, decoders and real measurements
@@ -25,7 +25,7 @@ On the OPPO A38, dragging the timeline feels glued to the finger, playback holds
 - [ ] benchmarks print settle time, shown frame rate, late timeline frames and peak PSS, and run through `scripts/phone/smoke.sh`
 - [ ] on the user's phone: settle at most 100 ms with 1 layer and 150 ms with 3; playback at least 29 fps; or, for a number still missed, the Perfetto evidence of what limits it and the next idea
 - [ ] first 10 s after importing three 1080p videos: at least 24 fps shown while proxies are still being made
-- [ ] unit tests cover: WHEN positions arrive faster than decoding THE SYSTEM SHALL show the newest and never an older one after it; WHEN the app needs a decoder and none is free THE SYSTEM SHALL pause background work and never fail playback
+- [x] unit tests cover: WHEN positions arrive faster than decoding THE SYSTEM SHALL show the newest and never an older one after it; WHEN the app needs a decoder and none is free THE SYSTEM SHALL pause background work and never fail playback
 - [ ] every file type in the Compatibility test set plays, scrubs and exports, listed in `docs/perf/compat.md`
 - [ ] scrubbing shows at least 15 new pictures a second while the finger moves
 - [ ] a project opens to its first picture within 700 ms
@@ -35,3 +35,7 @@ On the OPPO A38, dragging the timeline feels glued to the finger, playback holds
 - new effects, visual changes, export speed beyond the target
 
 ## Log
+- 2026-12-27, PARTIAL: the phone was away. Nothing was measured or run on a device; no speed gain is claimed.
+- One commit per change, each behind a switch in `PreviewTuning.kt`, all off by default: Background, Proxies, Redraw, Together, Ring, OpenAtOnce, Ladder. GL code (Redraw, Ring) is compiled, never drawn on a device.
+- The cause of the slow seconds after import is still a suspicion; `before-import-trace` is there to prove it.
+- Left, in order: 1. plug in and unlock the OPPO; 2. if `app/build/outputs/apk/benchmark/app-benchmark.apk` is missing, `./gradlew --max-workers=2 :app:assembleBenchmark`; 3. `scripts/phone/p02.sh`, tap Install once (a rerun continues); 4. read `docs/perf/p02.md`, `docs/perf/compat.md` and `app/build/smoke/p02/*-trace.md`; 5. turn on by default what improves a number and draws right, delete the other switches with their code; 6. run the `THỬ TRÊN MÁY` lines of the other notes; 7. tick, DONE.
