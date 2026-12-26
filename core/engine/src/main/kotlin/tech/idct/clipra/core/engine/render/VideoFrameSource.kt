@@ -58,6 +58,9 @@ internal class VideoFrameSource(
     /** The media time of the frame [textureId] shows. */
     val frameTimeUs: Long get() = mirrorUs?.let { it - shownTimeUs } ?: shownTimeUs
 
+    /** The media time of the frame decoded right before the one shown; null after a seek. */
+    val frameBeforeUs: Long? get() = beforeShownUs.takeIf { it != Long.MIN_VALUE }
+
     /** How many frames [textureId] has shown; it changes with each new frame. */
     var shownFrames = 0L
         private set
@@ -157,9 +160,10 @@ internal class VideoFrameSource(
     /**
      * Shows the last frame at or before [sourceTimeUs] (half a frame of tolerance). Returns false
      * while the source has no frame for that time yet. Seeks when the time goes backwards or
-     * jumps more than a second ahead.
+     * jumps more than a second ahead. With [onPassed], each frame passed on the way there is
+     * shown too and [onPassed] called, instead of being dropped unseen.
      */
-    fun frameAt(sourceTimeUs: Long, toleranceUs: Long): Boolean {
+    fun frameAt(sourceTimeUs: Long, toleranceUs: Long, onPassed: (() -> Unit)? = null): Boolean {
         // In a copy laid out back to front, the media's last frame at or before a time is the
         // copy's first frame at or after the mirrored time. The copy's frame times are whole
         // microseconds of its own frame rate and its muxer's time scale, a few off the media's,
@@ -186,7 +190,12 @@ internal class VideoFrameSource(
             // The next frame is due. Show it unless the one after it is due too.
             val after = awaitDecoded(1)
             if (after != null && after.timeUs <= target) {
-                drop(next)
+                if (onPassed == null) {
+                    drop(next)
+                } else {
+                    show(next)
+                    onPassed()
+                }
                 continue
             }
             show(next)

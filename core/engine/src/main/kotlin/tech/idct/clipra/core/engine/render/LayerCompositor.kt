@@ -105,6 +105,9 @@ private class LayerCompositorProgram(
 
     /** Each video clip's latest frame, copied out of its decoder's texture ([videoFrame]). */
     private val frameCopies = HashMap<String, FrameCopy>()
+
+    /** While a finger scrubs, the frames each clip's decoder passed ([Switch.Ring]). */
+    private val rings = HashMap<String, FrameRing<Target>>()
     private val bitmapTextures = HashMap<String, Int>()
     private val drawnSizes = HashMap<String, Pair<Int, Int>>()
 
@@ -168,6 +171,7 @@ private class LayerCompositorProgram(
                 val source = clip.source as? RenderSource.Video ?: continue
                 if (!clip.isActiveAt(timeUs)) continue
                 val atUs = sourceTimeUs(clip, source, timeUs)
+                if (rings[clip.id]?.at(atUs + frameToleranceUs) != null) continue
                 videoSources[clip.id]?.prepare(atUs, frameToleranceUs)
             }
         }
@@ -188,6 +192,7 @@ private class LayerCompositorProgram(
         gate?.awaitOpen()
         val started = System.nanoTime()
         transitionPass.warmUpIfAsked()
+        if (live?.scrubUs == null) clearRings()
         prepareVideos(presentationTimeUs)
         val output = IntArray(1).also {
             GLES20.glGetIntegerv(
@@ -267,6 +272,7 @@ private class LayerCompositorProgram(
         reversedSources.clear()
         frameCopies.values.forEach { it.target.delete() }
         frameCopies.clear()
+        clearRings()
         frameDrawer.release()
         bitmapTextures.values.forEach { GlUtil.deleteTexture(it) }
         bitmapTextures.clear()
@@ -1122,15 +1128,19 @@ private class LayerCompositorProgram(
                 VideoFrameSource(context, source.path, callbackHandler)
             }
         }
-        if (!video.frameAt(sourceTimeUs, frameToleranceUs)) {
+        // A copy laid out back to front has no frames that follow each other in media time.
+        val ring = if (reversedCopy == null) ringOf(clip.id, video) else null
+        ring?.at(sourceTimeUs + frameToleranceUs)?.let { (atUs, kept) ->
+            return ClipFrame(kept.texture, identity, video.width, video.height, atUs)
+        }
+        val shownBefore = video.shownFrames
+        val onPassed = ring?.let { { keep(it, video) } }
+        if (!video.frameAt(sourceTimeUs, frameToleranceUs, onPassed)) {
             listener?.onPictureMissing(clip.id)
             return null
         }
-        // Full size, up to twice the frame's longest side, so zooming in keeps its detail.
-        val longest = 2f * maxOf(timeline.width, timeline.height)
-        val scale = minOf(1f, longest / maxOf(video.width, video.height))
-        val width = maxOf(2, (video.width * scale).roundToInt())
-        val height = maxOf(2, (video.height * scale).roundToInt())
+        if (ring != null && video.shownFrames != shownBefore) keep(ring, video)
+        val (width, height) = copySize(video)
         val copy = frameCopies[clip.id]?.takeIf {
             it.target.width == width && it.target.height == height
         } ?: FrameCopy(Target.create(width, height)).also {
@@ -1142,7 +1152,7 @@ private class LayerCompositorProgram(
             copy.frames = video.shownFrames
         }
         // The copy is made, so the decoder's next frame can be on its way meanwhile (#243).
-        video.sendNext()
+        if (ring == null) video.sendNext()
         return ClipFrame(
             copy.target.texture,
             identity,
@@ -1174,6 +1184,38 @@ private class LayerCompositorProgram(
             video.height,
             video.frameTimeUs,
         )
+    }
+
+    /** Copies the frame [video] shows into its clip's ring. */
+    private fun keep(ring: FrameRing<Target>, video: VideoFrameSource) {
+        val (width, height) = copySize(video)
+        val copy = Target.create(width, height)
+        GlUtil.focusFramebufferUsingCurrentContext(copy.fbo, width, height)
+        frameDrawer.draw(video)
+        ring.add(video.frameTimeUs, copy, video.frameBeforeUs)
+    }
+
+    /** The clip's ring while a finger scrubs; null when it has none. */
+    private fun ringOf(id: String, video: VideoFrameSource): FrameRing<Target>? {
+        if (live?.scrubUs == null || !PreviewTuning.isOn(Switch.Ring)) return null
+        return rings.getOrPut(id) {
+            val (width, height) = copySize(video)
+            val frames = PreviewTuning.RING_BYTES / (4L * width * height)
+            FrameRing(frames.toInt().coerceAtLeast(2), Target::delete)
+        }
+    }
+
+    private fun clearRings() {
+        rings.values.forEach { it.clear() }
+        rings.clear()
+    }
+
+    /** Full size, up to twice the frame's longest side, so zooming in keeps its detail. */
+    private fun copySize(video: VideoFrameSource): Pair<Int, Int> {
+        val longest = 2f * maxOf(timeline.width, timeline.height)
+        val scale = minOf(1f, longest / maxOf(video.width, video.height))
+        return maxOf(2, (video.width * scale).roundToInt()) to
+            maxOf(2, (video.height * scale).roundToInt())
     }
 
     /** A clip's copied frame, and which of its decoder's frames it holds. */
@@ -1212,6 +1254,7 @@ private class LayerCompositorProgram(
         frameCopies.keys.filter { it !in active }.forEach {
             frameCopies.remove(it)?.target?.delete()
         }
+        rings.keys.filter { it !in active }.forEach { rings.remove(it)?.clear() }
         bitmapTextures.keys.filter { it !in active }.forEach {
             bitmapTextures.remove(it)?.let { id -> GlUtil.deleteTexture(id) }
             drawnSizes.remove(it)

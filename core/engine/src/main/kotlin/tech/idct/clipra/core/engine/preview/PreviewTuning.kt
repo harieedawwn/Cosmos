@@ -16,6 +16,9 @@ object PreviewTuning {
     /** How long the preview waits for background work to give its decoder back. */
     const val MAKE_ROOM_MS = 1_500L
 
+    /** Ring memory for each video layer: about eleven frames of a 540p proxy. */
+    const val RING_BYTES = 24L * 1024 * 1024
+
     /**
      * Changes not measured on the phone yet, each off until its number improves
      * (docs/perf/p02.md). SmokeActivity's `--es tune` turns them on by name.
@@ -32,6 +35,9 @@ object PreviewTuning {
 
         /** The layers' decoders seek side by side. */
         Together,
+
+        /** Frames passed on the way to a scrubbed one are kept, for dragging back. */
+        Ring,
     }
 
     @Volatile
