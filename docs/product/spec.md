@@ -196,7 +196,7 @@ Screens: `AdStart`, `AdFinish`, `Pro`, `Pro--owned`, `TabletAd`, `TabletPro`; fl
 
 ## 18. AI models
 
-Screens: `Models`, `Models--tiny-downloaded`, `Onboarding`.
+Screens: `Models`, `Models--tiny-downloaded`.
 
 - Lists Whisper models, voice cleanup models and offline translation pairs with size and state (Get, Installed, Built in, Default).
 - Shows total storage used by speech and voice models.
@@ -207,12 +207,9 @@ Screens: `Models`, `Models--tiny-downloaded`, `Onboarding`.
 
 ## 19. First run
 
-Screen: `Onboarding`.
+The app opens on the projects at once: no welcome screen. Auto captions, Voice cleanup and the AI models screen offer each model when it is needed.
 
-- Promise: No account. No upload. No watermark.
-- Three on-device highlights: captions and editing by text offline, voice cleanup, face blur and reframing.
-- Choose what to download now (Whisper Base and DeepFilterNet 3 preselected, Whisper Small optional) with the total size; skip is allowed.
-- Ad consent (where required by law) is collected with Google's consent form after onboarding, before the first ad request.
+- Ad consent (where required by law) is collected with Google's consent form before the first ad request.
 
 ## 20. Tablet
 

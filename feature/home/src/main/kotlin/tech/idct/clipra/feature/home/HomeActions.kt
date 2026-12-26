@@ -17,10 +17,24 @@ class HomeActions(
     val onOpenImportedProject: (String) -> Unit = onOpenProject,
     /** The violet panel: a new project that opens in the Effect mode. */
     val onNewEffect: () -> Unit = onNewProject,
-)
-
-/** What the on-device AI card says; the AI models issue (#43) supplies the real status. */
-data class AiStatus(val ready: Boolean, val summary: String)
+    /** The user's test builds only: the logo held down opens a note about the app. */
+    val onFeedback: (() -> Unit)? = null,
+) {
+    /** The same, with a project opened through [open]. */
+    internal fun openingWith(open: (String) -> Unit) = HomeActions(
+        onNewProject = onNewProject,
+        onOpenProject = open,
+        onAutoCaptions = onAutoCaptions,
+        onTextCard = onTextCard,
+        onMosaic = onMosaic,
+        onModels = onModels,
+        onSettings = onSettings,
+        onScreenIndex = onScreenIndex,
+        onOpenImportedProject = onOpenImportedProject,
+        onNewEffect = onNewEffect,
+        onFeedback = onFeedback,
+    )
+}
 
 /** The project menu's actions on Home, and Import project beside the projects. */
 class ProjectActions(

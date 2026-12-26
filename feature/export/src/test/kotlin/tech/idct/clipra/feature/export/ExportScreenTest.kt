@@ -137,11 +137,11 @@ class ExportScreenTest {
         )
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun exportWithoutAv1InPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun exportWithoutAv1InVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent {
             ClipraTheme {
                 ExportScreen(
@@ -453,11 +453,11 @@ class ExportScreenTest {
         )
     }
 
-    /** A project saved with a custom bitrate opens with it, in the Polish number format. */
+    /** A project saved with a custom bitrate opens with it, in the Vietnamese number format. */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun customBitrateInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun customBitrateInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent {
             ClipraTheme {
                 ExportScreen(
@@ -473,7 +473,7 @@ class ExportScreenTest {
         }
         compose.onNodeWithTag("custom-bitrate").assertIsOn()
         compose.onNodeWithTag("custom-mbps").assertTextEquals("14,4")
-        compose.onNodeWithText("14,4 Mb/s · H.264").assertExists()
+        compose.onNodeWithText("14,4 Mbps · H.264").assertExists()
         compose.assertNoTextCut()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
@@ -529,11 +529,11 @@ class ExportScreenTest {
         assertEquals(1, covers.size)
     }
 
-    /** As [tabletExport], in Polish (#345): the codec subtitles fit at the fixed 380 dp column. */
+    /** As [tabletExport], in Vietnamese (#345): the codec subtitles fit at the fixed 380 dp column. */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletExportInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletExportInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         val wide = project.copy(format = Format(ratio = AspectRatio.Landscape16x9))
         compose.setContent {
             CompositionLocalProvider(LocalWindowLayout provides WindowLayout.Tablet) {
@@ -587,14 +587,13 @@ class ExportScreenTest {
     }
 
     /**
-     * The design state in Polish, at 360 dp, with every codec available (#345): unlike
-     * [exportWithoutAv1InPolish], AV1 is on, so its subtitle is "Najmniejsze pliki", not
-     * "Niedostępny", and is cut on `main`.
+     * The design state in Vietnamese, at 360 dp, with every codec available (#345): unlike
+     * [exportWithoutAv1InVietnamese], AV1 is on, so its longer subtitle shows.
      */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun exportAt360dpInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun exportAt360dpInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent {
             ClipraTheme {
                 ExportScreen(

@@ -73,14 +73,14 @@ class LeftOutDialogTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun eachClipSaysWhatWhereAndWhenInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun eachClipSaysWhatWhereAndWhenInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show()
 
-        compose.onNodeWithText("Brakuje plików").assertIsDisplayed()
-        compose.onNodeWithText("Dźwięk · L3 · 0:00-0:50").assertIsDisplayed()
-        compose.onNodeWithText("Eksportuj mimo to").assertIsDisplayed()
+        compose.onNodeWithText("Thiếu vài tệp").assertIsDisplayed()
+        compose.onNodeWithText("Âm thanh · L3 · 0:00-0:50").assertIsDisplayed()
+        compose.onNodeWithText("Vẫn xuất").assertIsDisplayed()
         compose.onNode(isDialog()).captureRoboImage(roborazziOptions = options)
     }
 

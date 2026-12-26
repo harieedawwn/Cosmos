@@ -149,12 +149,12 @@ class ColorScreenTest {
         assertEquals(null, grades.last().lut)
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun adjustInPolish() {
-        show(ColorTab.Adjust, locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Wklej do 4 klipów").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun adjustInVietnamese() {
+        show(ColorTab.Adjust, locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Dán cho 4 clip").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

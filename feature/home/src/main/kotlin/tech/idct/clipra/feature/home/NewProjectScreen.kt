@@ -215,7 +215,7 @@ private fun RatioIcon(ratio: AspectRatio, selected: Boolean) {
                 .size((ratio.width * scale).dp, maxOf(ratio.height * scale, 12f).dp)
                 .border(
                     2.dp,
-                    if (selected) colors.accent else colors.textSecondaryAlt,
+                    if (selected) colors.chosen else colors.textSecondaryAlt,
                     RoundedCornerShape(4.dp),
                 ),
         )
@@ -243,7 +243,7 @@ private fun LayoutRow(selected: Layout, onSelect: (Layout) -> Unit) {
                     .background(if (isSelected) colors.accentSelectedBackground else colors.surface)
                     .border(
                         ClipraDimens.BorderWidth,
-                        if (isSelected) colors.accent else colors.border,
+                        if (isSelected) colors.chosen else colors.border,
                         shape,
                     )
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = {
@@ -260,7 +260,7 @@ private fun LayoutRow(selected: Layout, onSelect: (Layout) -> Unit) {
                     portrait = true,
                     width = 16.dp,
                     height = 28.dp,
-                    cell = if (isSelected) colors.accent else colors.textSecondaryAlt,
+                    cell = if (isSelected) colors.chosen else colors.textSecondaryAlt,
                 )
                 val label = ClipraTheme.typography.toolLabel
                 // Five cells to a row: a long name shrinks rather than breaking a word (#424).

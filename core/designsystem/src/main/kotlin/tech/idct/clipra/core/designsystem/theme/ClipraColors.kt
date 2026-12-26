@@ -50,8 +50,8 @@ data class ClipraColors(
     /** The tools' tray: its base colour under the silk, and a control lying on it. */
     val tray: Color,
     val trayControl: Color,
-    /** The ground of the chosen one of two answers, on porcelain (Export). */
-    val chosen: Color = Color(0xFF3A1B0A),
+    /** The chosen one of several options, on every screen; the words on it are [onAccent]. */
+    val chosen: Color,
     /** The custom colour swatch (Text board): a colour wheel. */
     val colorWheel: List<Color> = listOf(
         Color(0xFFFF5A36),
@@ -190,6 +190,7 @@ val EditColors = ClipraColors(
     onButton = Color(0xFF2A0F00),
     tray = Color(0xFF1D1512),
     trayControl = Color(0xFF2C221D),
+    chosen = Color(0xFFFF8A2B),
 )
 
 /** The same bench in violet blue: layers and motion. */
@@ -219,6 +220,7 @@ val EffectColors = EditColors.copy(
     onButton = Color(0xFF0B0A2A),
     tray = Color(0xFF151428),
     trayControl = Color(0xFF25244A),
+    chosen = Color(0xFF7F8BFF),
 )
 
 /** Home and what opens from it. Text on it is ink; the accent is the colour of a link. */
@@ -248,6 +250,7 @@ val PorcelainColors = EditColors.copy(
     onDeviceCardBorder = Color(0xFFD3E4CD),
     onDeviceCardText = Color(0xFF465A42),
     danger = Color(0xFFB3261E),
+    chosen = Color(0xFF3A1B0A),
 )
 
 /** The palette for [mode], or porcelain's. */

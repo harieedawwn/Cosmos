@@ -161,12 +161,12 @@ class CutoutScreenTest {
         compose.onNodeWithText("No person found").assertExists()
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun personFoundInPolish() {
-        show(Cutout(Behind.Color), locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Znaleziono osobę").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun personFoundInVietnamese() {
+        show(Cutout(Behind.Color), locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Đã thấy người").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -184,13 +184,13 @@ class CutoutScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun aFailedSearchInPolish() {
-        show(search = PersonSearch.Failed, locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Nie udało się znaleźć osób").assertExists()
-        compose.onNodeWithText("Nie udało się odczytać tego klipu, by znaleźć w nim osoby.")
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun aFailedSearchInVietnamese() {
+        show(search = PersonSearch.Failed, locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Không tìm được người").assertExists()
+        compose.onNodeWithText("Không đọc được clip này để tìm người.")
             .assertExists()
-        compose.onNodeWithText("Spróbuj ponownie").assertExists()
+        compose.onNodeWithText("Thử lại").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -202,11 +202,11 @@ class CutoutScreenTest {
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
-    /** A small phone, in Polish: the message and Try again need no scrolling. */
+    /** A small phone, in Vietnamese: the message and Try again need no scrolling. */
     @Test
-    @Config(qualifiers = "pl-w360dp-h640dp-xhdpi")
+    @Config(qualifiers = "vi-w360dp-h640dp-xhdpi")
     fun aFailedSearchOnASmallPhone() {
-        show(search = PersonSearch.Failed, locale = Locale.forLanguageTag("pl-PL"))
+        show(search = PersonSearch.Failed, locale = Locale.forLanguageTag("vi-VN"))
 
         val retry = compose.onNodeWithTag("cutout-retry")
         retry.assertIsDisplayed()
@@ -265,10 +265,10 @@ class CutoutScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun chromaKeyInPolish() {
-        show(Cutout(key = ChromaKey()), locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Kluczowane").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun chromaKeyInVietnamese() {
+        show(Cutout(key = ChromaKey()), locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Lọc phông màu").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

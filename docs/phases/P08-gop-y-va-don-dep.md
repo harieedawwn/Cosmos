@@ -21,13 +21,19 @@ When something feels wrong, the user says so inside the app in five seconds and 
 - P07 owns `feature/editor` and `feature/settings`. The shake must not fire while a finger is down or the video plays.
 
 ## Done when
-- [ ] tests: a note holds all parts and survives a restart; a crash produces one on the next start; the flag removes every trace of the tool
-- [ ] `scripts/feedback/pull.sh` proven against a folder made by a test, twice in a row without doubles
-- [ ] `docs/ref/p08-sheet.png` with the changed screens at 360 dp font 1.3, 430 dp and tablet
-- [ ] no `values-pl` left, lint reports no missing Vietnamese string
-- [ ] `scripts/check.sh` passes, `docs/notes/P08.md` is filled in
+- [x] tests: a note holds all parts and survives a restart; a crash produces one on the next start; the flag removes every trace of the tool
+- [x] `scripts/feedback/pull.sh` proven against a folder made by a test, twice in a row without doubles
+- [x] `docs/ref/p08-sheet.png` with the changed screens at 360 dp font 1.3, 430 dp and tablet
+- [x] no `values-pl` left, lint reports no missing Vietnamese string
+- [x] `scripts/check.sh` passes, `docs/notes/P08.md` is filled in
 
 ## Not now
 - sending anything over the network, accounts
 
 ## Log
+- 2026-12-27. Góp ý lives in `app/…/feedback/`: a shake or holding the logo keeps the screen, a drawing and words; crashes and freezes become notes on the next start. `FEEDBACK` (every build type but `release`) is the one switch.
+- `scripts/feedback/pull.sh` takes new notes from Cosmos and Cosmos Test. Proven twice in a row against a test's folder and through a stand-in `adb`; not over a real cable.
+- Home, New project and Export say what went wrong in plain words with one way on. Not covered: a damaged project that Android itself reopens in the editor (P07, in the notes).
+- Polish is gone from the app's own words; it stays a language captions can be heard in and translated to.
+- The welcome screen is removed: the user saw it on the sheet and did not want it. The app opens on the projects.
+- Not tried on the phone: shake strength, the picture with video in it, pulling over USB, a real freeze.

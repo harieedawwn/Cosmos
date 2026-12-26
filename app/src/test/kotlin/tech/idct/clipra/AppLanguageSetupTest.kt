@@ -77,7 +77,7 @@ class AppLanguageSetupTest {
             }
             event = parser.next()
         }
-        assertEquals(listOf("en", "pl", "vi"), locales)
+        assertEquals(listOf("en", "vi"), locales)
         assertEquals("en", defaultLocale)
     }
 

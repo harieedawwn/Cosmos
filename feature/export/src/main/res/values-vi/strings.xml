@@ -88,4 +88,5 @@
     <plurals name="export_saved_left_out">
         <item quantity="other">Bỏ qua %d clip vì thiếu tệp</item>
     </plurals>
+    <string name="export_open_storage">Xem bộ nhớ</string>
 </resources>

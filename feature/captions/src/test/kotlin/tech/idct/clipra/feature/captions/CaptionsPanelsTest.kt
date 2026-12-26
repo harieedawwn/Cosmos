@@ -236,11 +236,11 @@ class CaptionsPanelsTest {
         compose.onNodeWithTag("search-find").assertIsFocused()
     }
 
-    /** The Polish board, to see every label fits (#76). */
+    /** The Vietnamese board, to see every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletCaptionsInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletCaptionsInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(CaptionsEditUiState(project, loaded = true, playheadUs = 8_300_000))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
@@ -268,9 +268,9 @@ class CaptionsPanelsTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletTranscribeInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletTranscribeInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(
             CaptionsEditUiState(project, loaded = true, playheadUs = 8_300_000),
             CaptionsTab.Transcribe,

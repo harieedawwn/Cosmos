@@ -14,13 +14,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.work.Configuration
-import androidx.work.testing.SynchronousExecutor
-import androidx.work.testing.WorkManagerTestInitHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -44,7 +39,6 @@ import tech.idct.clipra.core.data.project.ProjectFiles
 import tech.idct.clipra.core.data.project.ProjectRepository
 import tech.idct.clipra.core.data.project.ProjectSummary
 import tech.idct.clipra.core.data.project.WallClock
-import tech.idct.clipra.core.data.settings.SettingsRepository
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.engine.export.ProjectFileTransfer
 import tech.idct.clipra.core.engine.media.MediaCache
@@ -55,8 +49,6 @@ import tech.idct.clipra.core.model.ProjectJson
 import tech.idct.clipra.core.model.Recordings
 import tech.idct.clipra.core.model.Resolution
 import tech.idct.clipra.core.model.SharedCopies
-import tech.idct.clipra.core.models.ModelManager
-import tech.idct.clipra.core.models.ModelStore
 import java.io.File
 
 /** Home moves a project between Clipra apps as a file (#339): Save project file, Import project. */
@@ -86,14 +78,6 @@ class HomeProjectFileTest {
 
     private val saved = mutableListOf<ProjectSummary>()
     private var imports = 0
-
-    @Before
-    fun setUp() {
-        WorkManagerTestInitHelper.initializeTestWorkManager(
-            context,
-            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
-        )
-    }
 
     @After
     fun tearDown() {
@@ -212,7 +196,7 @@ class HomeProjectFileTest {
 
         compose.runOnIdle { model.import(picked) {} }
 
-        awaitSnackbar("This project is from a newer Cosmos. Update the app to open it.")
+        awaitSnackbar("This project is from a newer Cosmos")
     }
 
     /** The view model built with the real classes it uses in the app (#383's correction). */
@@ -223,22 +207,15 @@ class HomeProjectFileTest {
         val recordings = Recordings(File(folder.root, Recordings.FOLDER))
         val repository =
             ProjectRepository(files, NoIndex, WallClock { 0L }, Dispatchers.IO, copies, recordings)
-        val store = ModelStore(folder.newFolder("models"))
-        val settings = SettingsRepository(dataStore("settings"))
         val model = HomeViewModel(
             projects = repository,
             open = OpenProjects(repository, scope),
             transfer = ProjectFileTransfer(context),
             clock = WallClock { 0L },
             pictures = CachedProjectPictures(context, cache, repository),
-            models = ModelManager(context, store, settings),
         )
         models += model
         return model
-    }
-
-    private fun dataStore(name: String) = PreferenceDataStoreFactory.create(scope = scope) {
-        File(folder.root, "$name.preferences_pb")
     }
 
     /** A file a picker handed over, with [text] written into it. */
@@ -270,7 +247,7 @@ class HomeProjectFileTest {
         ): Cursor? = null
 
         override fun insert(uri: Uri, values: ContentValues?): Uri =
-            throw IllegalStateException("No space left")
+            throw IllegalStateException("Refused")
 
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
 

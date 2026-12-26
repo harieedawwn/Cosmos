@@ -22,7 +22,6 @@
     <string name="captions_installed">Installed</string>
     <string name="captions_percent">%1$d%%</string>
     <string name="captions_waiting_wifi">Waiting for Wi-Fi</string>
-    <string name="captions_polish_hint">Small or larger is noticeably more accurate for Polish.</string>
     <string name="captions_highlight">Highlight each word as it is spoken</string>
     <string name="captions_fillers">Remove filler words (um, uh)</string>
     <string name="captions_new_layer">Put captions on a new top layer</string>

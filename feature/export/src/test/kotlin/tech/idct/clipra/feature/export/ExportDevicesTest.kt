@@ -3,6 +3,7 @@ package tech.idct.clipra.feature.export
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -15,7 +16,10 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
+import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.ProvideWindowLayout
+import tech.idct.clipra.core.engine.export.ExportFailure
+import tech.idct.clipra.core.engine.export.ExportState
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Layer
@@ -35,27 +39,42 @@ class ExportDevicesTest(private val device: Device) {
     val rules: RuleChain = RuleChain.outerRule(before { device.use() }).around(compose)
 
     @Test
-    fun export() {
+    fun export() = picture("export") {
+        ExportScreen(
+            project = project,
+            settings = ExportSettings(),
+            support = EncoderSupport(),
+            onChange = {},
+            onExport = {},
+            onBack = {},
+            preview = ExportPreview(cover, List(12) { cover }),
+            seconds = { it.estimatedMegabytes(project.durationUs).toInt() },
+        )
+    }
+
+    @Test
+    fun noRoomOnThePhone() = picture("export_full") {
+        ClipraTheme(porcelain = true) {
+            ExportProgressScreen(
+                ExportState.Failed(project.id, ExportFailure.Storage),
+                {},
+                {},
+                {},
+                {},
+            )
+        }
+    }
+
+    private fun picture(name: String, content: @Composable () -> Unit) {
         compose.setContent {
             val density = Density(LocalDensity.current.density, device.fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
-                ProvideWindowLayout {
-                    ExportScreen(
-                        project = project,
-                        settings = ExportSettings(),
-                        support = EncoderSupport(),
-                        onChange = {},
-                        onExport = {},
-                        onBack = {},
-                        preview = ExportPreview(cover, List(12) { cover }),
-                        seconds = { it.estimatedMegabytes(project.durationUs).toInt() },
-                    )
-                }
+                ProvideWindowLayout(content = content)
             }
         }
         compose.runOnUiThread { device.cover(compose.activity) }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/device_export_$device.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/device_${name}_$device.png")
         compose.assertNoTextCut()
     }
 

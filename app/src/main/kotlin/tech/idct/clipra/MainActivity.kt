@@ -2,27 +2,24 @@ package tech.idct.clipra
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.view.ViewTreeObserver
+import android.view.MotionEvent
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import tech.idct.clipra.core.data.settings.SettingsRepository
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.ProvideWindowLayout
 import tech.idct.clipra.core.engine.export.ExportManager
 import tech.idct.clipra.feature.export.ExportService
+import tech.idct.clipra.feedback.FEEDBACK
+import tech.idct.clipra.feedback.FeedbackOver
+import tech.idct.clipra.feedback.FeedbackTool
 import tech.idct.clipra.navigation.ClipraNavHost
 import tech.idct.clipra.navigation.Share
 import javax.inject.Inject
@@ -44,55 +41,45 @@ class MainActivity : AppCompatActivity() {
     private val share = mutableStateOf<Share?>(null)
 
     @Inject
-    lateinit var settings: SettingsRepository
-
-    @Inject
     lateinit var exports: ExportManager
+
+    /** The testers' notes; a store release has none. */
+    internal val feedback = if (FEEDBACK) FeedbackTool(this) else null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
-        // The opening screen stays until there is a screen to show in its place.
-        var ready = false
-        findViewById<View>(android.R.id.content).run {
-            viewTreeObserver.addOnPreDrawListener(
-                object : ViewTreeObserver.OnPreDrawListener {
-                    override fun onPreDraw(): Boolean {
-                        if (ready) viewTreeObserver.removeOnPreDrawListener(this)
-                        return ready
-                    }
-                },
-            )
-        }
+        if (FEEDBACK) feedback?.let(lifecycle::addObserver)
         setContent {
             ClipraTheme {
-                // The first run starts at onboarding (#73). Read once, so finishing onboarding
-                // does not change the start of a graph already shown; DataStore answers in a
-                // moment, and nothing is drawn until then.
-                var onboarded by rememberSaveable { mutableStateOf<Boolean?>(null) }
-                LaunchedEffect(Unit) {
-                    if (onboarded == null) onboarded = settings.onboarded.first()
-                }
-                val start = onboarded
-                if (start != null) {
-                    SideEffect { ready = true }
-                    // Phone or tablet layout by the window's size (#68), switched in place.
-                    ProvideWindowLayout {
-                        ClipraNavHost(
-                            openExport = openExport.intValue,
-                            exportState = { exports.state.value },
-                            onboarded = start,
-                            share = share.value,
-                            // The share sheet starts Clipra in a task of its own for each
-                            // share: leaving it ends that task and goes back to the app that
-                            // shared.
-                            onLeaveShare = { finish() },
-                        )
+                // Phone or tablet layout by the window's size (#68), switched in place.
+                ProvideWindowLayout {
+                    val navigation = rememberNavController()
+                    ClipraNavHost(
+                        navController = navigation,
+                        openExport = openExport.intValue,
+                        exportState = { exports.state.value },
+                        share = share.value,
+                        // The share sheet starts Clipra in a task of its own for each
+                        // share: leaving it ends that task and goes back to the app that
+                        // shared.
+                        onLeaveShare = { finish() },
+                        onFeedback = if (FEEDBACK) feedback?.let { it::open } else null,
+                        covered = FEEDBACK && feedback?.draft != null,
+                    )
+                    if (FEEDBACK && feedback != null) {
+                        SideEffect { feedback.navigation = navigation }
+                        FeedbackOver(feedback)
                     }
                 }
             }
         }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (FEEDBACK) feedback?.onTouch(event)
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -35,7 +35,6 @@ class EditorBenchmark {
         iterations = ITERATIONS,
         setupBlock = {
             startActivityAndWait()
-            passWelcome()
             openBudgetProject()
         },
     ) {

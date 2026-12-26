@@ -13,4 +13,6 @@ dependencies {
     implementation(project(":core:models"))
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    testImplementation(project(":core:testing"))
 }

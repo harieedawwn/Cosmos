@@ -35,8 +35,8 @@ class FrameRateLabelTest {
     fun overAPicture() = capture(60)
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun overAPictureInPolish() = capture(24)
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun overAPictureInVietnamese() = capture(24)
 
     private fun capture(fps: Int) {
         compose.setContent {

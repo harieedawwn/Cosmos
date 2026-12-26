@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -130,7 +130,15 @@ internal fun NewProjectRoute(
             onBack = onBack,
             fourKSupported = viewModel.fourKSupported,
         )
+        NewProjectProblem(viewModel)
     }
+}
+
+/** The project couldn't be made, as on a full phone: said over the choices, which stay. */
+@Composable
+private fun NewProjectProblem(viewModel: NewProjectViewModel) {
+    val problem by viewModel.problem.collectAsStateWithLifecycle()
+    problem?.let { HomeProblemDialog(it, viewModel::retry, viewModel::dismissProblem) }
 }
 
 @Composable
@@ -138,13 +146,11 @@ internal fun HomeRoute(
     actions: HomeActions,
     newProject: NewProjectActions,
     viewModel: HomeViewModel = hiltViewModel(),
-) {
+) = ClipraTheme(porcelain = true) {
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
-    val installed by viewModel.installedModels.collectAsStateWithLifecycle()
-    val whisper = stringResource(R.string.home_ai_whisper)
-    val locale = LocalConfiguration.current.locales[0]
-    val aiStatus = installed?.let { aiStatus(it, whisper, locale) }
+    // A project that can't be read says so here instead of in the editor.
+    val openProject: (String) -> Unit = { viewModel.open(it, actions.onOpenProject) }
     var renaming by remember { mutableStateOf<ProjectSummary?>(null) }
     var deleting by remember { mutableStateOf<ProjectSummary?>(null) }
     val copyName = stringResource(R.string.home_copy_name)
@@ -160,13 +166,31 @@ internal fun HomeRoute(
         onImport = { pickProjectFile.launch(PROJECT_FILE_TYPES) },
     )
     val snackbar = remember { SnackbarHostState() }
-    val message by viewModel.message.collectAsStateWithLifecycle()
-    val text = message?.let { messageText(it) }
-    LaunchedEffect(message) {
-        if (text != null) {
-            snackbar.showSnackbar(text)
-            viewModel.dismissMessage()
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
+    val savedText = saved?.let { stringResource(R.string.home_file_saved, it) }
+    LaunchedEffect(saved) {
+        if (savedText != null) {
+            snackbar.showSnackbar(savedText)
+            viewModel.dismissSaved()
         }
+    }
+    val importing by viewModel.importing.collectAsStateWithLifecycle()
+    val importingText = stringResource(R.string.home_importing)
+    LaunchedEffect(importing) {
+        // Goes with the reading: this effect ends, and the line with it.
+        if (importing) snackbar.showSnackbar(importingText, duration = SnackbarDuration.Indefinite)
+    }
+    val problem by viewModel.problem.collectAsStateWithLifecycle()
+    problem?.let {
+        HomeProblemDialog(
+            problem = it,
+            onRetry = if (it == HomeProblem.ImportFailed) {
+                { pickProjectFile.launch(PROJECT_FILE_TYPES) }
+            } else {
+                viewModel::retry
+            },
+            onDismiss = viewModel::dismissProblem,
+        )
     }
 
     Box {
@@ -174,16 +198,16 @@ internal fun HomeRoute(
             if (LocalWindowLayout.current == WindowLayout.Tablet) {
                 // New project sits beside the projects (#71), with its own state.
                 val creating: NewProjectViewModel = hiltViewModel()
+                NewProjectProblem(creating)
                 val format by creating.format.collectAsStateWithLifecycle()
                 val name = stringResource(R.string.home_new_default_name)
                 val title = stringResource(R.string.home_new_card_title)
                 TabletHomeScreen(
                     recent = recent,
                     nowMillis = now,
-                    aiStatus = aiStatus,
                     actions = HomeActions(
                         onNewProject = actions.onNewProject,
-                        onOpenProject = actions.onOpenProject,
+                        onOpenProject = openProject,
                         onAutoCaptions = actions.onAutoCaptions,
                         onTextCard = actions.onTextCard,
                         onMosaic = { creating.preset(Layout.Grid2x2) },
@@ -197,6 +221,7 @@ internal fun HomeRoute(
                                 withTextCard = false,
                             )
                         },
+                        onFeedback = actions.onFeedback,
                     ),
                     projectActions = projectActions,
                     panel = NewProjectPanel(
@@ -221,7 +246,7 @@ internal fun HomeRoute(
                 HomeScreen(
                     recent = recent,
                     nowMillis = now,
-                    actions = actions,
+                    actions = actions.openingWith(openProject),
                     projectActions = projectActions,
                 )
             }
@@ -268,14 +293,6 @@ internal fun HomeRoute(
             },
         )
     }
-}
-
-@Composable
-private fun messageText(message: HomeMessage): String = when (message) {
-    is HomeMessage.Saved -> stringResource(R.string.home_file_saved, message.fileName)
-    HomeMessage.SaveFailed -> stringResource(R.string.home_file_save_failed)
-    HomeMessage.ImportFailed -> stringResource(R.string.home_import_failed)
-    HomeMessage.ImportNewer -> stringResource(R.string.home_import_newer)
 }
 
 /**

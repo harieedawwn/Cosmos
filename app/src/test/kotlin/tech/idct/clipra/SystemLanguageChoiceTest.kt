@@ -32,7 +32,7 @@ class SystemLanguageChoiceTest {
 
     @Test
     fun aChoiceOnTheSystemPageOutlivesAppCompatsSync() {
-        systemLocales = "pl"
+        systemLocales = "vi"
 
         keepTheSystemsLanguageChoice(context)
         val marked = holderState()
@@ -45,26 +45,26 @@ class SystemLanguageChoiceTest {
         syncAsAppCompatDoes()
 
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, marked)
-        assertEquals("pl", systemLocales)
+        assertEquals("vi", systemLocales)
     }
 
     @Test
     fun aLanguageAppCompatStoredBefore13IsStillHandedOver() {
-        storeAsAppCompatDoes("pl")
+        storeAsAppCompatDoes("vi")
 
         keepTheSystemsLanguageChoice(context)
         val marked = holderState()
         syncAsAppCompatDoes()
 
         assertNotEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, marked)
-        assertEquals("pl", systemLocales)
+        assertEquals("vi", systemLocales)
     }
 
     /** Below 13 the mark stays off, so AppCompat hands its stored language over after an update. */
     @Test
     @Config(sdk = [29])
     fun below13TheMarkIsLeftForTheUpdate() {
-        storeAsAppCompatDoes("pl")
+        storeAsAppCompatDoes("vi")
 
         keepTheSystemsLanguageChoice(context)
 

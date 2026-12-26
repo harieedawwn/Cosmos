@@ -139,11 +139,11 @@ class CaptionsEditScreenTest {
         assertEquals(1, autoCaptions)
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun captionsAsDesignedInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun captionsAsDesignedInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         val styles = mutableListOf<CaptionStyle>()
         val positions = mutableListOf<CaptionPosition>()
         val seeks = mutableListOf<Long>()
@@ -175,14 +175,14 @@ class CaptionsEditScreenTest {
     }
 
     /**
-     * A Galaxy S9 in Polish (#237): 360 dp at its default display size. The model and language
+     * A Galaxy S9 in Vietnamese (#237): 360 dp at its default display size. The model and language
      * get their own line under the header instead of "Whisper B…", and still make the captions
      * again.
      */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun captionsFitA360DpPhoneInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun captionsFitA360DpPhoneInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         var autoCaptions = 0
         compose.setContent {
             ClipraTheme {
@@ -209,7 +209,7 @@ class CaptionsEditScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("Whisper Base · Angielski (wykryty)").assertExists()
+        compose.onNodeWithText("Whisper Base · Tiếng Anh (tự nhận)").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
         compose.assertNoTextCut()
 
@@ -343,13 +343,13 @@ class CaptionsEditScreenTest {
         compose.onNodeWithTag("captions-check").assertTextEquals("1 word to check")
     }
 
-    /** #235: Polish keeps its label and colon for every number. */
+    /** #235: Vietnamese has one form for every number. */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun aSingleCaptionInPolish() {
-        show(project = projectWith(listOf(captions[2])), locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Napisy: 1").assertExists()
-        compose.onNodeWithTag("captions-check").assertTextEquals("Słowa do sprawdzenia: 1")
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun aSingleCaptionInVietnamese() {
+        show(project = projectWith(listOf(captions[2])), locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("1 phụ đề").assertExists()
+        compose.onNodeWithTag("captions-check").assertTextEquals("1 từ cần xem lại")
     }
 
     @Test
@@ -427,12 +427,12 @@ class CaptionsEditScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun importAsksBeforeReplacingCaptionsAndTranslationsInPolish() {
-        show(project = translated(), locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun importAsksBeforeReplacingCaptionsAndTranslationsInVietnamese() {
+        show(project = translated(), locale = Locale.forLanguageTag("vi-VN"))
         compose.onNodeWithTag("captions-import-srt").performClick()
         compose.onNodeWithTag("import-srt-replaces")
-            .assertTextEquals("Zastąpi 5 napisów i ich tłumaczenia, razem z poprawkami.")
+            .assertTextEquals("Thay 5 phụ đề và các bản dịch, kể cả chỗ đã sửa.")
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -533,26 +533,26 @@ class CaptionsEditScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun translateOfflineInPolish() {
-        show(translate = sheet, locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Z języka: Angielski na").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun translateOfflineInVietnamese() {
+        show(translate = sheet, locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Dịch từ Tiếng Anh sang").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun searchAndReplaceInPolish() {
-        show(find = "the", locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("6 wystąpień").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun searchAndReplaceInVietnamese() {
+        show(find = "the", locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("6 kết quả").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun editingAWordInPolish() {
-        show(pick = WordPick("c3", 7), locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Podziel napis tutaj").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun editingAWordInVietnamese() {
+        show(pick = WordPick("c3", 7), locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Tách phụ đề ở đây").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

@@ -6,7 +6,6 @@
     <!-- Each language is named in its own language (#337). -->
     <string name="settings_language_vietnamese" translatable="false">Tiếng Việt</string>
     <string name="settings_language_english" translatable="false">English</string>
-    <string name="settings_language_polish" translatable="false">Polski</string>
     <string name="settings_export_defaults">Export defaults</string>
     <string name="settings_codec">Codec</string>
     <string name="settings_quality">Quality</string>

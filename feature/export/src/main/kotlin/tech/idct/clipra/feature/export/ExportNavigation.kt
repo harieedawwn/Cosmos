@@ -170,6 +170,7 @@ private fun ExportProgressRoute(
                 viewModel.cancel()
                 actions.onKeepEditing()
             },
+            onFindMissing = actions.onFindMissing,
         )
     }
 }

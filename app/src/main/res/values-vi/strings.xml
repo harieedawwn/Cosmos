@@ -3,4 +3,14 @@
     <string name="app_title_settings">Cài đặt</string>
     <string name="app_title_board_index">Mọi màn hình</string>
     <string name="app_title_design_system">Bộ giao diện</string>
+    <!-- Góp ý: the testers' notes, not in a store release. -->
+    <string name="feedback_title">Góp ý</string>
+    <string name="feedback_close">Bỏ góp ý</string>
+    <string name="feedback_undo">Xoá nét vừa vẽ</string>
+    <string name="feedback_draw">Ảnh màn hình, dùng ngón tay khoanh chỗ muốn nói</string>
+    <string name="feedback_words">Khoanh chỗ muốn nói, rồi viết hoặc đọc vài chữ</string>
+    <string name="feedback_note">Góp ý chỉ lưu trong máy này.</string>
+    <string name="feedback_failed">Chưa lưu được. Kiểm tra bộ nhớ máy rồi bấm Lưu lại.</string>
+    <string name="feedback_save">Lưu</string>
+    <string name="feedback_saved">Đã lưu góp ý</string>
 </resources>

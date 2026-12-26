@@ -21,7 +21,8 @@ object ClipraIcons {
 
     @DrawableRes val Audio = R.drawable.designsystem_ic_audio
 
-    @DrawableRes val Back = R.drawable.designsystem_ic_back
+    /** The one way back, in every header. */
+    @DrawableRes val Back = R.drawable.designsystem_ic_chevron_left
 
     @DrawableRes val BeforeAfter = R.drawable.designsystem_ic_before_after
 

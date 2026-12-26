@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -42,7 +40,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,11 +49,11 @@ import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.data.project.ProjectSummary
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
+import tech.idct.clipra.core.designsystem.component.EmptyState
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Format
-import tech.idct.clipra.core.designsystem.R as DesignR
 
 /** How the tablet home orders recent projects. */
 enum class ProjectOrder { LastEdited, Name }
@@ -75,14 +72,13 @@ class NewProjectPanel(
 
 /**
  * The tablet home (TabletHome board, #71): brand, search, AI models and settings over
- * the quick actions, the on-device AI card and the recent projects, with New project in a panel
+ * the quick actions and the recent projects, with New project in a panel
  * beside them instead of a screen of its own.
  */
 @Composable
 fun TabletHomeScreen(
     recent: List<ProjectSummary>?,
     nowMillis: Long,
-    aiStatus: AiStatus?,
     actions: HomeActions,
     projectActions: ProjectActions,
     panel: NewProjectPanel,
@@ -140,7 +136,6 @@ fun TabletHomeScreen(
                     }
                 }
                 fullWidth { QuickActionsRow(actions, panel) }
-                fullWidth { AiCard(aiStatus, actions.onModels) }
                 fullWidth {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(modifier = Modifier.weight(1f)) { RecentHeader(recent?.size ?: 0) }
@@ -150,17 +145,19 @@ fun TabletHomeScreen(
                 }
                 if (recent != null && shown.isEmpty()) {
                     fullWidth {
-                        Text(
-                            text = stringResource(
-                                if (recent.isEmpty()) {
-                                    R.string.home_recent_empty
-                                } else {
-                                    R.string.home_tablet_no_match
-                                },
-                            ),
-                            style = ClipraTheme.typography.body,
-                            color = colors.textSecondary,
-                        )
+                        if (recent.isEmpty()) {
+                            EmptyState(
+                                stringResource(R.string.home_recent_empty),
+                                stringResource(R.string.home_recent_empty_action),
+                                panel.onCreate,
+                            )
+                        } else {
+                            EmptyState(
+                                stringResource(R.string.home_tablet_no_match),
+                                stringResource(R.string.home_tablet_show_all),
+                                { query = "" },
+                            )
+                        }
                     }
                 }
                 items(shown, key = { it.id }) { project ->
@@ -214,11 +211,7 @@ private fun Header(query: String, onQuery: (String) -> Unit, actions: HomeAction
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(
-            painter = painterResource(DesignR.drawable.cosmos_logo),
-            contentDescription = null,
-            modifier = Modifier.size(32.dp),
-        )
+        Logo(actions.onFeedback)
         Text(
             text = stringResource(R.string.home_brand),
             style = type.brand,

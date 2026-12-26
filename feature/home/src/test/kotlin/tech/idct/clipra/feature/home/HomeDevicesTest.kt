@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.data.project.ProjectSummary
+import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.LocalWindowLayout
 import tech.idct.clipra.core.designsystem.adaptive.ProvideWindowLayout
 import tech.idct.clipra.core.designsystem.adaptive.WindowLayout
@@ -40,28 +42,51 @@ class HomeDevicesTest(private val device: Device) {
     val rules: RuleChain = RuleChain.outerRule(before { device.use() }).around(compose)
 
     @Test
-    fun home() {
+    fun home() = picture("home") { Home(projects) }
+
+    @Test
+    fun noProjectsYet() = picture("home_empty") { Home(emptyList()) }
+
+    @Test
+    fun newProject() = picture("new_project") {
+        ClipraTheme(porcelain = true) { NewProjectScreen(Format(), {}, {}, {}, true) }
+    }
+
+    @Test
+    fun aDamagedProject() {
+        show {
+            ClipraTheme(porcelain = true) { HomeProblemDialog(HomeProblem.OpenFailed, {}, {}) }
+        }
+        compose.onNode(isDialog())
+            .captureRoboImage("src/test/screenshots/device_home_problem_$device.png")
+    }
+
+    private fun picture(name: String, content: @Composable () -> Unit) {
+        show(content)
+        compose.onRoot().captureRoboImage("src/test/screenshots/device_${name}_$device.png")
+        compose.assertNoTextCut()
+    }
+
+    private fun show(content: @Composable () -> Unit) {
         compose.setContent {
             val density = Density(LocalDensity.current.density, device.fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
                 ProvideWindowLayout {
-                    CompositionLocalProvider(LocalProjectPictures provides Flowers) { Home() }
+                    CompositionLocalProvider(LocalProjectPictures provides Flowers, content)
                 }
             }
         }
         compose.runOnUiThread { device.cover(compose.activity) }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/device_home_$device.png")
-        compose.assertNoTextCut()
     }
 
     @Composable
-    private fun Home() {
+    private fun Home(projects: List<ProjectSummary>) {
         val actions = HomeActions({}, {}, {}, {}, {}, {}, {})
         val menu = ProjectActions({}, {}, {})
         if (LocalWindowLayout.current == WindowLayout.Tablet) {
             val panel = NewProjectPanel(Format(), {}, {}, true, {}, {})
-            TabletHomeScreen(projects, NOW, null, actions, menu, panel)
+            TabletHomeScreen(projects, NOW, actions, menu, panel)
         } else {
             HomeScreen(projects, NOW, actions, menu)
         }

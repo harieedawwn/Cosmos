@@ -50,6 +50,9 @@ class ContrastTest(@Suppress("unused") private val name: String, private val c: 
     fun accentAndSelection() {
         assertContrast("onAccent on accent", c.onAccent, c.accent)
         assertContrast("onAccentMuted on accent", c.onAccentMuted, c.accent)
+        assertContrast("onAccent on chosen", c.onAccent, c.chosen)
+        assertContrast("onAccentMuted on chosen", c.onAccentMuted, c.chosen)
+        assertContrast("chosen on accentSelectedBackground", c.chosen, c.accentSelectedBackground)
         assertContrast("onButton on button", c.onButton, c.button)
         assertContrast("onAccent on textPrimary (tabs)", c.onAccent, c.textPrimary)
         assertContrast(

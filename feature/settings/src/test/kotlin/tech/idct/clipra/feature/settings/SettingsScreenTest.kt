@@ -76,11 +76,11 @@ class SettingsScreenTest {
         assertEquals(listOf(ExportSettings(codec = VideoCodec.HEVC)), defaults)
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun settingsInPolish() {
-        show(usual, locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun settingsInVietnamese() {
+        show(usual, locale = Locale.forLanguageTag("vi-VN"))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -94,35 +94,35 @@ class SettingsScreenTest {
     }
 
     /**
-     * Language (#337), above the export defaults: System, Vietnamese, English and Polski, the current one
+     * Language (#337), above the export defaults: System, Vietnamese and English, the current one
      * marked, and each choice handed on.
      */
     @Test
     fun theLanguageEntry() {
-        show(usual.copy(language = AppLanguage.Polish))
+        show(usual.copy(language = AppLanguage.Vietnamese))
         compose.onNodeWithText("Language").assertIsDisplayed()
         compose.onNodeWithText("System").assertIsNotSelected()
         compose.onNodeWithText("English").assertIsNotSelected()
-        compose.onNodeWithText("Polski").assertIsSelected()
+        compose.onNodeWithText("Tiếng Việt").assertIsSelected()
 
-        compose.onNodeWithText("Polski").performClick()
+        compose.onNodeWithText("Tiếng Việt").performClick()
         compose.onNodeWithText("English").performClick()
         compose.onNodeWithText("System").performClick()
         assertEquals(
-            listOf(AppLanguage.Polish, AppLanguage.English, AppLanguage.System),
+            listOf(AppLanguage.Vietnamese, AppLanguage.English, AppLanguage.System),
             languages,
         )
     }
 
-    /** In Polish only System is translated: each language keeps its own name (#337). */
+    /** In Vietnamese only System is translated: each language keeps its own name (#337). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun theLanguageEntryInPolish() {
-        show(usual, locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Język").assertIsDisplayed()
-        compose.onNodeWithText("Systemowy").assertIsSelected()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun theLanguageEntryInVietnamese() {
+        show(usual, locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Ngôn ngữ").assertIsDisplayed()
+        compose.onNodeWithText("Theo máy").assertIsSelected()
         compose.onNodeWithText("English").assertIsNotSelected()
-        compose.onNodeWithText("Polski").assertIsNotSelected()
+        compose.onNodeWithText("Tiếng Việt").assertIsNotSelected()
     }
 
     @Test

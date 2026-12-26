@@ -7,13 +7,9 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Looper
 import android.provider.MediaStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.work.Configuration
-import androidx.work.testing.SynchronousExecutor
-import androidx.work.testing.WorkManagerTestInitHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,7 +23,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -41,7 +36,6 @@ import tech.idct.clipra.core.data.project.OpenProjects
 import tech.idct.clipra.core.data.project.ProjectFiles
 import tech.idct.clipra.core.data.project.ProjectRepository
 import tech.idct.clipra.core.data.project.WallClock
-import tech.idct.clipra.core.data.settings.SettingsRepository
 import tech.idct.clipra.core.engine.export.ProjectFileTransfer
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.model.Layer
@@ -51,8 +45,6 @@ import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.ProjectJson
 import tech.idct.clipra.core.model.Recordings
 import tech.idct.clipra.core.model.SharedCopies
-import tech.idct.clipra.core.models.ModelManager
-import tech.idct.clipra.core.models.ModelStore
 import java.io.File
 
 /**
@@ -73,14 +65,6 @@ class HomeViewModelTest {
     private lateinit var repository: ProjectRepository
     private lateinit var open: OpenProjects
 
-    @Before
-    fun setUp() {
-        WorkManagerTestInitHelper.initializeTestWorkManager(
-            context,
-            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
-        )
-    }
-
     @After
     fun tearDown() {
         models.forEach { it.viewModelScope.cancel() }
@@ -95,12 +79,12 @@ class HomeViewModelTest {
         val imported = mutableListOf<String>()
 
         model.import(picked) { imported += it }
-        await { imported.isNotEmpty() || model.message.value != null }
+        await { imported.isNotEmpty() || model.said() }
 
         assertEquals(1, imported.size)
         assertEquals(imported, files.ids())
         assertNotNull(runBlocking { repository.load(imported.single()) })
-        assertNull(model.message.value)
+        assertNull(model.problem.value)
     }
 
     @Test
@@ -112,9 +96,9 @@ class HomeViewModelTest {
         val imported = mutableListOf<String>()
 
         model.import(pick(text)) { imported += it }
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.ImportNewer, model.message.value)
+        assertEquals(HomeProblem.Newer, model.problem.value)
         assertEquals(emptyList<String>(), imported)
         assertEquals(emptyList<String>(), files.ids())
     }
@@ -125,9 +109,9 @@ class HomeViewModelTest {
         val imported = mutableListOf<String>()
 
         model.import(pick("{\"name\":\"No id\"}")) { imported += it }
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.ImportFailed, model.message.value)
+        assertEquals(HomeProblem.ImportFailed, model.problem.value)
         assertEquals(emptyList<String>(), imported)
         assertEquals(emptyList<String>(), files.ids())
     }
@@ -143,9 +127,9 @@ class HomeViewModelTest {
         val imported = mutableListOf<String>()
 
         model.import(pick(ProjectJson().encode(project))) { imported += it }
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.ImportFailed, model.message.value)
+        assertEquals(HomeProblem.ImportFailed, model.problem.value)
         assertEquals(emptyList<String>(), imported)
         assertEquals(emptyList<String>(), files.ids())
     }
@@ -159,9 +143,9 @@ class HomeViewModelTest {
         val imported = mutableListOf<String>()
 
         model.import(Uri.fromFile(big)) { imported += it }
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.ImportFailed, model.message.value)
+        assertEquals(HomeProblem.ImportFailed, model.problem.value)
         assertEquals(emptyList<String>(), imported)
         assertEquals(emptyList<String>(), files.ids())
     }
@@ -173,9 +157,9 @@ class HomeViewModelTest {
         files.write(project)
 
         model.saveFile(project.id)
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.Saved("lisbon-weekend.cosmos.json"), model.message.value)
+        assertEquals("lisbon-weekend.cosmos.json", model.saved.value)
     }
 
     @Test
@@ -186,9 +170,9 @@ class HomeViewModelTest {
         files.write(project)
 
         model.saveFile(project.id)
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.SaveFailed, model.message.value)
+        assertEquals(HomeProblem.SaveFailed, model.problem.value)
     }
 
     @Test
@@ -196,9 +180,9 @@ class HomeViewModelTest {
         val model = viewModel()
 
         model.saveFile("missing")
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.SaveFailed, model.message.value)
+        assertEquals(HomeProblem.SaveFailed, model.problem.value)
     }
 
     @Test
@@ -208,9 +192,9 @@ class HomeViewModelTest {
         File(folder.root, "projects/broken/project.json").writeText("not json")
 
         model.saveFile("broken")
-        await { model.message.value != null }
+        await { model.said() }
 
-        assertEquals(HomeMessage.SaveFailed, model.message.value)
+        assertEquals(HomeProblem.SaveFailed, model.problem.value)
     }
 
     /**
@@ -264,6 +248,33 @@ class HomeViewModelTest {
         assertEquals(listOf("L1", "L2"), written.layers.map { it.id })
     }
 
+    /** A damaged project says so on Home; the editor, which it would have ended, stays shut. */
+    @Test
+    fun aDamagedProjectIsNotOpened() {
+        val model = viewModel()
+        File(folder.root, "projects/broken").mkdirs()
+        File(folder.root, "projects/broken/project.json").writeText("not json")
+        files.write(Project(id = "p1", name = "Lisbon weekend"))
+        val opened = mutableListOf<String>()
+
+        model.open("broken") { opened += it }
+        await { model.said() }
+        assertEquals(HomeProblem.OpenFailed, model.problem.value)
+
+        model.open("p1") { opened += it }
+        await { opened.isNotEmpty() }
+        assertEquals(listOf("p1"), opened)
+    }
+
+    @Test
+    fun aFullPhoneIsToldFromOtherFailures() {
+        val full = java.io.IOException("write failed: ENOSPC (No space left on device)")
+        assertEquals(HomeProblem.NoSpace, problemOf(RuntimeException(full), HomeProblem.NotDone))
+        assertEquals(HomeProblem.NotDone, problemOf(RuntimeException("x"), HomeProblem.NotDone))
+    }
+
+    private fun HomeViewModel.said() = saved.value != null || problem.value != null
+
     /** The view model built with the real classes it uses in the app (#383's correction). */
     private fun viewModel(): HomeViewModel {
         val cache = MediaCache(folder.newFolder("cache"))
@@ -273,22 +284,15 @@ class HomeViewModelTest {
         repository =
             ProjectRepository(files, NoIndex, WallClock { 0L }, Dispatchers.IO, copies, recordings)
         open = OpenProjects(repository, scope)
-        val store = ModelStore(folder.newFolder("models"))
-        val settings = SettingsRepository(dataStore("settings"))
         val model = HomeViewModel(
             projects = repository,
             open = open,
             transfer = ProjectFileTransfer(context),
             clock = WallClock { 0L },
             pictures = CachedProjectPictures(context, cache, repository),
-            models = ModelManager(context, store, settings),
         )
         models += model
         return model
-    }
-
-    private fun dataStore(name: String) = PreferenceDataStoreFactory.create(scope = scope) {
-        File(folder.root, "$name.preferences_pb")
     }
 
     /** A file a picker handed over, with [text] written into it. */
@@ -329,7 +333,7 @@ class HomeViewModelTest {
         ): Cursor? = null
 
         override fun insert(uri: Uri, values: ContentValues?): Uri =
-            throw IllegalStateException("No space left")
+            throw IllegalStateException("Refused")
 
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
 

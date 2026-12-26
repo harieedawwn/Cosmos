@@ -40,7 +40,6 @@ class StartupBenchmark {
         setupBlock = { pressHome() },
     ) {
         startActivityAndWait()
-        passWelcome()
     }
 
     private companion object {

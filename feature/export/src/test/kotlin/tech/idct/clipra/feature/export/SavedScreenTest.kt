@@ -80,11 +80,11 @@ class SavedScreenTest {
         )
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun savedInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun savedInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent {
             ClipraTheme {
                 SavedScreen(
@@ -118,12 +118,12 @@ class SavedScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun savedWithClipsLeftOutInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun savedWithClipsLeftOutInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         showSaved(saved.copy(leftOutClips = 2))
 
-        compose.onNodeWithText("Pominięto 2 klipy: brak ich plików").assertIsDisplayed()
+        compose.onNodeWithText("Bỏ qua 2 clip vì thiếu tệp").assertIsDisplayed()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
@@ -132,16 +132,16 @@ class SavedScreenTest {
     }
 
     /**
-     * A Galaxy S9 in Polish (#237): 360 dp at its default display size. Share reads "Udostępnij"
-     * on one line, without its icon, instead of "Udostępni" / "j".
+     * A Galaxy S9 in Vietnamese (#237): 360 dp at its default display size. Share reads
+     * "Chia sẻ" on one line.
      */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun savedFitsA360DpPhoneInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun savedFitsA360DpPhoneInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         showSaved(saved)
 
-        compose.onNodeWithText("Udostępnij").assertIsDisplayed()
+        compose.onNodeWithText("Chia sẻ").assertIsDisplayed()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),

@@ -148,8 +148,8 @@ class PickerNamesTest {
     fun theDateIsWrittenAsTheLocaleWritesIt() {
         assertEquals("5 Nov 2026, 15:30", PickerNames.taken(taken, Locale.UK, warsaw))
         assertEquals(
-            "5 lis 2026, 15:30",
-            PickerNames.taken(taken, Locale.forLanguageTag("pl-PL"), warsaw),
+            "15:30, 5 thg 11, 2026",
+            PickerNames.taken(taken, Locale.forLanguageTag("vi-VN"), warsaw),
         )
         // In the time zone the phone is in.
         val tokyo = TimeZone.getTimeZone("Asia/Tokyo")

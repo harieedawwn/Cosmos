@@ -30,7 +30,6 @@ private const val PLAY_MS = 2_000L
 
 // The app's labels in English and Vietnamese, so the journeys work on phones set to either
 // (#197). Each one is the string resource named next to it.
-private val SKIP = label("Skip downloads for now", "Chưa tải, để sau") // models_onboarding_skip
 private val NEW_VIDEO = label("Cosmos Video", "Cosmos Video") // home_new_video
 private val MORE = label("More", "Thêm") // home_more
 private val TEXT_CARD = label("Text card", "Thẻ chữ") // home_quick_text
@@ -40,21 +39,9 @@ private val EXPORT = label("Export", "Xuất") // editor_export
 private val PLAY = label("Play", "Phát") // editor_play
 private val PAUSE = label("Pause", "Dừng") // editor_pause
 private val ADD_MEDIA = label("Add media", "Thêm video, ảnh") // editor_add_media
-private val FIRST_SCREEN = Pattern.compile("${SKIP.pattern()}|${NEW_VIDEO.pattern()}")
 
 private fun label(english: String, vietnamese: String): Pattern =
     Pattern.compile("${Pattern.quote(english)}|${Pattern.quote(vietnamese)}")
-
-/**
- * Past the first start's welcome (#73), if it shows: the downloads are skipped, so nothing goes
- * over the network while measuring.
- */
-fun MacrobenchmarkScope.passWelcome() {
-    device.wait(Until.hasObject(By.text(FIRST_SCREEN)), WAIT_MS)
-    val skip = device.findObject(By.text(SKIP)) ?: return
-    skip.click()
-    device.wait(Until.hasObject(By.text(NEW_VIDEO)), WAIT_MS)
-}
 
 /**
  * From the projects, the project named [BUDGET_PROJECT] in the editor: on a phone, six layers of

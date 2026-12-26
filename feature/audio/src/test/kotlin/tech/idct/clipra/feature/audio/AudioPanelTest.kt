@@ -124,13 +124,13 @@ class AudioPanelTest {
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
-    /** The Polish board, to see every label fits (#76). */
+    /** The Vietnamese board, to see every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletAudioInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletAudioInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show()
-        compose.onNodeWithText("Klip na warstwie L2").assertExists()
+        compose.onNodeWithText("Clip ở layer L2").assertExists()
         compose.assertNoTextCut()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }

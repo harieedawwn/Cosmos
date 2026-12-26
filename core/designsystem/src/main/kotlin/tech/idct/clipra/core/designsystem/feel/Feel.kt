@@ -34,6 +34,11 @@ object Feel {
     /** How fast a timeline flung by the finger slows down: more stops sooner. */
     const val FLING_FRICTION = 1.6f
 
+    /** Shaking the phone for a note: this strong, in g, back and forth this often, within this. */
+    const val SHAKE_G = 2.2f
+    const val SHAKE_TURNS = 4
+    const val SHAKE_WITHIN_MS = 1_200L
+
     /** The precision pad's numbers; a state, so the debug sliders change them while it is used. */
     var pad by mutableStateOf(PadFeel())
 }

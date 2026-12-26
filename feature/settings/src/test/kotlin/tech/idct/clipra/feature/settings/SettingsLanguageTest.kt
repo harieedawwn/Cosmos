@@ -63,31 +63,34 @@ class SettingsLanguageTest {
     }
 
     @Test
-    fun settingsSwitchesToPolishAndBackToThePhonesLanguage() {
+    fun settingsSwitchesToVietnameseAndBackToThePhonesLanguage() {
         val controller = Robolectric.buildActivity(Host::class.java).setup()
         val english = controller.get()
         compose.onNodeWithText("Settings").assertExists()
         compose.onNodeWithText("System").assertIsSelected()
 
-        languages.set(AppLanguage.Polish.locales())
+        languages.set(AppLanguage.Vietnamese.locales())
         shadowOf(Looper.getMainLooper()).idle()
-        val polish = controller.get()
-        assertNotSame(english, polish)
-        compose.onNodeWithText("Ustawienia").assertExists()
-        compose.onNodeWithText("Polski").assertIsSelected()
+        val vietnamese = controller.get()
+        assertNotSame(english, vietnamese)
+        compose.onNodeWithText("Cài đặt").assertExists()
+        compose.onNodeWithText("Tiếng Việt").assertIsSelected()
         compose.onNodeWithText("Settings").assertDoesNotExist()
 
-        // Robolectric gives an activity the application's own context, so AppCompat's Polish
+        // Robolectric gives an activity the application's own context, so AppCompat's Vietnamese
         // reaches the application's configuration too. On a phone that one keeps the system's
         // language, and System goes back to it: put the qualifiers' English back first.
-        assertEquals("pl", polish.applicationContext.resources.configuration.locales[0].language)
+        assertEquals(
+            "vi",
+            vietnamese.applicationContext.resources.configuration.locales[0].language,
+        )
         RuntimeEnvironment.setQualifiers("en-rUS-w390dp-h844dp-xhdpi")
 
         languages.set(AppLanguage.System.locales())
         shadowOf(Looper.getMainLooper()).idle()
-        assertNotSame(polish, controller.get())
+        assertNotSame(vietnamese, controller.get())
         compose.onNodeWithText("Settings").assertExists()
         compose.onNodeWithText("System").assertIsSelected()
-        compose.onNodeWithText("Ustawienia").assertDoesNotExist()
+        compose.onNodeWithText("Cài đặt").assertDoesNotExist()
     }
 }

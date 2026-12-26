@@ -26,7 +26,6 @@ class BaselineProfileGenerator {
     fun generate() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
         pressHome()
         startActivityAndWait()
-        passWelcome()
         scrollDownAndUp()
         openTextCardProject()
         scrubTimeline()

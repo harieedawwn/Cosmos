@@ -21,7 +21,6 @@ internal fun placeholderLinks(board: Board, debug: Boolean): List<Board> {
 }
 
 private val flows: Map<Board, List<Board>> = mapOf(
-    ModelsBoards.onboarding to listOf(HomeBoards.main),
     HomeBoards.main to listOf(
         HomeBoards.newProject,
         CaptionsBoards.captionsSetup,

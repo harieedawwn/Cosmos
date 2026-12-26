@@ -146,11 +146,11 @@ class AudioScreenTest {
         assertEquals(listOf(LoudnessTargets.BROADCAST, null), targets)
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun normalizeLoudnessInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun normalizeLoudnessInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         val targets = mutableListOf<Int?>()
         val normalized = clip.copy(
             audio = clip.audio.copy(

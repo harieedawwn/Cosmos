@@ -36,7 +36,7 @@ class ExportNotificationTapTest {
     fun aTapThatStartsClipraWithNoExportOpensNoExportScreen() {
         start(tap)
 
-        compose.onNodeWithTag("screen:Onboarding").assertExists()
+        compose.onNodeWithTag("screen:Main").assertExists()
         compose.onNodeWithTag("screen:ExportProgress").assertDoesNotExist()
     }
 
@@ -54,10 +54,10 @@ class ExportNotificationTapTest {
         compose.runOnUiThread { exports.cancel() }
     }
 
-    /** Starts the activity with [intent] and waits for the first run's onboarding. */
+    /** Starts the activity with [intent] and waits for the projects. */
     private fun start(intent: Intent): ActivityController<MainActivity> {
         val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
-        waitFor("screen:Onboarding")
+        waitFor("screen:Main")
         compose.waitForIdle()
         return controller
     }

@@ -147,11 +147,11 @@ class EffectsPanelsTest {
         assertEquals(listOf<Any?>("noir", FilterCategory.Looks, "copy"), picked)
     }
 
-    /** The Polish board, to see every label fits (#76). */
+    /** The Vietnamese board, to see every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletEffectsInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletEffectsInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }

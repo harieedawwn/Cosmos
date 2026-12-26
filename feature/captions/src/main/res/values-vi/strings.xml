@@ -12,7 +12,7 @@
     <string name="captions_language">Ngôn ngữ đang nói</string>
     <string name="captions_auto_detect">Tự nhận</string>
     <string name="captions_translate">Dịch sang\ntiếng Anh</string>
-    <string name="captions_model">Mẫu Whisper</string>
+    <string name="captions_model">Mô hình Whisper</string>
     <string name="captions_model_tiny">Nhanh nhất, dễ sai khi ồn hay giọng lạ</string>
     <string name="captions_model_base">Cân bằng, hợp đa số điện thoại</string>
     <string name="captions_model_small">Chính xác hơn, chậm hơn vài lần</string>
@@ -22,7 +22,6 @@
     <string name="captions_installed">Đã có</string>
     <string name="captions_percent">%1$d%%</string>
     <string name="captions_waiting_wifi">Đang chờ Wi-Fi</string>
-    <string name="captions_polish_hint">Từ Small trở lên chính xác hơn hẳn với tiếng Ba Lan.</string>
     <string name="captions_highlight">Tô từng từ theo lời nói</string>
     <string name="captions_fillers">Bỏ từ đệm (ờ, ừm)</string>
     <string name="captions_new_layer">Đặt phụ đề lên layer mới trên cùng</string>
@@ -123,7 +122,7 @@
     <string name="captions_generate_with">Tạo bằng %1$s</string>
     <string name="captions_tab_style">Kiểu</string>
     <string name="captions_tab_transcribe">Chép lời</string>
-    <string name="captions_model_here">Mẫu Whisper (trên máy tính bảng này)</string>
+    <string name="captions_model_here">Mô hình Whisper (trên máy tính bảng này)</string>
     <plurals name="captions_replaces">
         <item quantity="other">Thay %1$d phụ đề đã tạo từ các clip này, kể cả chỗ đã sửa</item>
     </plurals>

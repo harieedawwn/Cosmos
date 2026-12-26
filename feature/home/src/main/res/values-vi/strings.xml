@@ -5,10 +5,6 @@
     <string name="home_quick_captions">Phụ đề tự động</string>
     <string name="home_quick_text">Thẻ chữ</string>
     <string name="home_quick_mosaic">Ghép khung</string>
-    <string name="home_ai_ready">AI trên máy đã sẵn sàng</string>
-    <string name="home_ai_title">AI trên máy</string>
-    <string name="home_ai_setup">Phụ đề và làm rõ giọng</string>
-    <string name="home_ai_whisper">Whisper %1$s</string>
     <string name="home_recent">Gần đây</string>
     <plurals name="home_recent_count">
         <item quantity="other">%d dự án</item>
@@ -28,7 +24,7 @@
     <string name="home_file_saved">Đã lưu vào Download/Cosmos: %1$s</string>
     <string name="home_file_save_failed">Không lưu được tệp dự án</string>
     <string name="home_import_failed">Không đọc được tệp đó</string>
-    <string name="home_import_newer">Dự án này từ bản Cosmos mới hơn. Hãy cập nhật ứng dụng để mở.</string>
+    <string name="home_import_newer">Dự án này từ bản Cosmos mới hơn</string>
     <string name="home_delete_title">Xóa "%1$s"?</string>
     <string name="home_delete_body">Không khôi phục được. Ảnh và video trong thư viện vẫn còn nguyên.</string>
     <string name="home_cancel">Hủy</string>
@@ -70,4 +66,18 @@
     <string name="home_length_and_day">%1$s, %2$s</string>
     <string name="home_day_today">hôm nay</string>
     <string name="home_day_yesterday">hôm qua</string>
+    <string name="home_recent_empty_action">Tạo dự án đầu tiên</string>
+    <string name="home_tablet_show_all">Hiện mọi dự án</string>
+    <string name="home_import_newer_body">Hãy cập nhật ứng dụng để mở.</string>
+    <string name="home_import_failed_body">Hãy chọn tệp dự án Cosmos đã lưu, tên có đuôi .cosmos.json.</string>
+    <string name="home_import_other">Chọn tệp khác</string>
+    <string name="home_importing">Đang mở tệp…</string>
+    <string name="home_open_failed">Không mở được dự án này</string>
+    <string name="home_open_failed_body">Tệp của dự án bị hỏng. Các dự án khác vẫn còn nguyên.</string>
+    <string name="home_no_space">Máy hết chỗ trống</string>
+    <string name="home_no_space_body">Hãy dọn bớt rồi thử lại. Các dự án vẫn còn nguyên.</string>
+    <string name="home_open_storage">Xem bộ nhớ</string>
+    <string name="home_not_done">Chưa làm được</string>
+    <string name="home_still_safe">Dự án vẫn còn nguyên như trước.</string>
+    <string name="home_try_again">Thử lại</string>
 </resources>

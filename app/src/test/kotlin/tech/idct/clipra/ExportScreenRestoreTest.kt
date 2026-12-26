@@ -368,11 +368,9 @@ class ExportScreenRestoreTest {
         }
     }
 
-    /** Starts Clipra, skips onboarding and stops on the projects. */
+    /** Starts Clipra on the projects. */
     private fun startAtHome() {
         activity = Robolectric.buildActivity(MainActivity::class.java).setup()
-        waitFor("screen:Onboarding")
-        compose.onNodeWithTag("onboarding-skip").performClick()
         waitFor("screen:Main")
         compose.waitForIdle()
     }
@@ -540,10 +538,7 @@ class ExportScreenRestoreTest {
     )
 
     private companion object {
-        /**
-         * After Skip, the projects open only once the onboarding flag is written to disk. On a
-         * machine with a busy disk that took up to 20 s (#499).
-         */
+        /** Long, because the app can start slowly on a busy machine (#499). */
         const val WAIT_MS = 60_000L
         const val SETTLE_MS = 500L
     }

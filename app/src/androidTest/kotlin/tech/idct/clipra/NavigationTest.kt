@@ -74,21 +74,8 @@ class NavigationTest {
         )
     }
 
-    /**
-     * Opens Home: the first run passes onboarding on the way (a later run starts at Home). The
-     * first screen shows once the settings are read.
-     */
-    private fun openHome() {
-        compose.waitUntil(START_MS) {
-            compose.onAllNodesWithTag("onboarding-skip").fetchSemanticsNodes().isNotEmpty() ||
-                compose.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty()
-        }
-        if (compose.onAllNodesWithTag("onboarding-skip").fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithTag("onboarding-skip").performClick()
-        }
-        compose.waitUntil(START_MS) {
-            compose.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty()
-        }
+    private fun openHome() = compose.waitUntil(START_MS) {
+        compose.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty()
     }
 
     private companion object {

@@ -273,11 +273,11 @@ class TextScreenTest {
         assertEquals(listOf("saved:1"), deleted)
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun textCardInPolish() {
-        show(card, locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun textCardInVietnamese() {
+        show(card, locale = Locale.forLanguageTag("vi-VN"))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 

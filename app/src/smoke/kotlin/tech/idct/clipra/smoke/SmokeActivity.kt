@@ -46,7 +46,6 @@ class SmokeActivity : AppCompatActivity() {
                     ClipraNavHost(
                         navController = nav,
                         exportState = { projects.exports.state.value },
-                        onboarded = true,
                     )
                 }
             }

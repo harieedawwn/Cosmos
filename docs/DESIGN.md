@@ -18,7 +18,7 @@ Reference images: `docs/ref/ui-1-home-edit-petal-color.png`, `docs/ref/ui-2-effe
 |---|---|---|
 | porcelain / ink / soft ink | `#FDF8F3` / `#251A21` / `#75646D` | home, export |
 | link on porcelain | `#9A3C00` | |
-| chosen option on porcelain | `#3A1B0A` | export quality |
+| chosen option | `#3A1B0A` on porcelain, the mode's accent on the bench | `ClipraColors.chosen`: every segment, chip, card and switch |
 | bench text / soft | `#F6F3F4` / `#B9B2B6` | |
 | text clip | `#FFD9B0` in Edit, `#D7DCFF` in Effect | |
 | sound | `#143A37` with `#5FD0C2` | |

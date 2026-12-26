@@ -338,6 +338,5 @@ private fun AppLanguage.label(): String = stringResource(
         AppLanguage.System -> R.string.settings_language_system
         AppLanguage.Vietnamese -> R.string.settings_language_vietnamese
         AppLanguage.English -> R.string.settings_language_english
-        AppLanguage.Polish -> R.string.settings_language_polish
     },
 )

@@ -56,13 +56,13 @@ import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.data.project.ProjectSummary
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
+import tech.idct.clipra.core.designsystem.component.EmptyState
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.component.TextAction
 import tech.idct.clipra.core.designsystem.feel.pressScale
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.designsystem.theme.cosmosColors
-import tech.idct.clipra.core.designsystem.R as DesignR
 
 /**
  * The phone's home (docs/ref/ui-1): porcelain, two folds of silk that start a video or a motion
@@ -131,10 +131,10 @@ fun HomeScreen(
             }
             if (recent != null && projects.isEmpty()) {
                 fullWidth {
-                    Text(
-                        text = stringResource(R.string.home_recent_empty),
-                        style = ClipraTheme.typography.body,
-                        color = ClipraTheme.colors.textSecondary,
+                    EmptyState(
+                        stringResource(R.string.home_recent_empty),
+                        stringResource(R.string.home_recent_empty_action),
+                        actions.onNewProject,
                     )
                 }
             }
@@ -170,11 +170,7 @@ private fun Brand(actions: HomeActions, onImport: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Image(
-            painter = painterResource(DesignR.drawable.cosmos_logo),
-            contentDescription = null,
-            modifier = Modifier.size(32.dp),
-        )
+        Logo(actions.onFeedback)
         Text(
             text = stringResource(R.string.home_brand),
             style = ClipraTheme.typography.brand,

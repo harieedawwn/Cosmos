@@ -312,7 +312,7 @@ internal fun AlsoSave(
 private fun CheckMark(checked: Boolean, enabled: Boolean) {
     val colors = ClipraTheme.colors
     val shape = RoundedCornerShape(5.dp)
-    val on = if (enabled) colors.accent else colors.textDisabled
+    val on = if (enabled) colors.chosen else colors.textDisabled
     Box(
         modifier = Modifier
             .size(18.dp)

@@ -301,11 +301,11 @@ class CaptionsSetupScreenTest {
         compose.onNodeWithText("Couldn't read captions from that file").assertDoesNotExist()
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun setupAsDesignedInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun setupAsDesignedInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         val generated = mutableListOf<Unit>()
         val downloads = mutableListOf<AiModel>()
         var current by mutableStateOf(state)
@@ -325,29 +325,18 @@ class CaptionsSetupScreenTest {
     }
 
     /**
-     * A Galaxy S9 in Polish (#237): 360 dp at its default display size. The language field shows
-     * "Wykryj" whole, and every model's note fits without "…".
+     * A Galaxy S9 in Vietnamese (#237): 360 dp at its default display size. The language field shows
+     * "Tự nhận" whole, and every model's note fits without "…".
      */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun setupFitsA360DpPhoneInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun setupFitsA360DpPhoneInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent { ClipraTheme { CaptionsSetupScreen(state, actions()) } }
-        compose.onNodeWithText("Wykryj").assertExists()
-        compose.onNodeWithText("Dokładniejszy, wolniejszy").assertExists()
+        compose.onNodeWithText("Tự nhận").assertExists()
+        compose.onNodeWithText("Chính xác hơn, chậm hơn vài lần").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
         compose.assertNoTextCut()
-    }
-
-    @Test
-    fun polishSuggestsALargerModel() {
-        Locale.setDefault(Locale.US)
-        compose.setContent {
-            ClipraTheme { CaptionsSetupScreen(state.copy(language = "pl"), actions()) }
-        }
-        compose.onNodeWithText("Polish").assertExists()
-        compose.onNodeWithText("Small or larger is noticeably more accurate for Polish.")
-            .assertExists()
     }
 
     @Test

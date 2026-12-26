@@ -182,13 +182,13 @@ class TextPanelsTest {
         ).assertExists()
     }
 
-    /** The Polish board, to see every label fits (#76). */
+    /** The Vietnamese board, to see every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletTextInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletTextInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(clip)
-        compose.onNodeWithText("L3 · 3,0 s").assertExists()
+        compose.onNodeWithText("L3 · 3,0 giây").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

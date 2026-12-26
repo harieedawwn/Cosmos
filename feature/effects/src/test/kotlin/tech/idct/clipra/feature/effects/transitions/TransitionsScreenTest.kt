@@ -120,11 +120,11 @@ class TransitionsScreenTest {
         assertEquals(listOf(Easing.Linear), easings)
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun allTransitionsInPolish() {
-        show(locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun allTransitionsInVietnamese() {
+        show(locale = Locale.forLanguageTag("vi-VN"))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 

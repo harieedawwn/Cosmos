@@ -19,6 +19,7 @@ import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.model.Cut
+import tech.idct.clipra.core.model.OnScreen
 
 /**
  * The preview player (#14): the composition follows every edit; while playing, the player drives
@@ -36,8 +37,23 @@ internal fun rememberEditorHost(viewModel: EditorViewModel, startMode: CosmosMod
         host.player.onEnded = { host.playing = false }
         onDispose { host.player.release() }
     }
+    // What a note made on the editor says of it; read only when one is made.
+    DisposableEffect(host) {
+        val details = { host.details() }
+        OnScreen.details = details
+        onDispose { if (OnScreen.details === details) OnScreen.details = null }
+    }
     Playback(host)
     return host
+}
+
+private fun EditorHost.details(): Map<String, String> = buildMap {
+    put("mode", mode.name)
+    put("playheadUs", state.playheadUs.toString())
+    put("playing", playing.toString())
+    selected?.let { put("selected", "${it.type} ${it.id}") }
+    panel?.let { put("panel", it.toString()) }
+    board?.let { put("board", it.toString()) }
 }
 
 @Composable

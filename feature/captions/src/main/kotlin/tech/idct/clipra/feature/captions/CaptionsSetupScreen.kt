@@ -127,7 +127,7 @@ fun CaptionsSetupScreen(
                             label = stringResource(label),
                             selected = state.listenTo == listenTo,
                             onClick = { actions.onListenTo(listenTo) },
-                            selectedStyle = ChipStyle.Light,
+                            selectedStyle = ChipStyle.Accent,
                             modifier = Modifier.testTag("listen:${listenTo.name}"),
                         )
                     }
@@ -155,13 +155,6 @@ fun CaptionsSetupScreen(
                             onDownload = { actions.onDownload(model.model) },
                         )
                     }
-                }
-                if (state.language == POLISH && state.model in BASIC_MODELS) {
-                    Text(
-                        text = stringResource(R.string.captions_polish_hint),
-                        style = ClipraTheme.typography.caption,
-                        color = colors.textSecondary,
-                    )
                 }
             }
             Column {
@@ -337,7 +330,7 @@ internal fun ModelOption(
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // The size goes under the name when both don't fit, as in Polish on a tablet.
+            // The size goes under the name when both don't fit, as on a tablet.
             FlowRow(
                 itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -550,11 +543,6 @@ private val MODEL_NOTES = mapOf(
     ModelCatalog.whisperSmall.id to R.string.captions_model_small,
     ModelCatalog.whisperLargeTurbo.id to R.string.captions_model_turbo,
 )
-
-private const val POLISH = "pl"
-
-// The spike (docs/spikes/whisper.md): Polish needs Small or larger.
-private val BASIC_MODELS = setOf(ModelCatalog.whisperTiny, ModelCatalog.whisperBase)
 
 /** Whisper's languages offered by name; others are found by Auto-detect. */
 private val LANGUAGES = listOf(

@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.HeaderNavigation
@@ -64,85 +63,86 @@ class ModelsActions(
 /**
  * The AI models board (#43): storage on this phone, the download settings and every model with
  * its real size and state. Get downloads from the official source, Installed removes after a
- * confirmation. Translation pairs join with caption translation.
+ * confirmation. Translation pairs join with caption translation. On porcelain, as home.
  */
 @Composable
-fun ModelsScreen(state: ModelsUiState, actions: ModelsActions, modifier: Modifier = Modifier) {
-    val colors = ClipraTheme.colors
-    var removing by remember { mutableStateOf<AiModel?>(null) }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .safeDrawingPadding()
-            .testTag("screen:Models"),
-    ) {
-        ScreenHeader(
-            title = stringResource(R.string.models_title_models),
-            navigation = HeaderNavigation.Back,
-            onNavigate = actions.onBack,
-        )
+fun ModelsScreen(state: ModelsUiState, actions: ModelsActions, modifier: Modifier = Modifier) =
+    ClipraTheme(porcelain = true) {
+        val colors = ClipraTheme.colors
+        var removing by remember { mutableStateOf<AiModel?>(null) }
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .safeDrawingPadding()
+                .testTag("screen:Models"),
         ) {
-            StorageCard(state.models)
-            SwitchRow(
-                title = stringResource(R.string.models_wifi_only),
-                checked = state.wifiOnly,
-                onCheckedChange = actions.onWifiOnly,
-                modifier = Modifier.testTag("models-wifi-only"),
+            ScreenHeader(
+                title = stringResource(R.string.models_title_models),
+                navigation = HeaderNavigation.Back,
+                onNavigate = actions.onBack,
             )
-            GROUPS.forEach { (group, title) ->
-                val models = state.models.filter { it.model.group == group }
-                if (models.isEmpty()) return@forEach
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(title),
-                        style = ClipraTheme.typography.sectionLabel,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                    models.forEach { model ->
-                        ModelRow(
-                            model,
-                            onDownload = { actions.onDownload(model.model) },
-                            onCancel = { actions.onCancel(model.model) },
-                            onRemove = { removing = model.model },
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StorageCard(state.models)
+                SwitchRow(
+                    title = stringResource(R.string.models_wifi_only),
+                    checked = state.wifiOnly,
+                    onCheckedChange = actions.onWifiOnly,
+                    modifier = Modifier.testTag("models-wifi-only"),
+                )
+                GROUPS.forEach { (group, title) ->
+                    val models = state.models.filter { it.model.group == group }
+                    if (models.isEmpty()) return@forEach
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(title),
+                            style = ClipraTheme.typography.sectionLabel,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
+                        models.forEach { model ->
+                            ModelRow(
+                                model,
+                                onDownload = { actions.onDownload(model.model) },
+                                onCancel = { actions.onCancel(model.model) },
+                                onRemove = { removing = model.model },
+                            )
+                        }
                     }
                 }
             }
         }
+        removing?.let { model ->
+            AlertDialog(
+                onDismissRequest = { removing = null },
+                title = { Text(stringResource(R.string.models_remove_title, model.shownName())) },
+                text = { Text(stringResource(R.string.models_remove_body)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            actions.onRemove(model)
+                            removing = null
+                        },
+                        modifier = Modifier.testTag("models-remove-confirm"),
+                    ) {
+                        Text(stringResource(R.string.models_remove), color = colors.danger)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { removing = null }) {
+                        Text(stringResource(R.string.models_cancel))
+                    }
+                },
+            )
+        }
     }
-    removing?.let { model ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(R.string.models_remove_title, model.shownName())) },
-            text = { Text(stringResource(R.string.models_remove_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        actions.onRemove(model)
-                        removing = null
-                    },
-                    modifier = Modifier.testTag("models-remove-confirm"),
-                ) {
-                    Text(stringResource(R.string.models_remove), color = colors.danger)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { removing = null }) {
-                    Text(stringResource(R.string.models_cancel))
-                }
-            },
-        )
-    }
-}
 
 /** "157 MB speech and voice models on this phone", with a bar of what takes the space. */
 @Composable
@@ -254,26 +254,24 @@ private fun ModelRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = model.shownName(),
-                    style = type.bodyStrong,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                )
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = model.shownName(),
+                        style = type.bodyStrong,
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (model.isDefault) DefaultBadge()
+                }
                 Text(
                     text = detail,
                     style = type.meta,
                     color = if (failed) colors.danger else colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
                 )
-                if (model.isDefault) DefaultBadge()
             }
             when (status) {
                 ModelStatus.BuiltIn -> Text(

@@ -4,4 +4,14 @@
     <string name="app_title_settings">Settings</string>
     <string name="app_title_board_index">All screens</string>
     <string name="app_title_design_system">Design system</string>
+    <!-- Notes: the testers' notes, not in a store release. -->
+    <string name="feedback_title">Feedback</string>
+    <string name="feedback_close">Discard</string>
+    <string name="feedback_undo">Remove the last line</string>
+    <string name="feedback_draw">Picture of the screen; circle what you mean with a finger</string>
+    <string name="feedback_words">Circle what you mean, then write or say a few words</string>
+    <string name="feedback_note">Feedback stays on this phone.</string>
+    <string name="feedback_failed">Not saved. Check the phone\'s storage, then tap Save again.</string>
+    <string name="feedback_save">Save</string>
+    <string name="feedback_saved">Feedback saved</string>
 </resources>

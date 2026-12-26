@@ -84,7 +84,7 @@ fun SegmentedControl(
             val selected = index == selectedIndex
             val fill = when {
                 !selected -> null
-                style == SegmentedStyle.Accent -> colors.accent
+                style == SegmentedStyle.Accent -> colors.chosen
                 else -> colors.textPrimary
             }
             val content = when {
@@ -159,7 +159,7 @@ fun ChoiceCard(
             .heightIn(min = 56.dp)
             .clip(shape)
             .background(if (selected) colors.accentSelectedBackground else colors.surface)
-            .border(ClipraDimens.BorderWidth, if (selected) colors.accent else colors.border, shape)
+            .border(ClipraDimens.BorderWidth, if (selected) colors.chosen else colors.border, shape)
             .selectable(
                 selected = selected,
                 enabled = enabled,
@@ -194,7 +194,7 @@ fun ChoiceCard(
                 style = titleStyle.copy(
                     color = when {
                         !enabled -> colors.textDisabled
-                        selected && accentTitleWhenSelected -> colors.accent
+                        selected && accentTitleWhenSelected -> colors.chosen
                         else -> colors.textPrimary
                     },
                 ),
@@ -245,15 +245,15 @@ fun ClipraChip(
     val accentFill = selected && selectedStyle == ChipStyle.Accent
     val lightFill = selected && selectedStyle == ChipStyle.Light
     val fill = when {
-        accentFill -> colors.accent
+        accentFill -> colors.chosen
         lightFill -> colors.textPrimary
         selected && selectedStyle == ChipStyle.Outline -> colors.accentSelectedBackground
         else -> colors.surface
     }
     val border = when {
-        accentFill -> colors.accent
+        accentFill -> colors.chosen
         lightFill -> colors.textPrimary
-        selected -> colors.accent
+        selected -> colors.chosen
         selectedStyle == ChipStyle.Light -> colors.surface
         else -> colors.border
     }
@@ -337,7 +337,7 @@ private fun SwitchTrack(checked: Boolean, enabled: Boolean, compact: Boolean) {
             .background(
                 when {
                     !enabled -> colors.surfaceRaised
-                    checked -> colors.accent
+                    checked -> colors.chosen
                     else -> colors.border
                 },
             ),

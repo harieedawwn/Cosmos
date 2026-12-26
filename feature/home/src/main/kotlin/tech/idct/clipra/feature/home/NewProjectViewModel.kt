@@ -62,6 +62,19 @@ class NewProjectViewModel @Inject constructor(
         VideoEncoders.supportsSize(size.width, size.height)
     }
 
+    private val mutableProblem = MutableStateFlow<HomeProblem?>(null)
+
+    /** Why the project couldn't be made, until the user has seen it. */
+    val problem: StateFlow<HomeProblem?> = mutableProblem.asStateFlow()
+
+    private var again: () -> Unit = {}
+
+    fun dismissProblem() {
+        mutableProblem.value = null
+    }
+
+    fun retry() = again()
+
     fun change(format: Format) {
         mutableFormat.value = format
     }
@@ -82,10 +95,14 @@ class NewProjectViewModel @Inject constructor(
         withTextCard: Boolean = textCard,
     ) {
         viewModelScope.launch {
-            // A phone too full to write keeps New project open instead of ending the app.
+            // A phone too full to write keeps New project open and says so.
             val (projectId, cardId) = runCatching {
                 make(name, title, withTextCard)
-            }.getOrNull() ?: return@launch
+            }.getOrElse { error ->
+                again = { create(name, title, onCreated, withTextCard) }
+                mutableProblem.value = problemOf(error, HomeProblem.NotDone)
+                return@launch
+            }
             onCreated(projectId, cardId)
         }
     }

@@ -807,7 +807,7 @@ private fun AnimationRow(
                     label = stringResource(animationName(id)),
                     selected = id == selected,
                     onClick = { onPick(id) },
-                    selectedStyle = ChipStyle.Light,
+                    selectedStyle = ChipStyle.Accent,
                     modifier = Modifier.testTag("$tag:${id ?: "none"}"),
                 )
             }

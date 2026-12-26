@@ -451,21 +451,22 @@ private fun AppliesTo(
             contentColor = colors.textPrimary,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.effects_mask_applies_to),
-                    style = ClipraTheme.typography.label,
-                    color = colors.textSecondary,
-                )
-                Text(
-                    text = stringResource(R.string.effects_mask_effect, effectName),
-                    style = ClipraTheme.typography.bodyStrong,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.effects_mask_applies_to),
+                        style = ClipraTheme.typography.label,
+                        color = colors.textSecondary,
+                    )
+                    Text(
+                        text = stringResource(R.string.effects_mask_effect, effectName),
+                        style = ClipraTheme.typography.bodyStrong,
+                        maxLines = 2,
+                    )
+                }
                 ClipraIcon(icon = ClipraIcons.ChevronDown, contentDescription = null, size = 18.dp)
             }
         }

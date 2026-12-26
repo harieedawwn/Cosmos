@@ -163,11 +163,11 @@ class MasksScreenTest {
         compose.onNodeWithTag("mask-strength").assertDoesNotExist()
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun ovalOverTheFaceInPolish() {
-        show(oval, locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun ovalOverTheFaceInVietnamese() {
+        show(oval, locale = Locale.forLanguageTag("vi-VN"))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -233,8 +233,8 @@ class MasksScreenTest {
     fun everyNoteFitsA360DpPhone() = assertEveryNoteFits(Locale.US)
 
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun everyNoteFitsA360DpPhoneInPolish() = assertEveryNoteFits(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun everyNoteFitsA360DpPhoneInVietnamese() = assertEveryNoteFits(Locale.forLanguageTag("vi-VN"))
 
     private fun assertEveryNoteFits(locale: Locale) {
         show(Mask(MaskShape.Oval), locale)
@@ -255,9 +255,9 @@ class MasksScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun everyTextFitsA360DpPhoneInPolish() {
-        show(oval, locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun everyTextFitsA360DpPhoneInVietnamese() {
+        show(oval, locale = Locale.forLanguageTag("vi-VN"))
         compose.assertNoTextCut()
     }
 
@@ -269,9 +269,9 @@ class MasksScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun everyTextFitsA360DpPhoneInPolishAtALargeFontScale() {
-        show(oval, locale = Locale.forLanguageTag("pl-PL"), fontScale = 1.3f)
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun everyTextFitsA360DpPhoneInVietnameseAtALargeFontScale() {
+        show(oval, locale = Locale.forLanguageTag("vi-VN"), fontScale = 1.3f)
         compose.assertNoTextCut()
     }
 
@@ -281,9 +281,9 @@ class MasksScreenTest {
      * instead of the font scale (#386).
      */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun everyTextFitsA390DpPhoneInPolishAtALargeFontScale() {
-        show(oval, locale = Locale.forLanguageTag("pl-PL"), fontScale = 1.3f)
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun everyTextFitsA390DpPhoneInVietnameseAtALargeFontScale() {
+        show(oval, locale = Locale.forLanguageTag("vi-VN"), fontScale = 1.3f)
         compose.assertNoTextCut()
     }
 }

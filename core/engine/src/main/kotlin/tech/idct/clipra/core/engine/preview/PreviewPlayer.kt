@@ -38,6 +38,7 @@ import tech.idct.clipra.core.model.Effect
 import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.MediaAsset
+import tech.idct.clipra.core.model.OnScreen
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.Transform
@@ -253,6 +254,7 @@ class PreviewPlayer internal constructor(
         this.surface = surface
         surfaceSize = Size(width, height)
         player.setVideoSurface(surface, Size(width, height))
+        OnScreen.playing = shows
         redraw()
     }
 
@@ -396,12 +398,15 @@ class PreviewPlayer internal constructor(
 
     fun release() {
         released = true
+        if (OnScreen.playing === shows) OnScreen.playing = null
         scrub.clear()
         traffic.idle(this)
         player.release()
     }
 
     private var released = false
+
+    private val shows = { isPlaying }
 
     /** Between [play] and [pause], for the GL thread. */
     @Volatile

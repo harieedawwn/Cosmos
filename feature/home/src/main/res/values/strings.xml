@@ -6,17 +6,12 @@
     <string name="home_quick_captions">Auto captions</string>
     <string name="home_quick_text">Text card</string>
     <string name="home_quick_mosaic">Mosaic layout</string>
-    <string name="home_ai_ready">On-device AI ready</string>
-    <string name="home_ai_title">On-device AI</string>
-    <string name="home_ai_setup">Captions and voice cleanup</string>
-    <!-- A captions model in the AI card: "Whisper Base". -->
-    <string name="home_ai_whisper">Whisper %1$s</string>
     <string name="home_recent">Recent</string>
     <plurals name="home_recent_count">
         <item quantity="one">%d project</item>
         <item quantity="other">%d projects</item>
     </plurals>
-    <string name="home_recent_empty">No projects yet. Start one with New project.</string>
+    <string name="home_recent_empty">No projects yet.</string>
     <string name="home_nav_models">Models</string>
     <string name="home_nav_settings">Settings</string>
     <string name="home_screen_index">All screens</string>
@@ -34,7 +29,7 @@
     <string name="home_file_saved">Saved to Download/Cosmos as %1$s</string>
     <string name="home_file_save_failed">Couldn\'t save the project file</string>
     <string name="home_import_failed">Couldn\'t read that file</string>
-    <string name="home_import_newer">This project is from a newer Cosmos. Update the app to open it.</string>
+    <string name="home_import_newer">This project is from a newer Cosmos</string>
     <string name="home_delete_title">Delete \"%1$s\"?</string>
     <string name="home_delete_body">This can\'t be undone. Your photos and videos in the Gallery stay where they are.</string>
     <string name="home_cancel">Cancel</string>
@@ -80,4 +75,18 @@
     <string name="home_length_and_day">%1$s, %2$s</string>
     <string name="home_day_today">today</string>
     <string name="home_day_yesterday">yesterday</string>
+    <string name="home_recent_empty_action">Start the first one</string>
+    <string name="home_tablet_show_all">Show all projects</string>
+    <string name="home_import_newer_body">Update the app to open it.</string>
+    <string name="home_import_failed_body">Pick a project file Cosmos saved; its name ends in .cosmos.json.</string>
+    <string name="home_import_other">Pick another file</string>
+    <string name="home_importing">Opening the file…</string>
+    <string name="home_open_failed">This project can\'t be opened</string>
+    <string name="home_open_failed_body">Its file is damaged. Your other projects are not affected.</string>
+    <string name="home_no_space">The phone is full</string>
+    <string name="home_no_space_body">Free some space, then try again. Your projects are still there.</string>
+    <string name="home_open_storage">See storage</string>
+    <string name="home_not_done">That didn\'t work</string>
+    <string name="home_still_safe">Your project is still as it was.</string>
+    <string name="home_try_again">Try again</string>
 </resources>

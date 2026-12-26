@@ -98,8 +98,8 @@ class RenameProjectDialogTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w600dp-h844dp-xhdpi")
-    fun renameProjectInPolish() {
+    @Config(qualifiers = "vi-w600dp-h844dp-xhdpi")
+    fun renameProjectInVietnamese() {
         show()
         compose.onNode(isDialog()).captureRoboImage(roborazziOptions = options)
     }

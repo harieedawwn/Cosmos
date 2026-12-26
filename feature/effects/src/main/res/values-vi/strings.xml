@@ -79,7 +79,7 @@
     <string name="effects_transition_ink">Loang mực</string>
     <string name="effects_mask_title">Mask</string>
     <string name="effects_mask_subtitle">%1$s · %2$s</string>
-    <string name="effects_mask_effect">Effect %1$s</string>
+    <string name="effects_mask_effect">%1$s</string>
     <string name="effects_mask_none">Không</string>
     <string name="effects_mask_rectangle">Chữ nhật</string>
     <string name="effects_mask_oval">Bầu dục</string>

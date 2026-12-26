@@ -46,7 +46,6 @@ internal object AppBoards {
 internal object AllBoards {
     /** Every phone board, in the order the app leads to them. */
     val phone: List<Board> = listOf(
-        ModelsBoards.onboarding,
         HomeBoards.main,
         HomeBoards.newProject,
         EditorBoards.editor,

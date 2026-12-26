@@ -64,10 +64,8 @@ import tech.idct.clipra.feature.home.MainRoute
 import tech.idct.clipra.feature.home.NewProjectActions
 import tech.idct.clipra.feature.home.NewProjectRoute
 import tech.idct.clipra.feature.home.homeScreens
-import tech.idct.clipra.feature.models.ModelsBoards
 import tech.idct.clipra.feature.models.ModelsNavigationActions
 import tech.idct.clipra.feature.models.ModelsRoute
-import tech.idct.clipra.feature.models.OnboardingRoute
 import tech.idct.clipra.feature.models.modelsScreens
 import tech.idct.clipra.feature.settings.LicenseRoute
 import tech.idct.clipra.feature.settings.LicensesRoute
@@ -88,7 +86,7 @@ data class Share(val links: List<String>, val serial: Int)
 
 /**
  * Connects the destinations of every feature module; feature modules don't know each other.
- * The first run starts at onboarding, as in design/screens/flows/first-run.png.
+ * Every start opens the projects, the first one too: there is no welcome screen.
  */
 @Composable
 fun ClipraNavHost(
@@ -97,17 +95,18 @@ fun ClipraNavHost(
     openExport: Int = 0,
     /** The export as it stands, read when the notification is tapped. */
     exportState: () -> ExportState,
-    /** The first run starts at onboarding; later runs at the projects. */
-    onboarded: Boolean = false,
     /** The last share from another app, which opens New project with its items (#338). */
     share: Share? = null,
     /** Back from a share's New project: the share is not taken. */
     onLeaveShare: () -> Unit = { navController.popBackStack() },
+    /** Holding the logo on Home; null in a build without notes. */
+    onFeedback: (() -> Unit)? = null,
+    /** A light sheet lies over the screens. */
+    covered: Boolean = false,
 ) {
     LaunchedEffect(openExport) {
         if (openExport > 0) navController.openExport(exportState())
     }
-    // Over the projects, so a first run goes through onboarding first.
     LaunchedEffect(share) {
         if (share == null) return@LaunchedEffect
         navController.currentBackStackEntryFlow.first { it.destination.hasRoute<MainRoute>() }
@@ -117,7 +116,7 @@ fun ClipraNavHost(
         BoardPlaceholder(
             board = board,
             links = placeholderLinks(board, debug = BuildConfig.DEBUG),
-            onOpen = { target -> navController.open(from = board, to = target) },
+            onOpen = { target -> navController.navigate(target.route) },
             onBack = if (navController.previousBackStackEntry != null) {
                 { navController.popBackStack() }
             } else {
@@ -127,11 +126,14 @@ fun ClipraNavHost(
     }
     val current by navController.currentBackStackEntryAsState()
     val destination = current?.destination
-    WindowGround(porcelain = destination == null || onPorcelain.any { destination.hasRoute(it) })
+    WindowGround(
+        porcelain = covered || destination == null ||
+            onPorcelain.any { destination.hasRoute(it) },
+    )
     val motion = rememberScreenMotion()
     NavHost(
         navController = navController,
-        startDestination = if (onboarded) MainRoute else OnboardingRoute,
+        startDestination = MainRoute,
         // Every way from screen to screen, set here and nowhere else: what is left out falls back
         // to the library's own, which shrinks a screen left by the back gesture.
         enterTransition = { motion.enter() },
@@ -143,7 +145,7 @@ fun ClipraNavHost(
         sizeTransform = { null },
     ) {
         homeScreens(
-            homeActions(navController),
+            homeActions(navController, onFeedback),
             NewProjectActions(
                 onBack = { navController.popBackStack() },
                 // Back from the editor returns to Home, not to New project.
@@ -253,14 +255,7 @@ fun ClipraNavHost(
         )
         modelsScreens(
             screen,
-            ModelsNavigationActions(
-                onBack = { navController.popBackStack() },
-                onOnboarded = {
-                    navController.navigate(MainRoute) {
-                        popUpTo<OnboardingRoute> { inclusive = true }
-                    }
-                },
-            ),
+            ModelsNavigationActions(onBack = { navController.popBackStack() }),
         )
         settingsScreens(
             SettingsNavigationActions(
@@ -286,7 +281,10 @@ fun ClipraNavHost(
 }
 
 /** Where Home's buttons lead (#339), through [navController]. */
-internal fun homeActions(navController: NavController): HomeActions = HomeActions(
+internal fun homeActions(
+    navController: NavController,
+    onFeedback: (() -> Unit)? = null,
+): HomeActions = HomeActions(
     onNewProject = { navController.navigate(NewProjectRoute()) },
     onNewEffect = { navController.navigate(NewProjectRoute(effect = true)) },
     onOpenProject = { navController.navigate(EditorRoute(it)) },
@@ -307,6 +305,7 @@ internal fun homeActions(navController: NavController): HomeActions = HomeAction
     onOpenImportedProject = {
         navController.navigate(EditorRoute(it, findMissing = true))
     },
+    onFeedback = onFeedback,
 )
 
 /**
@@ -331,6 +330,7 @@ internal fun NavController.openExport(state: ExportState) {
 private val onPorcelain = listOf(
     MainRoute::class,
     NewProjectRoute::class,
+    ModelsRoute::class,
     ExportRoute::class,
     ExportProgressRoute::class,
     ExportDoneRoute::class,
@@ -338,15 +338,6 @@ private val onPorcelain = listOf(
     LicensesRoute::class,
     LicenseRoute::class,
 )
-
-/** Onboarding is passed through: Back never returns to it. */
-private val passThroughBoards = setOf(ModelsBoards.onboarding)
-
-private fun NavController.open(from: Board, to: Board) {
-    navigate(to.route) {
-        if (from in passThroughBoards) popUpTo(from.route) { inclusive = true }
-    }
-}
 
 /**
  * The feature panels the tablet editor hosts (#70): Text's library on its rail place and its

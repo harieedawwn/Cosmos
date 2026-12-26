@@ -40,7 +40,7 @@ feature:text             Text cards, effects, animations, templates
 feature:captions         Caption setup, editing, edit by text
 feature:audio            Audio screen
 feature:export           Export settings, progress, saved screen
-feature:models           AI models screen, onboarding downloads
+feature:models           AI models screen
 feature:settings         Settings: language, export defaults, storage, privacy, licenses
 ```
 
@@ -224,7 +224,7 @@ None: no ads, no purchases, no account. Every export is clean and nothing is loc
 - Translation tests compare whole lines, by chrF against what the model gives on x86_64. The int8 products are computed differently on arm64 (ruy) and x86_64 (intgemm), so the scores drift a little and the same model now and then picks another word on a phone than on an emulator ("jedzimy" for "jedziemy"). A line passes at chrF 50 or more: the lines that drifted between the two scored 64.6 to 99.4, an untranslated line or another line's translation at most 26.6 (`Chrf.SAME_TRANSLATION`, #202).
 - Instrumented tests for export on at least three device tiers; performance budgets tracked in CI where possible.
 - Screenshot tests for key Compose screens against the design PNGs.
-- Each main screen also has a Polish screenshot (`…InPolish`, `pl` qualifier and locale) of its design state, to check that every label fits; where Polish did not fit, the Polish string is shorter (#76). Seconds and decibels follow the user's number format; timecodes keep the point.
+- Each main screen also has a Vietnamese screenshot (`…InVietnamese`, `vi` qualifier and locale) of its design state, to check that every label fits; where one does not, the string is shorter (#76). Seconds and decibels follow the user's number format; timecodes keep the point.
 - Development starts on the emulators (phone and tablet). Emulators show whether things work, not how fast a phone is: real phones join in a later phase, and every speed number (spikes, budgets) is confirmed there.
 
 ## 11. Performance budgets (initial)

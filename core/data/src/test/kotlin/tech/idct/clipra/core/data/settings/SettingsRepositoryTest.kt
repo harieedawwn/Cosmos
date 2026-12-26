@@ -75,16 +75,4 @@ class SettingsRepositoryTest {
         assertNull(defaults.customMbps)
         assertEquals(ExportQuality.High, defaults.quality)
     }
-
-    @Test
-    fun onboardingIsDoneOnce() = runTest {
-        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
-            File(folder.root, "settings.preferences_pb")
-        }
-        val settings = SettingsRepository(dataStore)
-
-        assertFalse(settings.onboarded.first())
-        settings.setOnboarded()
-        assertTrue(settings.onboarded.first())
-    }
 }

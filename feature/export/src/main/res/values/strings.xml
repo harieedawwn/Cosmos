@@ -90,4 +90,5 @@
         <item quantity="one">%d clip was left out: its file is missing</item>
         <item quantity="other">%d clips were left out: their files are missing</item>
     </plurals>
+    <string name="export_open_storage">See storage</string>
 </resources>

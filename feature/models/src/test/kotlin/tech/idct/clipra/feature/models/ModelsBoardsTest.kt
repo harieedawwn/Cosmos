@@ -7,7 +7,7 @@ class ModelsBoardsTest {
     @Test
     fun boardsMatchTheDesignAndHaveTheirOwnRoutes() {
         val boards = ModelsBoards.all
-        val expected = listOf("Onboarding", "Models")
+        val expected = listOf("Models")
         assertEquals(expected, boards.map { it.id })
         assertEquals(boards.size, boards.map { it.route }.toSet().size)
     }

@@ -12,7 +12,6 @@ enum class AppLanguage(
     System(""),
     Vietnamese("vi"),
     English("en"),
-    Polish("pl"),
     ;
 
     /** The locale list that chooses this language; the empty list follows the phone. */

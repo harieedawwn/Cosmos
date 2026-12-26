@@ -132,11 +132,11 @@ class ReframeScreenTest {
         )
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun reframeInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun reframeInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(state)
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }

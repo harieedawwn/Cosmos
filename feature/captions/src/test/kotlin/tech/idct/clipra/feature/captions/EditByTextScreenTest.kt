@@ -164,11 +164,11 @@ class EditByTextScreenTest {
         compose.onNodeWithText("No cuts yet").assertExists()
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun editByTextAsDesignedInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun editByTextAsDesignedInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         var state by mutableStateOf(
             EditByTextUiState(project, loaded = true, playheadUs = 7_900_000),
         )

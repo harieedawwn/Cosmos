@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import tech.idct.clipra.core.designsystem.component.PrimaryButton
 import tech.idct.clipra.core.designsystem.component.ScreenHeader
 import tech.idct.clipra.core.designsystem.component.SecondaryButton
 import tech.idct.clipra.core.designsystem.component.TextAction
+import tech.idct.clipra.core.designsystem.component.openStorageSettings
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.engine.export.ExportEvent
 import tech.idct.clipra.core.engine.export.ExportFailure
@@ -122,6 +124,8 @@ fun ExportProgressScreen(
     onResume: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Back to the editor to find the files a failed export missed; null without an editor. */
+    onFindMissing: (() -> Unit)? = null,
 ) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
@@ -133,7 +137,13 @@ fun ExportProgressScreen(
             .testTag("screen:ExportProgress"),
     ) {
         ScreenHeader(
-            title = stringResource(R.string.export_progress_title),
+            title = stringResource(
+                if (state is ExportState.Failed) {
+                    R.string.export_title_export
+                } else {
+                    R.string.export_progress_title
+                },
+            ),
             navigation = HeaderNavigation.Close,
             onNavigate = onKeepEditing,
         )
@@ -182,9 +192,21 @@ fun ExportProgressScreen(
                 )
             }
         } else {
+            // What failed says what to do next; the cross above always goes back.
+            val context = LocalContext.current
+            val failure = (state as? ExportState.Failed)?.failure
+            val (label, action) = when {
+                failure == ExportFailure.Storage ->
+                    R.string.export_open_storage to { context.openStorageSettings() }
+
+                failure == ExportFailure.MissingMedia && onFindMissing != null ->
+                    R.string.export_left_out_find to onFindMissing
+
+                else -> R.string.export_back_to_editing to onKeepEditing
+            }
             PrimaryButton(
-                text = stringResource(R.string.export_back_to_editing),
-                onClick = onKeepEditing,
+                text = stringResource(label),
+                onClick = action,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp),
@@ -285,7 +307,7 @@ private fun Failure(failure: ExportFailure) {
     Text(
         text = stringResource(R.string.export_failed_title),
         style = type.screenTitle,
-        color = colors.danger,
+        color = colors.textPrimary,
     )
     Text(
         text = stringResource(

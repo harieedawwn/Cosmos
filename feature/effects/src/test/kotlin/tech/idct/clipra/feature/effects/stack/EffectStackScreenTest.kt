@@ -141,12 +141,12 @@ class EffectStackScreenTest {
         compose.onNodeWithTag("stack-copy").assertIsNotEnabled()
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun twoEffectsInPolish() {
-        show(locale = Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("sunset.mp4 · 2 efekty").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun twoEffectsInVietnamese() {
+        show(locale = Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("sunset.mp4 · 2 effect").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

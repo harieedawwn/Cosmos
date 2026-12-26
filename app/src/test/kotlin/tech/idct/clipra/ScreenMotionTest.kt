@@ -186,11 +186,9 @@ class ScreenMotionTest {
 
     private fun waitFor(tag: String) = compose.waitUntil(WAIT_MS) { count(tag) > 0 }
 
-    /** Past onboarding, a new project from a text card, open in the editor. */
+    /** A new project from a text card, open in the editor. */
     private fun openEditor() {
         activity = Robolectric.buildActivity(MainActivity::class.java).setup()
-        waitFor("screen:Onboarding")
-        tap("onboarding-skip")
         waitFor("screen:Main")
         compose.waitForIdle()
         tap("home-more")

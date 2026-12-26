@@ -91,8 +91,8 @@ class SettingsViewModelTest {
 
     @Test
     fun theStoredLanguageIsShown() {
-        val model = settings(FakeLanguages(LocaleListCompat.forLanguageTags("pl")))
-        model.awaitLanguage(AppLanguage.Polish)
+        val model = settings(FakeLanguages(LocaleListCompat.forLanguageTags("vi")))
+        model.awaitLanguage(AppLanguage.Vietnamese)
     }
 
     @Test
@@ -101,14 +101,14 @@ class SettingsViewModelTest {
         val model = settings(languages)
         model.awaitLanguage(AppLanguage.System)
 
-        model.setLanguage(AppLanguage.Polish)
-        model.awaitLanguage(AppLanguage.Polish)
+        model.setLanguage(AppLanguage.Vietnamese)
+        model.awaitLanguage(AppLanguage.Vietnamese)
         model.setLanguage(AppLanguage.English)
         model.awaitLanguage(AppLanguage.English)
         model.setLanguage(AppLanguage.System)
         model.awaitLanguage(AppLanguage.System)
 
-        assertEquals(listOf("pl", "en", ""), languages.set)
+        assertEquals(listOf("vi", "en", ""), languages.set)
     }
 
     /** Android 13's per-app language page can change it while Settings' view model lives. */
@@ -143,8 +143,8 @@ class SettingsViewModelTest {
         var shown by mutableStateOf(true)
         compose.setContent { if (shown) SettingsDestination(actions, model) }
 
-        compose.onNodeWithText("Polski").performClick()
-        assertEquals(listOf("pl"), languages.set)
+        compose.onNodeWithText("Tiếng Việt").performClick()
+        assertEquals(listOf("vi"), languages.set)
 
         // Leaving Settings and coming back, as a recreation by the system's per-app language
         // page does: the destination must read the language again on its own, not only when

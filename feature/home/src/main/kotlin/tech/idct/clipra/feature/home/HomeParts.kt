@@ -2,7 +2,8 @@ package tech.idct.clipra.feature.home
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,13 +12,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -26,8 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
-import tech.idct.clipra.core.designsystem.component.OnDeviceCard
 import tech.idct.clipra.core.designsystem.component.TextAction
+import tech.idct.clipra.core.designsystem.R as DesignR
 
 @Composable
 internal fun RowScope.QuickAction(
@@ -59,24 +63,23 @@ internal fun RowScope.QuickAction(
     }
 }
 
+/** The bare flower. Held down, it opens a note about the app where there is such a tool. */
 @Composable
-internal fun AiCard(status: AiStatus?, onModels: () -> Unit) {
-    OnDeviceCard(
-        title = stringResource(
-            if (status?.ready ==
-                true
-            ) {
-                R.string.home_ai_ready
-            } else {
-                R.string.home_ai_title
-            },
-        ),
-        subtitle = status?.summary ?: stringResource(R.string.home_ai_setup),
-        subtitleMaxLines = 1,
-        modifier = Modifier.fillMaxWidth(),
-        action = {
-            TextAction(text = stringResource(R.string.home_nav_models), onClick = onModels)
-        },
+internal fun Logo(onHold: (() -> Unit)?) {
+    Image(
+        painter = painterResource(DesignR.drawable.cosmos_logo),
+        contentDescription = null,
+        modifier = Modifier
+            .size(32.dp)
+            .then(
+                if (onHold == null) {
+                    Modifier
+                } else {
+                    Modifier
+                        .pointerInput(onHold) { detectTapGestures(onLongPress = { onHold() }) }
+                        .testTag("logo")
+                },
+            ),
     )
 }
 

@@ -163,7 +163,6 @@ class TabletHomeScreenTest {
                     TabletHomeScreen(
                         recent = recent,
                         nowMillis = now,
-                        aiStatus = null,
                         actions = HomeActions(
                             onNewProject = {},
                             onOpenProject = { calls += "open:$it" },

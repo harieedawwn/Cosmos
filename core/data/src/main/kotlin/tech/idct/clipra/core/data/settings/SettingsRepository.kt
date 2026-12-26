@@ -29,13 +29,6 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         dataStore.edit { it[CAPTION_MODEL] = id }
     }
 
-    /** Onboarding is done (#73): later starts open the projects. */
-    val onboarded: Flow<Boolean> = dataStore.data.map { it[ONBOARDED] ?: false }
-
-    suspend fun setOnboarded() {
-        dataStore.edit { it[ONBOARDED] = true }
-    }
-
     /**
      * The codec, quality and captions a project's first export starts with (#74); the resolution
      * and frame rate follow the project's format.
@@ -63,7 +56,6 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
     private companion object {
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
         val CAPTION_MODEL = stringPreferencesKey("caption_model")
-        val ONBOARDED = booleanPreferencesKey("onboarded")
         val EXPORT_CODEC = stringPreferencesKey("export_codec")
         val EXPORT_QUALITY = stringPreferencesKey("export_quality")
         val EXPORT_CAPTIONS = stringPreferencesKey("export_captions")
