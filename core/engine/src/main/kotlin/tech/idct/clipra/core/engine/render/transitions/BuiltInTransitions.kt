@@ -1,7 +1,35 @@
 package tech.idct.clipra.core.engine.render.transitions
 
+/** The ids [BUILT_IN_TRANSITIONS] draws, at the number its `uType` uses for each. */
+internal val BUILT_IN_ORDER = listOf(
+    "dissolve",
+    "fade-black",
+    "fade-white",
+    "wipe-left",
+    "wipe-down",
+    "clock",
+    "iris",
+    "split",
+    "slide-left",
+    "slide-up",
+    "push",
+    "zoom-in",
+    "zoom-out",
+    "whip-pan",
+    "spin",
+    "shake",
+    "cube",
+    "glitch",
+    "flash",
+    "blur",
+    "pixelate",
+    "light-leak",
+    "film-burn",
+    "ink",
+)
+
 /**
- * One of the 24 transitions (#26), numbered as `Transitions.all`: the outgoing clip (uA) and
+ * One of the first 24 transitions (#26), numbered as [BUILT_IN_ORDER]: the outgoing clip (uA) and
  * the incoming one (uB), each drawn alone and placed, combined at `uProgress` (eased). It
  * works inside `uRegion` (left, bottom, width, height in texture coordinates; the whole frame
  * in a project), so motion stays within it. Output is straight alpha, blended like a layer.
@@ -42,6 +70,13 @@ internal const val BUILT_IN_TRANSITIONS = """
         return unpremul(premul(top) + premul(bottom) * (1.0 - top.a));
     }
     vec3 screen(vec3 b, vec3 s, float amount) { return mix(b, b + s - b * s, amount); }
+
+    // The incoming picture, fading in as it starts so that progress 0 shows only the outgoing.
+    vec4 arriving(vec2 d, float p) {
+        vec4 c = at(uB, d);
+        c.a *= smoothstep(0.0, 0.15, p);
+        return c;
+    }
 
     // A round blur of radius r (fraction of the region's height).
     vec4 blurred(sampler2D tex, vec2 d, float r) {
@@ -136,14 +171,14 @@ internal const val BUILT_IN_TRANSITIONS = """
             vec4 zoomed = blurred(uA, 0.5 + (d - 0.5) / (1.0 + 1.5 * p), 0.02 * p);
             c = blend(zoomed, b, smoothstep(0.2, 0.9, p));
         } else if (uType == 12) {
-            c = over(at(uB, 0.5 + (d - 0.5) / (0.1 + 0.9 * p)), a);
+            c = over(arriving(0.5 + (d - 0.5) / (0.1 + 0.9 * p), p), a);
         } else if (uType == 13) {
             // Whip pan: both race left, smeared, with light streaks.
             float r = 0.08 * peak;
             c = over(smear(uB, d - vec2(1.0 - p, 0.0), r), smear(uA, d + vec2(p, 0.0), r));
             c.rgb = screen(c.rgb, vec3(1.0), step(0.8, fract(d.x * 40.0)) * 0.12 * peak);
         } else if (uType == 14) {
-            c = over(at(uB, turned(d, radians(70.0) * (1.0 - p), 0.4 + 0.6 * p)), a);
+            c = over(arriving(turned(d, radians(70.0) * (1.0 - p), 0.4 + 0.6 * p), p), a);
         } else if (uType == 15) {
             float tick = floor(uTime * 30.0);
             vec2 j = (vec2(hash(vec2(tick, 1.0)), hash(vec2(tick, 2.0))) - 0.5) * 0.06 * peak;

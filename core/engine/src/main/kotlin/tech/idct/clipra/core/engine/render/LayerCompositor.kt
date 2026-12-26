@@ -156,6 +156,7 @@ private class LayerCompositorProgram(
         // A paused export holds the frame here; the encoder and muxer simply wait.
         gate?.awaitOpen()
         val started = System.nanoTime()
+        transitionPass.warmUpIfAsked()
         val output = IntArray(1).also {
             GLES20.glGetIntegerv(
                 GLES20.GL_FRAMEBUFFER_BINDING,

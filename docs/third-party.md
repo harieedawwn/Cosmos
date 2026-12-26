@@ -59,3 +59,37 @@ Used to build and test the app; none of them ship in it.
 | GitHub Actions: `actions/checkout`, `actions/setup-java`, `actions/upload-artifact`, `gradle/actions/wrapper-validation`, `actions/cache`, `r0adkll/upload-google-play` | CI and the release to Google Play (`.github/workflows/ci.yml`, `release.yml`) | MIT |
 
 CI doesn't use `gradle/actions/setup-gradle`: since v6 its caching is a proprietary component under Gradle's terms of use. `actions/setup-java` caches Gradle instead, but only under the exact hash of the build files and only from a green job. A second `actions/cache` use holds just Gradle's downloaded dependencies (`~/.gradle/caches/modules-2`), keyed by their file list, so a build-file change or a red run still restores the newest dependency set instead of downloading everything, and saves after red runs too. A third `actions/cache` use caches the Android jars Robolectric downloads from Maven Central at test time, which neither Gradle cache covers.
+
+## Transitions from gl-transitions
+
+github.com/gl-transitions/gl-transitions `938f483`, adapted into `core/engine/.../render/transitions/`.
+
+| Source file | Id | Author | Licence |
+|---|---|---|---|
+| CircleOpen.glsl | `circle-open` | gre | MIT |
+| DirectionalWipe.glsl | `wipe-diagonal` | gre | MIT |
+| HorizontalOpen.glsl | `open-vertical` | martiniti | MIT |
+| RadialWipe.glsl | `radial` | Xaychru | MIT |
+| DiamondWipe.glsl | `diamond` | gre | MIT |
+| WindowSlices.glsl | `slices` | gre | MIT |
+| WindowBlinds.glsl | `blinds` | Fabien Benetou | MIT |
+| Directional.glsl | `push-up` | Gaëtan Renaudeau | MIT |
+| StretchSlide.glsl | `stretch` | gre | MIT |
+| Squeeze.glsl | `squeeze` | gre | MIT |
+| ZoomInOut.glsl | `zoom-through` | OllyOllyOlly | MIT |
+| SimpleZoom.glsl | `punch-in` | 0gust1 | MIT |
+| SimpleZoomOut.glsl | `pull-back` | Tianshuo | MIT |
+| CrossWarp.glsl | `cross-warp` | Eke Péter <peterekepeter@gmail.com> | MIT |
+| DirectionalWarp.glsl | `warp-wipe` | pschroen | MIT |
+| Dreamy.glsl | `dreamy` | mikolalysenko | MIT |
+| DreamyZoom.glsl | `spin-flash` | Zeh Fernando | MIT |
+| Morph.glsl | `morph` | paniq | MIT |
+| Ripple.glsl | `ripple` | gre | MIT |
+| WaterDrop.glsl | `water-drop` | Paweł Płóciennik | MIT |
+| Wind.glsl | `wind` | gre | MIT |
+| PerlinDissolve.glsl | `cloud` | Rich Harris | MIT |
+| Hexagonalize.glsl | `hexagon` | Fernando Kuteken | MIT |
+| Overexposure.glsl | `overexposure` | Ben Zhang | MIT |
+| FilmDissolve.glsl | `film-dissolve` | gre | MIT |
+| BurnThrough.glsl | `burn-through` | liubailin2020@gmail.com | MIT |
+| FlyEye.glsl | `fly-eye` | gre | MIT |

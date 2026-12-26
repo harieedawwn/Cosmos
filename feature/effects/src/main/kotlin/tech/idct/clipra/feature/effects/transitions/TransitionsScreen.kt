@@ -312,6 +312,33 @@ fun transitionName(type: String?): String = stringResource(
         "light-leak" -> R.string.effects_transition_light_leak
         "film-burn" -> R.string.effects_transition_film_burn
         "ink" -> R.string.effects_transition_ink
+        "circle-open" -> R.string.effects_transition_circle_open
+        "wipe-diagonal" -> R.string.effects_transition_wipe_diagonal
+        "open-vertical" -> R.string.effects_transition_open_vertical
+        "radial" -> R.string.effects_transition_radial
+        "diamond" -> R.string.effects_transition_diamond
+        "slices" -> R.string.effects_transition_slices
+        "blinds" -> R.string.effects_transition_blinds
+        "push-up" -> R.string.effects_transition_push_up
+        "stretch" -> R.string.effects_transition_stretch
+        "squeeze" -> R.string.effects_transition_squeeze
+        "zoom-through" -> R.string.effects_transition_zoom_through
+        "punch-in" -> R.string.effects_transition_punch_in
+        "pull-back" -> R.string.effects_transition_pull_back
+        "cross-warp" -> R.string.effects_transition_cross_warp
+        "warp-wipe" -> R.string.effects_transition_warp_wipe
+        "dreamy" -> R.string.effects_transition_dreamy
+        "spin-flash" -> R.string.effects_transition_spin_flash
+        "morph" -> R.string.effects_transition_morph
+        "ripple" -> R.string.effects_transition_ripple
+        "water-drop" -> R.string.effects_transition_water_drop
+        "wind" -> R.string.effects_transition_wind
+        "cloud" -> R.string.effects_transition_cloud
+        "hexagon" -> R.string.effects_transition_hexagon
+        "overexposure" -> R.string.effects_transition_overexposure
+        "film-dissolve" -> R.string.effects_transition_film_dissolve
+        "burn-through" -> R.string.effects_transition_burn_through
+        "fly-eye" -> R.string.effects_transition_fly_eye
         else -> R.string.effects_filter_none
     },
 )

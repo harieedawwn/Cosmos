@@ -2,11 +2,15 @@ package tech.idct.clipra.core.engine.render.transitions
 
 import androidx.media3.common.util.GlProgram
 import tech.idct.clipra.core.engine.render.Shaders
-import tech.idct.clipra.core.model.Transitions
 
-/** The GL program that joins the two clips of a transition; lives on the compositor's thread. */
+/** The GL programs that join the two clips of a transition; lives on a compositor's thread. */
 internal class TransitionPass {
-    private val builtIn = GlProgram(Shaders.VERTEX, Shaders.PRECISION + BUILT_IN_TRANSITIONS)
+    private val programs = HashMap<String, GlProgram>()
+
+    /** Compiles every program when the transition list has asked for it. */
+    fun warmUpIfAsked() {
+        if (TransitionWarmUp.take()) TransitionShaders.forEach { program(it.id) }
+    }
 
     /**
      * Binds the program for [type] and sets everything but the geometry. [region] is left,
@@ -21,16 +25,26 @@ internal class TransitionPass {
         aspect: Float,
         timeSeconds: Float,
     ): GlProgram {
-        builtIn.use()
-        builtIn.setSamplerTexIdUniform("uA", fromTexture, 0)
-        builtIn.setSamplerTexIdUniform("uB", toTexture, 1)
-        builtIn.setFloatUniform("uProgress", progress)
-        builtIn.setIntUniform("uType", Transitions.all.indexOf(type))
-        builtIn.setFloatsUniform("uRegion", region)
-        builtIn.setFloatUniform("uAspect", aspect)
-        builtIn.setFloatUniform("uTime", timeSeconds)
-        return builtIn
+        val program = program(type)
+        program.use()
+        program.setSamplerTexIdUniform("uA", fromTexture, 0)
+        program.setSamplerTexIdUniform("uB", toTexture, 1)
+        program.setFloatUniform("uProgress", progress)
+        program.setFloatsUniform("uRegion", region)
+        if (usesRatio(type)) program.setFloatUniform("uAspect", aspect)
+        if (programKey(type).isEmpty()) {
+            program.setIntUniform("uType", builtInIndex(type))
+            program.setFloatUniform("uTime", timeSeconds)
+        }
+        return program
     }
 
-    fun release() = builtIn.delete()
+    fun release() {
+        programs.values.forEach { it.delete() }
+        programs.clear()
+    }
+
+    private fun program(type: String): GlProgram = programs.getOrPut(programKey(type)) {
+        GlProgram(Shaders.VERTEX, transitionSource(type))
+    }
 }

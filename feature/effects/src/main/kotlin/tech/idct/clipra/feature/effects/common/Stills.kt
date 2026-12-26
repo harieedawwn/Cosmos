@@ -20,9 +20,17 @@ internal fun centreCrop(bitmap: Bitmap, width: Int, height: Int): Bitmap {
     return Bitmap.createScaledBitmap(cropped, width, height, true)
 }
 
-/** Cell [index] of a [THUMBNAIL_GRID] × [THUMBNAIL_GRID] grid of [width] × [height] cells. */
-internal fun gridCell(grid: Bitmap, index: Int, width: Int, height: Int): Bitmap {
-    val column = index % THUMBNAIL_GRID
-    val row = index / THUMBNAIL_GRID
-    return Bitmap.createBitmap(grid, column * width, row * height, width, height)
-}
+/** Cell [index] of a [grid] × [grid] frame of [width] × [height] cells. */
+internal fun gridCell(
+    frame: Bitmap,
+    index: Int,
+    width: Int,
+    height: Int,
+    grid: Int = THUMBNAIL_GRID,
+): Bitmap = Bitmap.createBitmap(
+    frame,
+    index % grid * width,
+    index / grid * height,
+    width,
+    height,
+)

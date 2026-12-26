@@ -27,6 +27,7 @@ import tech.idct.clipra.core.engine.render.RenderSource
 import tech.idct.clipra.core.engine.render.RenderTimeline
 import tech.idct.clipra.core.engine.render.RenderTransition
 import tech.idct.clipra.core.engine.render.StillRenderer
+import tech.idct.clipra.core.engine.render.transitions.TransitionWarmUp
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Cut
 import tech.idct.clipra.core.model.Easing
@@ -40,10 +41,11 @@ import tech.idct.clipra.core.model.edit.ApplyTransitionToAll
 import tech.idct.clipra.core.model.edit.SetTransition
 import tech.idct.clipra.core.model.mediaTimeAt
 import tech.idct.clipra.core.model.transitionOn
-import tech.idct.clipra.feature.effects.common.THUMBNAIL_GRID
 import tech.idct.clipra.feature.effects.common.centreCrop
 import tech.idct.clipra.feature.effects.common.gridCell
 import javax.inject.Inject
+import kotlin.math.ceil
+import kotlin.math.sqrt
 
 /** Which transitions the grid shows. */
 enum class TransitionCategory { All, Basic, Motion, Stylized }
@@ -60,6 +62,9 @@ data class TransitionsUiState(
     val category: TransitionCategory = TransitionCategory.All,
     val thumbnails: Map<String, Bitmap> = emptyMap(),
 )
+
+/** Thumbnails across and down the one frame they are drawn in: room for None and every one. */
+private val GRID = ceil(sqrt(Transitions.all.size + 1.0)).toInt()
 
 @HiltViewModel
 class TransitionsViewModel @Inject constructor(
@@ -82,6 +87,7 @@ class TransitionsViewModel @Inject constructor(
     val state: StateFlow<TransitionsUiState> = mutableState.asStateFlow()
 
     init {
+        TransitionWarmUp.request()
         viewModelScope.launch {
             val opened = projectId?.let { projects.acquire(it) }
             session = opened
@@ -139,8 +145,8 @@ class TransitionsViewModel @Inject constructor(
 
     /**
      * Renders the thumbnails, [width] × [height] pixels each: the outgoing clip's last picture
-     * and the incoming clip's first, halfway through every transition. All 25 (None first) are
-     * drawn in one frame, five by five, and cut apart.
+     * and the incoming clip's first, halfway through every transition. All of them (None first) are
+     * drawn in one frame, a square grid, and cut apart.
      */
     fun loadThumbnails(width: Int, height: Int) {
         if (thumbnailJob != null) return
@@ -162,7 +168,7 @@ class TransitionsViewModel @Inject constructor(
                 1_000_000,
             )
             val thumbnails = types.withIndex().associate { (index, type) ->
-                type to gridCell(grid, index, width, height)
+                type to gridCell(grid, index, width, height, GRID)
             }
             mutableState.update { it.copy(thumbnails = thumbnails) }
         }
@@ -200,18 +206,18 @@ class TransitionsViewModel @Inject constructor(
         width: Int,
         height: Int,
     ) = RenderTimeline(
-        width = width * THUMBNAIL_GRID,
-        height = height * THUMBNAIL_GRID,
+        width = width * GRID,
+        height = height * GRID,
         frameRate = 30,
         durationUs = 2_000_000,
         background = 0xFF000000.toInt(),
         layers = types.mapIndexed { index, type ->
-            val column = index % THUMBNAIL_GRID
-            val row = index / THUMBNAIL_GRID
+            val column = index % GRID
+            val row = index / GRID
             val transform = Transform(
-                x = (column + 0.5f) / THUMBNAIL_GRID - 0.5f,
-                y = (row + 0.5f) / THUMBNAIL_GRID - 0.5f,
-                scale = 1f / THUMBNAIL_GRID,
+                x = (column + 0.5f) / GRID - 0.5f,
+                y = (row + 0.5f) / GRID - 0.5f,
+                scale = 1f / GRID,
                 fit = Fit.Fit,
             )
             val outgoing = RenderClip(
@@ -230,10 +236,10 @@ class TransitionsViewModel @Inject constructor(
                 transform = transform,
             )
             val cell = RenderTransition.Region(
-                column.toFloat() / THUMBNAIL_GRID,
-                row.toFloat() / THUMBNAIL_GRID,
-                1f / THUMBNAIL_GRID,
-                1f / THUMBNAIL_GRID,
+                column.toFloat() / GRID,
+                row.toFloat() / GRID,
+                1f / GRID,
+                1f / GRID,
             )
             RenderLayer(
                 clips = listOf(outgoing, incoming),

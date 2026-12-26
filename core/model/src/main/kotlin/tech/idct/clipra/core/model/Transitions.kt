@@ -1,9 +1,9 @@
 package tech.idct.clipra.core.model
 
 /**
- * The 24 transitions of spec section 7 (#26), by id: 8 basic, 9 motion and 7 stylized. A
- * transition sits on a cut, centred on it: the outgoing clip plays on past the cut and the
- * incoming one starts early, each for half the duration.
+ * Every transition, by id, in three groups. A transition sits on a cut, centred on it: the
+ * outgoing clip plays on past the cut and the incoming one starts early, each for half the
+ * duration.
  */
 object Transitions {
     val basic = listOf(
@@ -15,6 +15,13 @@ object Transitions {
         "clock",
         "iris",
         "split",
+        "circle-open",
+        "wipe-diagonal",
+        "open-vertical",
+        "radial",
+        "diamond",
+        "slices",
+        "blinds",
     )
 
     val motion = listOf(
@@ -27,9 +34,37 @@ object Transitions {
         "spin",
         "shake",
         "cube",
+        "push-up",
+        "stretch",
+        "squeeze",
+        "zoom-through",
+        "punch-in",
+        "pull-back",
+        "cross-warp",
+        "warp-wipe",
     )
 
-    val stylized = listOf("glitch", "flash", "blur", "pixelate", "light-leak", "film-burn", "ink")
+    val stylized = listOf(
+        "glitch",
+        "flash",
+        "blur",
+        "pixelate",
+        "light-leak",
+        "film-burn",
+        "ink",
+        "dreamy",
+        "spin-flash",
+        "morph",
+        "ripple",
+        "water-drop",
+        "wind",
+        "cloud",
+        "hexagon",
+        "overexposure",
+        "film-dissolve",
+        "burn-through",
+        "fly-eye",
+    )
 
     val all = basic + motion + stylized
 

@@ -131,7 +131,7 @@ class TransitionCommandsTest {
         assertTrue(Transitions.ease(Easing.EaseInOut, 0.1f) > 0.02f)
         assertEquals(0.75f, Transitions.ease(Easing.EaseOut, 0.5f))
         assertEquals(1f, Transitions.ease(Easing.EaseOut, 2f))
-        assertEquals(24, Transitions.all.toSet().size)
+        assertEquals(51, Transitions.all.toSet().size)
     }
 
     // After every edit the undo history keeps transitions on their cuts (#218).
