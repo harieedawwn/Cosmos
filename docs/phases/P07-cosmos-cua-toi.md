@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T21:51Z
 Needs: P05
 Touches: feature/editor/**, feature/settings/**, core/data/**, core/designsystem/**
 Model: Opus 5.6 · medium — layout and interaction decisions across the editor, with room for own ideas
