@@ -1,7 +1,9 @@
 package tech.idct.clipra.core.engine.media
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Matrix
+import android.media.MediaFormat
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import tech.idct.clipra.core.engine.preview.PreviewTuning
+import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.EditLists
 import tech.idct.clipra.core.engine.render.LateStart
@@ -52,8 +56,9 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * Makes the 720p H.264 proxy the editor plays: short side 720, a key frame every second for
- * quick seeking, sound kept. Export always reads the original.
+ * Makes the H.264 proxy the editor plays: short side 720, or 540 on a phone whose screen or memory
+ * is small ([shortSide]), a key frame every [KEY_EVERY] frames, so that any frame is at most that
+ * many decodes away, sound kept. Export always reads the original.
  *
  * An HDR video's proxy is SDR, drawn by the layer compositor, so that the preview shows what the
  * export will (ADR 0009, point 4). Media3 would convert it its own way, darker. So is the proxy of
@@ -62,14 +67,39 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class)
 object ProxyGenerator {
     const val SHORT_SIDE = 720
+    private const val SMALL_SIDE = 540
+    private const val SMALL_SCREEN = 720
+    private const val SMALL_MEMORY = 6_000_000_000L
 
-    /** Videos larger than 720p get a proxy; smaller ones are edited as they are. */
+    /** Seven frames to decode at most before the one wanted. */
+    const val KEY_EVERY = 8
+
+    /** Key frames this close need more than Media3's default for the size. */
+    private const val BITS_PER_PIXEL = 0.25f
+    private const val DEFAULT_RATE = 30
+
+    /** The short side of this phone's proxies. */
+    fun shortSide(context: Context): Int {
+        if (!PreviewTuning.isOn(Switch.Proxies)) return SHORT_SIDE
+        val screen = context.resources.displayMetrics
+        val memory = ActivityManager.MemoryInfo()
+            .also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo).totalMem
+        val small = minOf(screen.widthPixels, screen.heightPixels) <= SMALL_SCREEN ||
+            memory < SMALL_MEMORY
+        return if (small) SMALL_SIDE else SHORT_SIDE
+    }
+
+    /** Videos larger than this get a proxy; smaller ones are edited as they are. */
     fun needsProxy(asset: MediaAsset): Boolean =
-        asset.kind == MediaKind.Video && minOf(asset.width, asset.height) > SHORT_SIDE
+        asset.kind == MediaKind.Video && minOf(asset.width, asset.height) > largestWithout()
+
+    /** With key frames this close, a 720p video is worth a proxy too: its own are far apart. */
+    private fun largestWithout() =
+        if (PreviewTuning.isOn(Switch.Proxies)) SMALL_SIDE else SHORT_SIDE
 
     /** The size of a copy of a video shown at [video]: its own, at most the proxy's. */
-    internal fun size(video: Size): Size {
-        val scale = minOf(1f, SHORT_SIDE.toFloat() / minOf(video.width, video.height))
+    internal fun size(video: Size, shortSide: Int = SHORT_SIDE): Size {
+        val scale = minOf(1f, shortSide.toFloat() / minOf(video.width, video.height))
         fun even(side: Int) = maxOf(2, (side * scale / 2).roundToInt() * 2)
         return Size(even(video.width), even(video.height))
     }
@@ -81,6 +111,7 @@ object ProxyGenerator {
         output: File,
         gate: PauseGate = PauseGate(),
     ) {
+        val shortSide = shortSide(context)
         output.parentFile?.mkdirs()
         val partial = File(output.path + ".part").apply { delete() }
         // Throws when the file can't be opened, so that ProxyWorker tries again: a proxy made as
@@ -89,6 +120,7 @@ object ProxyGenerator {
             videoFormat() to soundMime()
         }
         checkNotNull(video) { "No picture in $source" }
+        val encoding = encoding(video, size(video.shownSize(), shortSide))
         val lists = EditLists.of(context, source.toString())
         val fromUs = lists?.pictureFromUs ?: 0
         val (pictureUs, soundUs) = MediaSources.read(context, source.toString()) {
@@ -104,13 +136,13 @@ object ProxyGenerator {
                         emptyList(),
                         listOf(
                             GateTransformation(gate),
-                            Presentation.createForShortSide(SHORT_SIDE),
+                            Presentation.createForShortSide(shortSide),
                         ),
                     ),
                 )
                 .build()
             val muxers = muxers(maxOf(0, pictureUs), soundUs, sound != null)
-            transform(context, muxers) { it.start(item, partial.path) }
+            transform(context, muxers, encoding) { it.start(item, partial.path) }
         } else {
             val timesUs = FrameTimes.of(context, source.toString()).shown(fromUs)
             check(timesUs.isNotEmpty()) { "No frames in $source" }
@@ -120,14 +152,14 @@ object ProxyGenerator {
                 val composition =
                     composited(
                         source,
-                        size(video.shownSize()),
+                        size(video.shownSize(), shortSide),
                         timesUs,
                         canvas,
                         sound,
                         gate,
                     )
                 val muxers = muxers(timesUs.first(), soundUs, sound != null)
-                transform(context, muxers) { it.start(composition, partial.path) }
+                transform(context, muxers, encoding) { it.start(composition, partial.path) }
             } finally {
                 canvas.delete()
             }
@@ -191,6 +223,7 @@ object ProxyGenerator {
     private suspend fun transform(
         context: Context,
         muxers: Muxer.Factory,
+        encoding: VideoEncoderSettings,
         start: (Transformer) -> Unit,
     ) {
         val main = Handler(Looper.getMainLooper())
@@ -207,11 +240,7 @@ object ProxyGenerator {
                         .setMaxDelayBetweenMuxerSamplesMs(C.TIME_UNSET)
                         .setEncoderFactory(
                             DefaultEncoderFactory.Builder(context)
-                                .setRequestedVideoEncoderSettings(
-                                    VideoEncoderSettings.Builder()
-                                        .setiFrameIntervalSeconds(1f)
-                                        .build(),
-                                )
+                                .setRequestedVideoEncoderSettings(encoding)
                                 .build(),
                         )
                         .addListener(object : Transformer.Listener {
@@ -239,6 +268,24 @@ object ProxyGenerator {
             withContext(NonCancellable + Dispatchers.Main) { transformer?.cancel() }
             throw stopped
         }
+    }
+
+    private fun encoding(video: MediaFormat, size: Size): VideoEncoderSettings {
+        val rate = if (video.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+            video.getInteger(MediaFormat.KEY_FRAME_RATE).coerceAtLeast(1)
+        } else {
+            DEFAULT_RATE
+        }
+        val settings = VideoEncoderSettings.Builder()
+        if (!PreviewTuning.isOn(
+                Switch.Proxies,
+            )
+        ) {
+            return settings.setiFrameIntervalSeconds(1f).build()
+        }
+        return settings.setiFrameIntervalSeconds(KEY_EVERY.toFloat() / rate)
+            .setBitrate((size.width * size.height * rate * BITS_PER_PIXEL).roundToInt())
+            .build()
     }
 
     /** Leaves the picture as it is; holds each frame at [gate]. It adds no pass to draw. */

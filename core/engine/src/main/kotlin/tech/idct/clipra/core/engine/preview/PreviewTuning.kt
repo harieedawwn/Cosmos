@@ -16,6 +16,9 @@ object PreviewTuning {
     enum class Switch {
         /** Proxies and filmstrips wait while the preview plays or is scrubbed. */
         Background,
+
+        /** 540p proxies on small phones, with a key frame every 8 frames. */
+        Proxies,
     }
 
     @Volatile
