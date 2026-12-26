@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T17:08Z
 Needs: P03
 Touches: app/**, feature/home/**, feature/export/**, feature/settings/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/motion/**, core/designsystem/src/main/kotlin/tech/idct/clipra/core/designsystem/adaptive/**
 Model: Opus 5.6 · low — small known pieces across modules, each provable by a test or screenshot
