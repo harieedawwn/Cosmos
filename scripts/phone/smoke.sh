@@ -47,6 +47,8 @@ for n in 1 2 3; do [ -s "$WORK/clip$n.mp4" ] && "$adb" push "$WORK/clip$n.mp4" "
 rm -f $WORK/smoke.tsv $WORK/export.mp4
 "$adb" shell input keyevent KEYCODE_WAKEUP </dev/null || true
 "$adb" shell am force-stop $APP </dev/null
+# Compiled by its baseline profile, as a store install is; adb leaves the app to run uncompiled.
+"$adb" shell cmd package compile -f -m speed-profile $APP </dev/null | grep -q Success || { echo "the phone could not compile Cosmos"; exit 1; }
 "$adb" shell am start -W -n $APP/tech.idct.clipra.smoke.SmokeActivity </dev/null | grep -iE "error|exception" && exit 1
 started=$SECONDS
 while ! "$adb" shell "grep -q '^end' $REMOTE/smoke.tsv 2>/dev/null" </dev/null; do
