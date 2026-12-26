@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="models_title_onboarding">Chào mừng đến Cosmos</string>
+    <string name="models_title_models">Mẫu AI</string>
+    <string name="models_storage">mẫu giọng nói và lời thoại trên máy này</string>
+    <string name="models_offline">Theo dõi mặt và chủ thể đã có sẵn. Mọi thứ chạy không cần mạng, không gửi gì ra ngoài.</string>
+    <string name="models_wifi_only">Chỉ tải qua Wi-Fi</string>
+    <string name="models_group_captions">Phụ đề · Whisper</string>
+    <string name="models_group_voice">Lọc giọng</string>
+    <string name="models_group_translation">Dịch phụ đề · không cần mạng, theo từng cặp ngôn ngữ</string>
+    <string name="models_default">Mặc định</string>
+    <string name="models_lite">nhẹ</string>
+    <string name="models_get">Tải</string>
+    <string name="models_retry">Thử lại</string>
+    <string name="models_installed">Đã có</string>
+    <string name="models_built_in">Có sẵn</string>
+    <string name="models_cancel">Hủy</string>
+    <string name="models_progress">%1$d%% của %2$s</string>
+    <string name="models_waiting_wifi">Đang chờ Wi-Fi</string>
+    <string name="models_waiting_network">Đang chờ mạng</string>
+    <string name="models_failed_check">Tệp tải về bị lỗi</string>
+    <string name="models_failed_source">Không tải được từ nguồn</string>
+    <string name="models_download_model">Tải %1$s</string>
+    <string name="models_remove_model">Gỡ %1$s</string>
+    <string name="models_remove_title">Gỡ %1$s?</string>
+    <string name="models_remove_body">Tệp sẽ bị xóa khỏi máy. Lúc nào cũng tải lại được.</string>
+    <string name="models_remove">Gỡ</string>
+    <string name="models_onboarding_brand">Cosmos</string>
+    <string name="models_onboarding_promise">Không tài khoản.\nKhông tải lên.</string>
+    <string name="models_onboarding_no_watermark">Không watermark.</string>
+    <string name="models_onboarding_body">Cosmos dựng video và chạy AI ngay trên máy. Video của bạn ở lại với bạn.</string>
+    <string name="models_onboarding_captions">Phụ đề và cắt theo lời, cả khi bật chế độ máy bay</string>
+    <string name="models_onboarding_voice">Lọc giọng, bớt tiếng gió và xe cộ</string>
+    <string name="models_onboarding_faces">Làm mờ mặt và đổi khung hình bám theo người</string>
+    <string name="models_onboarding_download_now">Tải ngay</string>
+    <string name="models_onboarding_base">Phụ đề</string>
+    <string name="models_onboarding_base_detail">Whisper Base · tốt trên đa số điện thoại</string>
+    <string name="models_onboarding_cleanup">Lọc giọng</string>
+    <string name="models_onboarding_cleanup_detail">DeepFilterNet 3</string>
+    <string name="models_onboarding_small">Phụ đề chính xác hơn</string>
+    <string name="models_onboarding_small_detail">Whisper Small · chậm hơn</string>
+    <string name="models_onboarding_total_wifi">Sẽ tải %1$s qua Wi-Fi. Đổi lúc nào cũng được trong Mẫu AI.</string>
+    <string name="models_onboarding_total">Sẽ tải %1$s. Đổi lúc nào cũng được trong Mẫu AI.</string>
+    <string name="models_onboarding_nothing">Chưa cần tải gì. Lấy mẫu lúc nào cũng được trong Mẫu AI.</string>
+    <string name="models_onboarding_start">Bắt đầu dựng</string>
+    <string name="models_onboarding_skip">Chưa tải, để sau</string>
+</resources>
