@@ -103,16 +103,16 @@ class PickerNamesTest {
     }
 
     @Test
-    @Config(qualifiers = "pl")
+    @Config(qualifiers = "vi")
     fun pickerMediaIsNamedInTheAppsLanguage() {
         val video = PickerNames.named(context, picked("30", "30.mp4"), zone = warsaw)
-        assertEquals("Film · 5 lis 2026, 15:30", video.displayName)
+        assertEquals("Video · 15:30, 5 thg 11, 2026", video.displayName)
         val photo = PickerNames.named(
             context,
             picked("74", "74.jpg", MediaKind.Photo),
             zone = warsaw,
         )
-        assertEquals("Zdjęcie · 5 lis 2026, 15:30", photo.displayName)
+        assertEquals("Ảnh · 15:30, 5 thg 11, 2026", photo.displayName)
     }
 
     @Test

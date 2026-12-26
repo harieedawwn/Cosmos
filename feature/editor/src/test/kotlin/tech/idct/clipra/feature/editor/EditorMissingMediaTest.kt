@@ -435,13 +435,13 @@ class EditorMissingMediaTest {
     }
 
     @Test
-    @Config(qualifiers = "pl")
+    @Config(qualifiers = "vi")
     fun withoutThePickersDateTheVideoIsNamedByTheDateItRecorded() = inWarsaw {
         // A picker that doesn't know the date taken: the date in the file names it.
         val (editor, _) = pickVideo(answersDateTaken = false)
 
         val video = editor.picked()
-        assertEquals("Film · 5 lis 2026, 15:30", video.displayName)
+        assertEquals("Video · 15:30, 5 thg 11, 2026", video.displayName)
         assertEquals(takenAt, video.takenAtMillis)
     }
 

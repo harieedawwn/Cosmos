@@ -97,11 +97,11 @@ class SpeedScreenTest {
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
-    /** Every label fits in Polish (#76), with its decimal comma. */
+    /** Every label fits in Vietnamese (#76), with its decimal comma. */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun customRampInPolish() {
-        show(Speed(ramp = SpeedCurve.CUSTOM), locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun customRampInVietnamese() {
+        show(Speed(ramp = SpeedCurve.CUSTOM), locale = Locale.forLanguageTag("vi-VN"))
         compose.onNodeWithText("0,25×").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }

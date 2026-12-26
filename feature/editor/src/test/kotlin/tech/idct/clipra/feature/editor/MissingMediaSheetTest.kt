@@ -177,12 +177,12 @@ class MissingMediaSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun eachMissingFileSaysWhatItIsInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun eachMissingFileSaysWhatItIsInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         showSheet()
-        compose.onNodeWithText("Brakujące pliki").assertIsDisplayed()
-        compose.onNodeWithText("3 klipy", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Thiếu tệp").assertIsDisplayed()
+        compose.onNodeWithText("3 clip", substring = true).assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -220,13 +220,13 @@ class MissingMediaSheetTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun anotherFileIsUsedOnlyWhenTheUserSaysSoInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun anotherFileIsUsedOnlyWhenTheUserSaysSoInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         showQuestion(RelinkCandidate("tram", shorter, refitted = 0, clips = 3))
-        compose.onNodeWithText("To nie ten sam plik").assertIsDisplayed()
+        compose.onNodeWithText("Không phải tệp cũ").assertIsDisplayed()
         // Everything fits in it: nothing more to say.
-        compose.onNodeWithText("83.mp4 to nie plik, którego używał projekt. Użyć go mimo to?")
+        compose.onNodeWithText("83.mp4 không phải tệp dự án đã dùng. Vẫn dùng?")
             .assertIsDisplayed()
         compose.onNode(isDialog()).captureRoboImage(roborazziOptions = options)
     }

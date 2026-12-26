@@ -53,10 +53,8 @@ import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.ColorStats
 import tech.idct.clipra.core.model.Easing
-import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.LoudnessTargets
 import tech.idct.clipra.core.model.MediaAsset
-import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Speed
@@ -72,7 +70,6 @@ import tech.idct.clipra.core.model.edit.AddClip
 import tech.idct.clipra.core.model.edit.AddLayer
 import tech.idct.clipra.core.model.edit.AddSound
 import tech.idct.clipra.core.model.edit.AddText
-import tech.idct.clipra.core.model.edit.AddToMosaic
 import tech.idct.clipra.core.model.edit.CopiedClips
 import tech.idct.clipra.core.model.edit.CutClip
 import tech.idct.clipra.core.model.edit.DeleteClip
@@ -115,6 +112,9 @@ import tech.idct.clipra.core.model.mediaTimeAt
 import tech.idct.clipra.core.model.timelineAt
 import tech.idct.clipra.feature.editor.stabilize.StabilizeAnalysis
 import tech.idct.clipra.feature.editor.timeline.TimelineGeometry
+import tech.idct.clipra.feature.editor.track.MoveOnTrack
+import tech.idct.clipra.feature.editor.track.TrimOnTrack
+import tech.idct.clipra.feature.editor.track.mainTrack
 import javax.inject.Inject
 
 /** What the editor shows. [project] is null while the project loads, or if it is gone. */
@@ -464,7 +464,21 @@ class EditorViewModel @Inject constructor(
 
     fun split() = onSelected { SplitClip(it, state.value.playheadUs) }
 
-    fun delete() = onSelected { DeleteClip(it, ripple = state.value.ripple) }
+    fun splitAt(clipId: String, timeUs: Long) = edit(SplitClip(clipId, timeUs))
+
+    fun delete() = onSelected { DeleteClip(it, ripple = ripples(it)) }
+
+    /**
+     * The phone's timeline: the main track keeps its clips end to end, and nothing else moves
+     * with an edit there. The tablet has its Ripple button and free layers instead.
+     */
+    var mainTrackOnly = false
+
+    private fun ripples(clipId: String): Boolean {
+        val project = state.value.project ?: return false
+        val onMain = project.findClip(clipId)?.first?.id == project.mainTrack?.id
+        return state.value.ripple && (!mainTrackOnly || onMain)
+    }
 
     /**
      * Cut left (#293): removes the part of the selected clip before the playhead. What is left
@@ -482,7 +496,7 @@ class EditorViewModel @Inject constructor(
         val rightId = randomId()
         val ids = (sequenceOf(rightId) + generateSequence(::randomId)).iterator()
         val keptId = if (edge == Edge.Start) rightId else clipId
-        val command = CutClip(clipId, state.value.playheadUs, edge, state.value.ripple, ids::next)
+        val command = CutClip(clipId, state.value.playheadUs, edge, ripples(clipId), ids::next)
         val refused = opened.edit(command)
         if (refused != null) {
             mutableState.update { it.copy(message = refused.toMessage()) }
@@ -515,7 +529,7 @@ class EditorViewModel @Inject constructor(
     fun cutClip() {
         val opened = session ?: return
         val copied = selectedCopy() ?: return
-        val refused = opened.edit(DeleteClip(copied.clipId, ripple = state.value.ripple))
+        val refused = opened.edit(DeleteClip(copied.clipId, ripple = ripples(copied.clipId)))
         if (refused != null) {
             mutableState.update { it.copy(message = refused.toMessage()) }
             return
@@ -660,23 +674,7 @@ class EditorViewModel @Inject constructor(
     fun addToTimeline(mediaId: String) {
         val project = state.value.project ?: return
         val asset = project.asset(mediaId) ?: return
-        val duration = if (asset.kind == MediaKind.Photo) PHOTO_DURATION_US else asset.durationUs
-        val type = when (asset.kind) {
-            MediaKind.Video -> ClipType.Video
-            MediaKind.Photo -> ClipType.Photo
-            MediaKind.Audio -> ClipType.Audio
-        }
-        val outPoint = if (asset.kind == MediaKind.Photo) 0 else duration
-        // Whole on a Blur project, so the blurred fill shows around it (#334).
-        val fit = project.format.background.fitFor(asset.kind)
-        val clip = Clip(
-            randomId(),
-            type,
-            state.value.playheadUs,
-            duration,
-            MediaRef(asset.id, 0, outPoint),
-            transform = Keyframed(Transform(fit = fit)),
-        )
+        val clip = mediaClip(project, asset, state.value.playheadUs)
         val free = project.layers.firstOrNull { layer ->
             !layer.locked && layer.clips.none { it.startUs < clip.endUs && clip.startUs < it.endUs }
         }
@@ -754,10 +752,17 @@ class EditorViewModel @Inject constructor(
 
     fun extractAudio() = onSelected { ExtractAudio(it) }
 
-    fun move(clipId: String, startUs: Long, target: LayerTarget) =
-        edit(MoveClip(clipId, startUs, target))
+    fun move(clipId: String, startUs: Long, target: LayerTarget) = edit(
+        if (mainTrackOnly) {
+            MoveOnTrack(clipId, startUs, target)
+        } else {
+            MoveClip(clipId, startUs, target)
+        },
+    )
 
-    fun trim(clipId: String, edge: Edge, toUs: Long) = edit(TrimClip(clipId, edge, toUs))
+    fun trim(clipId: String, edge: Edge, toUs: Long) = edit(
+        if (mainTrackOnly) TrimOnTrack(clipId, edge, toUs) else TrimClip(clipId, edge, toUs),
+    )
 
     // Voiceover (#41).
 
@@ -948,7 +953,15 @@ class EditorViewModel @Inject constructor(
      */
     fun importShared(links: List<String>) = importAll(links.map(Uri::parse), false, shared = true)
 
-    private fun importAll(uris: List<Uri>, thenCaptions: Boolean, shared: Boolean) {
+    /** Imports picked videos and photos, each on a layer of its own at the playhead. */
+    fun importAbove(uris: List<Uri>) = importAll(uris, false, shared = false, above = true)
+
+    private fun importAll(
+        uris: List<Uri>,
+        thenCaptions: Boolean,
+        shared: Boolean,
+        above: Boolean = false,
+    ) {
         if (uris.isEmpty()) return
         mutableState.update { it.copy(importing = true) }
         viewModelScope.launch {
@@ -961,7 +974,14 @@ class EditorViewModel @Inject constructor(
                     mutableState.update { it.copy(message = EditorMessage.ImportFailed) }
                     continue
                 }
-                edit { project -> placeImported(project, asset) }
+                val now = state.value.playheadUs
+                edit { project ->
+                    when {
+                        above -> placeAbove(project, asset, now)
+                        mainTrackOnly -> placeOnTrack(project, asset, now)
+                        else -> placeImported(project, asset, now)
+                    }
+                }
             }
             // The session has every edit already; the state's project can follow a moment later.
             val sound = session?.project?.hasSound == true
@@ -1093,34 +1113,6 @@ class EditorViewModel @Inject constructor(
         return PickerNames.named(context, asset, known = state.value.project?.asset(asset.id))
     }
 
-    private fun placeImported(project: Project, asset: MediaAsset): Project {
-        val withAsset = project.withAsset(asset)
-        val duration = if (asset.kind == MediaKind.Photo) PHOTO_DURATION_US else asset.durationUs
-        val type = when (asset.kind) {
-            MediaKind.Video -> ClipType.Video
-            MediaKind.Photo -> ClipType.Photo
-            MediaKind.Audio -> ClipType.Audio
-        }
-        val outPoint = if (asset.kind == MediaKind.Photo) 0 else duration
-        if (asset.kind == MediaKind.Audio) {
-            val start = state.value.playheadUs
-            val clip = Clip(randomId(), type, start, duration, MediaRef(asset.id, 0, outPoint))
-            return AddSound(clip).apply(withAsset)
-        }
-        // After the main layer's clips, or into the next empty mosaic cell (#17); whole on a Blur
-        // project, so the blurred fill shows around it (#334).
-        val fit = project.format.background.fitFor(asset.kind)
-        val clip = Clip(
-            randomId(),
-            type,
-            0,
-            duration,
-            MediaRef(asset.id, 0, outPoint),
-            transform = Keyframed(Transform(fit = fit)),
-        )
-        return AddToMosaic(clip, randomId()).apply(withAsset)
-    }
-
     private fun EditRejected.toMessage(): EditorMessage = when (reason) {
         EditRejected.Reason.LayerLocked -> EditorMessage.LayerLocked
         EditRejected.Reason.Overlap -> EditorMessage.NoRoom
@@ -1130,7 +1122,6 @@ class EditorViewModel @Inject constructor(
     }
 
     private companion object {
-        const val PHOTO_DURATION_US = 3_000_000L
         const val TEXT_DURATION_US = 3_000_000L
         const val METER_INTERVAL_MS = 50L
 

@@ -198,11 +198,11 @@ class LayersScreenTest {
         assertEquals(Transform(fit = Fit.Fill), committed.last())
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun transformTabInPolish() {
-        show(LayerTab.Transform, locale = Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun transformTabInVietnamese() {
+        show(LayerTab.Transform, locale = Locale.forLanguageTag("vi-VN"))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -239,15 +239,15 @@ class LayersScreenTest {
      * height and the position fields stay in view while they are typed in.
      */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xxhdpi")
+    @Config(qualifiers = "vi-w360dp-h740dp-xxhdpi")
     fun theKeyboardLeavesTheFieldsInView() {
-        show(LayerTab.Transform, locale = Locale.forLanguageTag("pl-PL"))
+        show(LayerTab.Transform, locale = Locale.forLanguageTag("vi-VN"))
         systemBars(keyboard = false)
         val previewHeight = compose.onNodeWithTag("layers-preview").fetchSemanticsNode()
             .size.height
-        compose.onNodeWithContentDescription("Pozycja X").performClick()
+        compose.onNodeWithContentDescription("Ngang").performClick()
         systemBars(keyboard = true)
-        compose.onNodeWithContentDescription("Pozycja X").assertIsFocused()
+        compose.onNodeWithContentDescription("Ngang").assertIsFocused()
         assertFullyShown("transform-x")
         assertFullyShown("transform-y")
         assertFullyShown("transform-scale")
@@ -262,36 +262,36 @@ class LayersScreenTest {
      * being typed in; the whole field scrolls back into view, label and unit too.
      */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xxhdpi")
+    @Config(qualifiers = "vi-w360dp-h740dp-xxhdpi")
     fun theFieldBeingTypedInScrollsIntoView() {
         val mosaic = project.copy(format = Format(layout = Layout.Grid2x2))
-        show(LayerTab.Transform, locale = Locale.forLanguageTag("pl-PL"), project = mosaic)
+        show(LayerTab.Transform, locale = Locale.forLanguageTag("vi-VN"), project = mosaic)
         systemBars(keyboard = false)
         compose.onNodeWithTag("transform-cells").assertExists()
         assertFullyShown("transform-rotation")
-        compose.onNodeWithContentDescription("Obrót").performClick()
+        compose.onNodeWithContentDescription("Xoay").performClick()
         systemBars(keyboard = true)
-        compose.onNodeWithContentDescription("Obrót").assertIsFocused()
+        compose.onNodeWithContentDescription("Xoay").assertIsFocused()
         assertFullyShown("transform-rotation")
     }
 
     /** #230: a Blend tab scrolled down to the opacity opens Transform at its top. */
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xxhdpi")
+    @Config(qualifiers = "vi-w360dp-h740dp-xxhdpi")
     fun eachTabKeepsItsOwnScrollPosition() {
-        show(LayerTab.Blend, locale = Locale.forLanguageTag("pl-PL"))
+        show(LayerTab.Blend, locale = Locale.forLanguageTag("vi-VN"))
         systemBars(keyboard = false)
         compose.onNodeWithTag("opacity").performScrollTo()
         assertFullyShown("opacity")
         // The tab really scrolled: its first row of modes went up out of view.
         assertFalse(isFullyShown("blend:Normal"))
 
-        compose.onNodeWithText("Transformacja").performClick()
+        compose.onNodeWithText("Vị trí").performClick()
         assertFullyShown("transform-x")
         assertFullyShown("transform-y")
 
         // And Blend is still where it was left.
-        compose.onNodeWithText("Mieszanie").performClick()
+        compose.onNodeWithText("Blend").performClick()
         assertFullyShown("opacity")
         assertFalse(isFullyShown("blend:Normal"))
     }

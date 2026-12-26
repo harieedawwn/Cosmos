@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -92,26 +93,30 @@ class EditorRenameTest {
     }
 
     @Test
-    fun theNameInTheHeaderRenamesTheProjectAndUndoTakesItBack() {
+    fun renamingTheProjectSavesItAndUndoTakesItBack() {
         val editor = editor()
         showEditor(editor)
 
-        compose.onNodeWithTag("header-title").performClick()
+        openRename()
         compose.onNodeWithTag("rename-field").assertTextContains("Lisbon weekend")
         compose.onNodeWithTag("rename-field").performTextReplacement("  Porto trip ")
         compose.onNodeWithTag("rename-confirm").performClick()
 
         compose.onNodeWithTag("rename-field").assertDoesNotExist()
         awaitUntil { editor.state.value.project?.name == "Porto trip" }
-        compose.onNodeWithTag("header-title").assertTextContains("Porto trip")
         // Autosave writes it, as any edit.
         awaitUntil { files.read(project.id)?.name == "Porto trip" }
 
         compose.onNodeWithTag("undo").performClick()
         awaitUntil { editor.state.value.project?.name == "Lisbon weekend" }
-        compose.onNodeWithTag("header-title").assertTextContains("Lisbon weekend")
         compose.onNodeWithTag("redo").performClick()
         awaitUntil { editor.state.value.project?.name == "Porto trip" }
+    }
+
+    /** On the phone the name is among the tools under Cut. */
+    private fun openRename() {
+        compose.onNodeWithTag("group:cut").performClick()
+        compose.onNodeWithTag("tool:rename").performScrollTo().performClick()
     }
 
     @Test
@@ -119,12 +124,12 @@ class EditorRenameTest {
         val editor = editor()
         showEditor(editor)
 
-        compose.onNodeWithTag("header-title").performClick()
+        openRename()
         compose.onNodeWithTag("rename-field").performTextReplacement("Porto trip")
         compose.onNodeWithTag("rename-cancel").performClick()
 
         compose.onNodeWithTag("rename-field").assertDoesNotExist()
-        compose.onNodeWithTag("header-title").assertTextContains("Lisbon weekend")
+        assertEquals("Lisbon weekend", editor.state.value.project?.name)
         assertFalse(editor.state.value.canUndo)
     }
 

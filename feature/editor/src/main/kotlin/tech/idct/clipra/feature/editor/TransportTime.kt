@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -64,16 +65,25 @@ internal fun transportTextStyle(): TextStyle {
  * row, as with a large font) only the playhead's time. Neither text is ever broken.
  */
 @Composable
-internal fun TransportTime(playheadUs: Long, durationUs: Long, modifier: Modifier = Modifier) {
+internal fun TransportTime(playheadUs: Long, durationUs: Long, modifier: Modifier = Modifier) =
+    TimeAndTotal(formatTimecode(playheadUs), "/ " + formatTimecode(durationUs), modifier)
+
+/** [time] and [total] in the room there is, as [TransportTime] says. */
+@Composable
+internal fun TimeAndTotal(
+    time: String,
+    total: String,
+    modifier: Modifier = Modifier,
+    timeWeight: FontWeight? = null,
+) {
     val colors = ClipraTheme.colors
     val style = transportTextStyle()
-    val time = formatTimecode(playheadUs)
-    val total = "/ " + formatTimecode(durationUs)
+    val strong = if (timeWeight == null) style else style.copy(fontWeight = timeWeight)
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.CenterStart) {
         val measurer = rememberTextMeasurer()
         val gap = with(LocalDensity.current) { TIME_GAP.dp.roundToPx() }
         val form = timeForm(
-            time = measurer.measure(time, style, softWrap = false, maxLines = 1).size,
+            time = measurer.measure(time, strong, softWrap = false, maxLines = 1).size,
             total = measurer.measure(total, style, softWrap = false, maxLines = 1).size,
             gap = gap,
             maxWidth = constraints.maxWidth,
@@ -81,16 +91,16 @@ internal fun TransportTime(playheadUs: Long, durationUs: Long, modifier: Modifie
         )
         when (form) {
             TimeForm.Inline -> Row(horizontalArrangement = Arrangement.spacedBy(TIME_GAP.dp)) {
-                OneLine(time, style, colors.textPrimary, "timecode")
+                OneLine(time, strong, colors.textPrimary, "timecode")
                 OneLine(total, style, colors.textTertiary, "duration")
             }
 
             TimeForm.Stacked -> Column {
-                OneLine(time, style, colors.textPrimary, "timecode")
+                OneLine(time, strong, colors.textPrimary, "timecode")
                 OneLine(total, style, colors.textTertiary, "duration")
             }
 
-            TimeForm.TimeOnly -> OneLine(time, style, colors.textPrimary, "timecode")
+            TimeForm.TimeOnly -> OneLine(time, strong, colors.textPrimary, "timecode")
 
             TimeForm.None -> Unit
         }
@@ -110,4 +120,4 @@ private fun OneLine(text: String, style: TextStyle, color: Color, tag: String) {
 }
 
 /** Between the timecode and the duration side by side, in dp. */
-private const val TIME_GAP = 6
+private const val TIME_GAP = 4

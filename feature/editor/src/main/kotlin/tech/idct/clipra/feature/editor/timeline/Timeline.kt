@@ -1069,7 +1069,7 @@ private fun clipColor(type: ClipType, voice: Boolean): Color {
 
 /** TalkBack: type, name, duration and layer, plus selected or linked (#13). */
 @Composable
-private fun clipDescription(
+internal fun clipDescription(
     project: Project,
     clip: Clip,
     layerNumber: Int,

@@ -137,16 +137,16 @@ class StabilizeScreenTest {
         assertEquals(1, retried)
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun analysingInPolish() {
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun analysingInVietnamese() {
         show(
             Stabilization(80),
             StabilizeAnalysis.Working(0.7f),
-            locale = Locale.forLanguageTag("pl-PL"),
+            locale = Locale.forLanguageTag("vi-VN"),
         )
-        compose.onNodeWithText("Analiza ruchu kamery · 70%").assertExists()
+        compose.onNodeWithText("Đang phân tích chuyển động · 70%").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

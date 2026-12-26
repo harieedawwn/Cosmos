@@ -9,7 +9,11 @@
 | `core/data/` | saving projects, settings |
 | `core/testing/` | helpers for unit tests only: file links and full folders on Windows |
 | `core/designsystem/`, `core/fonts/` | theme and shared controls |
+| `core/designsystem/…/feel/` | every number for touch and motion (`Feel.kt`), haptics, press states |
+| `core/designsystem/…/pad/`, `…/petal/` | the precision pad; the flower menu |
 | `feature/*` | one folder per screen group |
+| `feature/editor/…/track/` | the phone's timeline: main track rules, what is drawn, gestures |
+| `feature/editor/…/tools/`, `…/panel/` | lists of tools, groups and petals; the pad panels under them |
 | `ml/*` | on-device captions, cutout, translation |
 | `benchmark/`, `scripts/` | measurements, checks, setup |
 | `reference/` | other people's code to learn from, never compiled |

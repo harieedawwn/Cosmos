@@ -158,12 +158,12 @@ class AnimateScreenTest {
         compose.onNodeWithTag("animate-loop").assertDoesNotExist()
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun aClipInPolish() {
-        show(sunset, Locale.forLanguageTag("pl-PL"))
-        compose.onNodeWithText("Przybliżenie").assertExists()
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun aClipInVietnamese() {
+        show(sunset, Locale.forLanguageTag("vi-VN"))
+        compose.onNodeWithText("Phóng to").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

@@ -257,10 +257,10 @@ class TabletEditorScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun theHeaderFitsEveryTabletWidthInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
-        assertEquals(emptyList<String>(), headerAtEachWidth("zapis automatyczny"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun theHeaderFitsEveryTabletWidthInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
+        assertEquals(emptyList<String>(), headerAtEachWidth("tự lưu"))
     }
 
     /** What is wrong with the header's texts at each width the issue measured, one line each. */
@@ -360,11 +360,11 @@ class TabletEditorScreenTest {
         assertEquals(listOf("import"), calls)
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun theEditorInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun theEditorInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent {
             ClipraTheme {
                 TabletEditorScreen(
@@ -377,7 +377,7 @@ class TabletEditorScreenTest {
             }
         }
         // The rail and the media bin.
-        compose.onAllNodesWithText("Multimedia").assertCountEquals(2)
+        compose.onAllNodesWithText("Tệp").assertCountEquals(2)
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
@@ -409,17 +409,17 @@ class TabletEditorScreenTest {
                 )
             }
         }
-        val order = listOf("Duplicate", "Copy", "Cut", "Paste", "Speed").map {
+        val order = listOf("Duplicate", "Copy", "Take out", "Paste", "Speed").map {
             compose.onNodeWithTag("tool:$it").getUnclippedBoundsInRoot().left
         }
         assertEquals(order.sorted(), order)
-        listOf("Copy", "Cut", "Paste").forEach {
+        listOf("Copy", "Take out", "Paste").forEach {
             compose.onNodeWithTag("tool:$it").assertIsNotEnabled()
         }
 
         state = state.copy(selectedClipId = "sunset")
         compose.onNodeWithTag("tool:Copy").assertIsEnabled().performScrollTo().performClick()
-        compose.onNodeWithTag("tool:Cut").assertIsEnabled().performScrollTo().performClick()
+        compose.onNodeWithTag("tool:Take out").assertIsEnabled().performScrollTo().performClick()
         compose.onNodeWithTag("tool:Paste").assertIsNotEnabled()
 
         state = state.copy(selectedClipId = null, canPaste = true)
@@ -439,9 +439,9 @@ class TabletEditorScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun theTransportFitsEveryTabletWidthInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun theTransportFitsEveryTabletWidthInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         assertEquals(emptyList<String>(), transportAtEachWidth())
     }
 
@@ -495,9 +495,9 @@ class TabletEditorScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun noTextIsCutAtLargerFontsInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun noTextIsCutAtLargerFontsInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         assertEquals(emptyList<String>(), textsCutAtLargerFonts())
     }
 
@@ -738,9 +738,9 @@ class TabletEditorScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w840dp-h800dp-land-mdpi")
-    fun theEditorAt840DpInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w840dp-h800dp-land-mdpi")
+    fun theEditorAt840DpInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         compose.setContent {
             ClipraTheme {
                 TabletEditorScreen(

@@ -1,0 +1,124 @@
+package tech.idct.clipra.feature.editor.track
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+
+/** What a finger holds on the timeline. */
+enum class Grab { TrimStart, TrimEnd, Move, Keyframe }
+
+/** A clip being trimmed or moved: nothing in the project changes until the finger lifts. */
+@Stable
+class TrackDrag(
+    val grab: Grab,
+    val clip: TrackClip,
+    /** Where the edge, the moved clip's start or the keyframe is before the drag. */
+    val fromUs: Long = if (grab == Grab.TrimEnd) clip.clip.endUs else clip.clip.startUs,
+) {
+    /** Where it is now. */
+    var timeUs by mutableLongStateOf(fromUs)
+
+    /** The top of the moved clip, in dp under the ruler. */
+    var top by mutableFloatStateOf(0f)
+
+    /** What the edge has caught on; negative while it is free. */
+    var snapUs by mutableLongStateOf(-1L)
+
+    val startUs: Long
+        get() = when (grab) {
+            Grab.TrimStart, Grab.Move -> timeUs
+            Grab.TrimEnd, Grab.Keyframe -> clip.clip.startUs
+        }
+    val endUs: Long
+        get() = when (grab) {
+            Grab.TrimStart, Grab.Keyframe -> clip.clip.endUs
+            Grab.TrimEnd -> timeUs
+            Grab.Move -> timeUs + clip.clip.durationUs
+        }
+}
+
+/**
+ * Where the timeline stands. The playhead is fixed in the middle and the clips run under it. The
+ * playhead's time and the zoom are read through functions, by the drawing and by touches only,
+ * so scrubbing, playing and zooming compose nothing.
+ */
+@Stable
+class TrackState(val playheadUs: () -> Long, val dpPerSecond: () -> Float) {
+    var drag by mutableStateOf<TrackDrag?>(null)
+
+    /** How far the rows are scrolled up, in dp. */
+    var scroll by mutableFloatStateOf(0f)
+
+    /** The view in dp, and its corner in the window's root in pixels. */
+    var size by mutableStateOf(Size.Zero)
+    var corner = Offset.Zero
+
+    fun x(timeUs: Long): Float =
+        size.width / 2 + (timeUs - playheadUs()) / 1_000_000f * dpPerSecond()
+
+    fun width(durationUs: Long): Float = durationUs / 1_000_000f * dpPerSecond()
+
+    fun time(x: Float): Long =
+        playheadUs() + ((x - size.width / 2) / dpPerSecond() * 1_000_000).toLong()
+
+    fun duration(dp: Float): Long = (dp / dpPerSecond() * 1_000_000).toLong()
+
+    /** The y of a row in the view. */
+    fun y(top: Float): Float = TrackModel.RULER + top - scroll
+
+    /** The height of all rows, set with the model. */
+    var rowsHeight = 0f
+
+    val maxScroll: Float
+        get() = (rowsHeight + BOTTOM - (size.height - TrackModel.RULER)).coerceAtLeast(0f)
+
+    fun scrollBy(dp: Float) {
+        scroll = (scroll + dp).coerceIn(0f, maxScroll)
+    }
+
+    /** Scrolls as little as it takes to show [row] whole. */
+    fun reveal(row: TrackRow) {
+        val room = size.height - TrackModel.RULER
+        if (room <= 0f) return
+        val lowest = (row.bottom + BOTTOM - room).coerceAtLeast(0f)
+        scroll =
+            scroll.coerceIn(minOf(lowest, row.top), maxOf(lowest, row.top)).coerceIn(0f, maxScroll)
+    }
+
+    private companion object {
+        /** Free under the last row, so it can be reached. */
+        const val BOTTOM = 12f
+    }
+}
+
+/**
+ * The row a moved clip would land on, if it may lie there: pictures anywhere but on a sound's
+ * row, words not on the main track, sounds only among sounds. Taken well over the top row, or
+ * under the last for a sound, it gets a layer of its own (null); anywhere else it stays on its
+ * row.
+ */
+fun TrackModel.dropRow(drag: TrackDrag): TrackRow? {
+    val clip = drag.clip
+    val own = rows[clip.row]
+    val middle = drag.top + own.kind.height / 2
+    val row = rowAt(middle)
+    val sound = own.kind == RowKind.Sound
+    val fits = row?.layer != null && !row.locked && when (row.kind) {
+        RowKind.Sound -> sound
+        RowKind.Main -> clip.clip.isPicture
+        else -> !sound
+    }
+    return when {
+        fits -> row
+        sound && middle > height + OFF_ROWS -> null
+        !sound && middle < -OFF_ROWS -> null
+        else -> own
+    }
+}
+
+private const val OFF_ROWS = 4f

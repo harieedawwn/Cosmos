@@ -127,11 +127,11 @@ class AudioLibraryTest {
         assertEquals(listOf("guitar", "import", "record"), picked)
     }
 
-    /** The Polish board, to see every label fits (#76). */
+    /** The Vietnamese board, to see every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun tabletAudioLibraryInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun tabletAudioLibraryInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }

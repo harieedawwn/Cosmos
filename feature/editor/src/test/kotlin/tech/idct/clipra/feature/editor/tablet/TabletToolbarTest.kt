@@ -33,7 +33,7 @@ import java.util.Locale
 
 /**
  * Snap, Ripple and the zoom stay in view beside the scrolling tools, at the narrowest and the
- * widest tablet widths, in English and Polish (#357).
+ * widest tablet widths, in English and Vietnamese (#357).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-mdpi")
@@ -144,14 +144,14 @@ class TabletToolbarTest {
     fun inEnglish() = staysInView("en-US", "Adjustment clip")
 
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun inPolish() = staysInView("pl-PL", "Klip korekcji")
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun inVietnamese() = staysInView("vi-VN", "Clip chỉnh màu")
 
     @Test
     @Config(qualifiers = "w840dp-h600dp-land-mdpi")
     fun onTheNarrowestTablet() = staysInView("en-US", "Adjustment clip")
 
     @Test
-    @Config(qualifiers = "pl-w840dp-h600dp-land-mdpi")
-    fun onTheNarrowestTabletInPolishAtLargeText() = staysInView("pl-PL", "Klip korekcji", 1.3f)
+    @Config(qualifiers = "vi-w840dp-h600dp-land-mdpi")
+    fun onTheNarrowestTabletInVietnameseAtLargeText() = staysInView("vi-VN", "Clip chỉnh màu", 1.3f)
 }

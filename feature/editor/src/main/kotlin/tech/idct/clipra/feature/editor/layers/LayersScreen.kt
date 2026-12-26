@@ -140,6 +140,8 @@ fun LayersScreen(
     actions: LayersActions,
     preview: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** Takes the place of the clip's name, as the bar with the two modes does. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val colors = ClipraTheme.colors
     val project = state.project
@@ -154,7 +156,7 @@ fun LayersScreen(
             .safeDrawingPadding()
             .testTag("screen:Layers"),
     ) {
-        ScreenHeader(
+        header?.invoke() ?: ScreenHeader(
             title = stringResource(
                 R.string.editor_layers_header,
                 displayName(project, clip),

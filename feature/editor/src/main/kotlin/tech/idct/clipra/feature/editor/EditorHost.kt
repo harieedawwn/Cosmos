@@ -1,0 +1,137 @@
+package tech.idct.clipra.feature.editor
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import tech.idct.clipra.core.engine.preview.PreviewPlayer
+import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.feature.editor.layers.LayerTab
+import tech.idct.clipra.feature.editor.layers.isVisual
+import tech.idct.clipra.feature.editor.panel.EditorPanel
+
+/** A screen open over the editor, working on the selected clip. */
+internal sealed interface EditorBoard {
+    data object Speed : EditorBoard
+
+    data object Stabilize : EditorBoard
+
+    data object Animate : EditorBoard
+
+    /** The Layers board (#19, #20) on one of its tabs. */
+    data class Layers(val tab: LayerTab, val effect: Boolean = false) : EditorBoard
+}
+
+/**
+ * What the open editor does besides editing: playing, the boards over it, and the values a
+ * gesture is changing before they are one edit. Events read the state as it is when they come,
+ * so nothing here is made again while the playhead moves.
+ */
+@Stable
+internal class EditorHost(val viewModel: EditorViewModel, val player: PreviewPlayer) {
+    /** Where the editor leads; set by the route. */
+    lateinit var actions: EditorActions
+
+    /** What a new text says. */
+    var newText = ""
+
+    var playing by mutableStateOf(false)
+
+    /** The board over the editor; null when closed. */
+    var board by mutableStateOf<EditorBoard?>(null)
+    var cropping by mutableStateOf(false)
+
+    /** The panel in the place of the timeline, for the selected clip. */
+    var panel by mutableStateOf<EditorPanel?>(null)
+    var layersSheet by mutableStateOf(false)
+    var missingSheet by mutableStateOf(false)
+
+    // Values a gesture is changing, shown before they are committed as one edit.
+    var liveTransform by mutableStateOf<Transform?>(null)
+    var liveOpacity by mutableStateOf<Float?>(null)
+
+    val state: EditorUiState get() = viewModel.state.value
+    val project: Project? get() = state.project
+    val selected: Clip? get() = state.selectedClipId?.let { project?.findClip(it)?.second }
+    val recording: Boolean get() = state.voiceover?.recording == true
+
+    /** While recording, the timeline stays as it is; the playhead follows the recording. */
+    fun whenNotRecording(action: () -> Unit) {
+        if (!recording) action()
+    }
+
+    fun playPause() {
+        val project = project ?: return
+        if (recording) return
+        if (!playing && state.playheadUs >= project.durationUs) {
+            viewModel.seek(0)
+            player.seekTo(0)
+        }
+        playing = !playing
+    }
+
+    fun export() {
+        viewModel.flush()
+        project?.let { actions.onExport(it.id, state.playheadUs) }
+    }
+
+    fun openLayers(tab: LayerTab, crop: Boolean, effect: Boolean = false) {
+        val clip = selected ?: return
+        playing = false
+        // The handles need the clip on screen.
+        if (!clip.contains(state.playheadUs)) viewModel.seek(clip.startUs)
+        board = EditorBoard.Layers(if (clip.isVisual()) tab else LayerTab.Layers, effect)
+        cropping = crop && clip.isVisual()
+    }
+
+    /** The Effect mode, for the selected clip or the one on top at the playhead. */
+    fun openEffect() {
+        val project = project ?: return
+        if (recording) return
+        val now = state.playheadUs
+        val clip = selected?.takeIf { it.isVisual() }
+            ?: project.layers.asReversed().filterNot { it.hidden }.flatMap { it.clips }
+                .firstOrNull { it.isVisual() && it.contains(now) }
+            ?: project.layers.asReversed().flatMap { it.clips }.firstOrNull { it.isVisual() }
+            ?: return viewModel.say(EditorMessage.NeedsPicture)
+        if (clip.id != state.selectedClipId) viewModel.select(clip.id)
+        openLayers(LayerTab.Transform, crop = false, effect = true)
+    }
+
+    /** Volume or speed of the selected clip, on the pad. */
+    fun openPanel(next: EditorPanel?) {
+        val clip = selected
+        val fits = when (next) {
+            EditorPanel.Volume -> clip != null && project?.hasSound(clip) == true
+            EditorPanel.Speed -> clip?.hasSpeed() == true
+            null -> true
+        }
+        if (fits) panel = next else viewModel.say(EditorMessage.NotAvailable)
+    }
+
+    fun openStabilize() {
+        val clip = selected ?: return
+        if (clip.type != ClipType.Video) return viewModel.say(EditorMessage.NotAvailable)
+        playing = false
+        if (!clip.contains(state.playheadUs)) viewModel.seek(clip.startUs)
+        board = EditorBoard.Stabilize
+    }
+
+    fun closeBoard() {
+        board = null
+        cropping = false
+    }
+
+    fun transformLive(clipId: String, transform: Transform) {
+        liveTransform = transform
+        player.setLiveTransform(clipId, transform)
+    }
+
+    fun opacityLive(clipId: String, opacity: Float) {
+        liveOpacity = opacity
+        player.setLiveOpacity(clipId, opacity)
+    }
+}
