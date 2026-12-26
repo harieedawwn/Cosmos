@@ -39,3 +39,5 @@ The imported base builds on this Windows PC and opens on the user's phone as "Co
 - Spotless bỏ qua `reference/`. `gradlew --stop` ở một phiên tắt daemon của mọi phiên khác.
 - Chưa làm được: cài lên OPPO (hai lần chờ, không có ai bấm Cài đặt). `scripts/phone/smoke.sh` đã biên dịch nhưng CHƯA chạy lần nào trên điện thoại.
 - Còn lại: 1) `./gradlew installBenchmark`, bấm Cài đặt trên điện thoại; 2) chụp màn chính vào `docs/perf/p01-home.png`; 3) `scripts/phone/smoke.sh --note before`, sửa script nếu lỗi; 4) ghi vào Log năm dòng về chỗ nào mượt, chỗ nào không và vì sao; 5) đánh dấu ba mục còn lại, đặt DONE.
+
+Báo cáo: **Đã làm** gỡ quảng cáo/Pro, đổi tên Cosmos, sửa test cho Windows, viết script thử điện thoại. **Đã kiểm tra** `check.sh` qua, APK benchmark build được, tên "Cosmos", không còn quyền quảng cáo hay thanh toán. **Chưa thử được** mọi thứ trên điện thoại: chưa cài, chưa có ảnh, chưa có số đo. **Cậu cần làm** 1) mở khóa OPPO; 2) nhắn "tiếp"; 3) bấm Cài đặt khi máy hỏi. **Tiếp theo** P01 (phần còn lại) · Opus 5.6 · low; P03 và P04 đang chạy ở phiên khác.
