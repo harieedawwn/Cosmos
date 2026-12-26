@@ -1,6 +1,5 @@
 package tech.idct.clipra.feature.settings
 
-import android.app.Activity
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,18 +23,10 @@ import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.core.model.export.VideoCodec
 import tech.idct.clipra.core.models.ModelManager
 import tech.idct.clipra.core.models.ModelStatus
-import tech.idct.clipra.monetization.ads.AdConsent
-import tech.idct.clipra.monetization.billing.ProStore
-import tech.idct.clipra.monetization.billing.RestoreResult
 import javax.inject.Inject
 
 /** What Settings shows (#74). */
 data class SettingsUiState(
-    val pro: Boolean = false,
-    /** Clipra Pro's price from Google Play; null until Play answers. */
-    val proPrice: String? = null,
-    val restoring: Boolean = false,
-    val restore: RestoreResult? = null,
     val exportDefaults: ExportSettings = ExportSettings(),
     /** The codecs this phone encodes at 1080p; the others are offered disabled. */
     val codecs: Set<VideoCodec> = setOf(VideoCodec.H264),
@@ -44,7 +35,6 @@ data class SettingsUiState(
     /** An export reads the cache, so it is not cleared while one runs. */
     val exporting: Boolean = false,
     val modelBytes: Long = 0,
-    val adPrivacyChoices: Boolean = false,
     val version: String = "",
     /** Clipra's own language (#337); [AppLanguage.System] follows the phone. */
     val language: AppLanguage = AppLanguage.System,
@@ -55,8 +45,6 @@ class SettingsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
     private val cache: MediaCache,
-    private val proStore: ProStore,
-    private val consent: AdConsent,
     exports: ExportManager,
     models: ModelManager,
     private val languages: AppLanguages,
@@ -67,21 +55,15 @@ class SettingsViewModel @Inject constructor(
 
     val state: StateFlow<SettingsUiState> = combine(
         local,
-        combine(proStore.isPro, proStore.price, ::Pair),
         settings.exportDefaults,
-        combine(exports.state, consent.state) { export, consent ->
-            (export is ExportState.Running) to consent.privacyOptionsRequired
-        },
+        exports.state.map { it is ExportState.Running },
         models.models.map { list ->
             list.sumOf { (it.status as? ModelStatus.Installed)?.bytes ?: 0L }
         },
-    ) { local, (pro, price), defaults, (exporting, privacy), modelBytes ->
+    ) { local, defaults, exporting, modelBytes ->
         local.copy(
-            pro = pro,
-            proPrice = price,
             exportDefaults = defaults,
             exporting = exporting,
-            adPrivacyChoices = privacy,
             modelBytes = modelBytes,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), local.value)
@@ -94,7 +76,6 @@ class SettingsViewModel @Inject constructor(
             }
             local.value = local.value.copy(codecs = codecs.toSet() + VideoCodec.H264)
         }
-        viewModelScope.launch { proStore.loadPrice() }
     }
 
     fun setExportDefaults(defaults: ExportSettings) {
@@ -118,26 +99,12 @@ class SettingsViewModel @Inject constructor(
         local.value = local.value.copy(language = AppLanguage.of(languages.get()))
     }
 
-    fun restore() {
-        if (local.value.restoring) return
-        viewModelScope.launch {
-            local.value = local.value.copy(restoring = true, restore = null)
-            val result = proStore.refresh()
-            proStore.loadPrice()
-            local.value = local.value.copy(restoring = false, restore = result)
-        }
-    }
-
     fun clearCache() {
         if (state.value.exporting) return
         viewModelScope.launch {
             withContext(Dispatchers.IO) { cache.clear() }
             measureCache()
         }
-    }
-
-    fun adPrivacy(activity: Activity) {
-        viewModelScope.launch { consent.showPrivacyOptions(activity) }
     }
 
     private fun measureCache() {

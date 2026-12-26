@@ -36,15 +36,11 @@ import tech.idct.clipra.feature.editor.EditorScreen
 import tech.idct.clipra.feature.editor.EditorUiState
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.export.EncoderSupport
-import tech.idct.clipra.feature.export.ExportAdsLine
 import tech.idct.clipra.feature.export.ExportScreen
 import tech.idct.clipra.feature.home.HomeActions
 import tech.idct.clipra.feature.home.HomeScreen
 import tech.idct.clipra.feature.home.NewProjectScreen
 import tech.idct.clipra.feature.home.ProjectActions
-import tech.idct.clipra.monetization.ProActions
-import tech.idct.clipra.monetization.ProScreen
-import tech.idct.clipra.monetization.ProUiState
 
 /**
  * The accessibility pass (#75): the Accessibility Test Framework, which Accessibility Scanner
@@ -134,7 +130,7 @@ class AccessibilityTest {
             ),
             nowMillis = 3_600_000,
             aiStatus = null,
-            actions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
+            actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
             projectActions = ProjectActions({}, {}, {}),
         )
     }
@@ -180,15 +176,6 @@ class AccessibilityTest {
             onChange = {},
             onExport = {},
             onBack = {},
-            ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
-        )
-    }
-
-    @Test
-    fun clipraPro() = check {
-        ProScreen(
-            state = ProUiState(price = "10,00 zł"),
-            actions = ProActions({}, {}, {}, {}, {}),
         )
     }
 }

@@ -27,7 +27,7 @@ import kotlin.math.abs
 
 /**
  * Export from originals (#57): a two-clip project renders at the export size, plays, keeps its
- * sound and lands in Movies/Clipra. Logs the real size against the estimate (#56).
+ * sound and lands in Movies/Cosmos. Logs the real size against the estimate (#56).
  */
 @RunWith(AndroidJUnit4::class)
 class ExportRendererTest {
@@ -109,7 +109,7 @@ class ExportRendererTest {
         val projection = arrayOf(MediaStore.Video.Media.RELATIVE_PATH, MediaStore.Video.Media.SIZE)
         context.contentResolver.query(uri, projection, null, null, null)!!.use { cursor ->
             assertTrue(cursor.moveToFirst())
-            assertEquals("Movies/Clipra/", cursor.getString(0))
+            assertEquals("Movies/Cosmos/", cursor.getString(0))
             assertTrue(cursor.getLong(1) > 0)
         }
         context.contentResolver.delete(uri, null, null)

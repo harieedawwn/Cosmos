@@ -86,13 +86,11 @@ fun ExportScreen(
     onExport: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Free users read that two ads play, with a way to Clipra Pro; null for Pro users. */
-    ads: ExportAdsLine? = null,
     /** The cover frame and the filmstrip the tablet shows (#70, TabletExport). */
     preview: ExportPreview = ExportPreview(),
 ) {
     if (LocalWindowLayout.current == WindowLayout.Tablet) {
-        TabletExport(project, settings, support, onChange, onExport, onBack, ads, preview, modifier)
+        TabletExport(project, settings, support, onChange, onExport, onBack, preview, modifier)
         return
     }
     val colors = ClipraTheme.colors
@@ -115,7 +113,7 @@ fun ExportScreen(
             ExportOptions(project, settings, support, onChange)
             AlsoSave(project, settings, onChange)
         }
-        Estimate(project, settings, onExport, ads)
+        Estimate(project, settings, onExport)
     }
 }
 
@@ -341,12 +339,7 @@ private fun ProjectSummary(project: Project, cover: Bitmap?) {
 }
 
 @Composable
-internal fun Estimate(
-    project: Project,
-    settings: ExportSettings,
-    onExport: () -> Unit,
-    ads: ExportAdsLine?,
-) {
+internal fun Estimate(project: Project, settings: ExportSettings, onExport: () -> Unit) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     Column {
@@ -396,48 +389,7 @@ internal fun Estimate(
                     .heightIn(min = 56.dp)
                     .testTag("export-to-gallery"),
             )
-            ads?.let { AdsLine(it) }
         }
-    }
-}
-
-/** What the line under Export to Gallery says to a free user. */
-class ExportAdsLine(val proPrice: String?, val onPro: () -> Unit)
-
-/** "Two short ads play while it exports. Remove for 10,00 zł", leading to Clipra Pro. */
-@Composable
-private fun AdsLine(line: ExportAdsLine) {
-    val colors = ClipraTheme.colors
-    val type = ClipraTheme.typography
-    val remove = line.proPrice?.let { stringResource(R.string.export_ads_remove_for, it) }
-        ?: stringResource(R.string.export_ads_remove)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clip(ClipraTheme.shapes.button)
-            .clickable(role = Role.Button, onClick = line.onPro)
-            .testTag("export-ads-line"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ClipraIcon(
-            icon = ClipraIcons.Crown,
-            contentDescription = null,
-            tint = colors.accent,
-            size = 14.dp,
-        )
-        Text(
-            text = buildAnnotatedString {
-                append(stringResource(R.string.export_ads_line))
-                append(' ')
-                withStyle(SpanStyle(color = colors.accent, fontWeight = FontWeight.SemiBold)) {
-                    append(remove)
-                }
-            },
-            style = type.caption,
-            color = colors.textSecondary,
-        )
     }
 }
 

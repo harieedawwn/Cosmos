@@ -224,7 +224,7 @@
     <string name="editor_tablet_gallery">Galeria</string>
     <string name="editor_tablet_bin_empty">Na razie nic tu nie ma. Zaimportuj zdjęcia, filmy lub dźwięki.</string>
     <string name="editor_tablet_bin_hint">Dotknij, aby dodać w miejscu głowicy, na najniższej warstwie z miejscem.</string>
-    <string name="editor_tablet_gallery_hint">Wybierz zdjęcia i filmy z tego urządzenia. Clipra widzi tylko to, co wybierzesz.</string>
+    <string name="editor_tablet_gallery_hint">Wybierz zdjęcia i filmy z tego urządzenia. Cosmos widzi tylko to, co wybierzesz.</string>
     <string name="editor_tablet_open_gallery">Otwórz galerię</string>
     <string name="editor_tablet_add_media">Dodaj %1$s w miejscu głowicy</string>
     <string name="editor_tablet_photo_badge">ZDJ</string>
@@ -298,7 +298,7 @@
 
     <!-- Brakujące pliki (#216) -->
     <string name="editor_missing_title">Brakujące pliki</string>
-    <string name="editor_missing_hint">Clipra nie może otworzyć tych plików. Wskaż każdy z nich ponownie, a wszystkie jego klipy wrócą z cięciami, prędkością i efektami.</string>
+    <string name="editor_missing_hint">Cosmos nie może otworzyć tych plików. Wskaż każdy z nich ponownie, a wszystkie jego klipy wrócą z cięciami, prędkością i efektami.</string>
     <string name="editor_missing_find">Znajdź plik</string>
     <string name="editor_missing_taken">Z dnia %1$s</string>
     <string name="editor_missing_unused">Nie ma go na osi czasu</string>

@@ -66,7 +66,6 @@ internal fun TabletExport(
     onChange: (ExportSettings) -> Unit,
     onExport: () -> Unit,
     onBack: () -> Unit,
-    ads: ExportAdsLine?,
     preview: ExportPreview,
     modifier: Modifier = Modifier,
 ) {
@@ -166,7 +165,7 @@ internal fun TabletExport(
                 ) {
                     ExportOptions(project, settings, support, onChange)
                 }
-                Estimate(project, settings, onExport, ads)
+                Estimate(project, settings, onExport)
                 Text(
                     text = stringResource(R.string.export_tablet_note),
                     style = type.caption,

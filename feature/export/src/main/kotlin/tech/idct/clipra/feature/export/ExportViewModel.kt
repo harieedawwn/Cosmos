@@ -14,7 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,8 +33,6 @@ import tech.idct.clipra.core.model.Resolution
 import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.core.model.export.LeftOutClip
 import tech.idct.clipra.core.model.export.VideoCodec
-import tech.idct.clipra.monetization.ads.ExportAds
-import tech.idct.clipra.monetization.billing.ProStore
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -43,10 +40,6 @@ data class ExportUiState(
     val project: Project? = null,
     val settings: ExportSettings = ExportSettings(),
     val support: EncoderSupport = EncoderSupport(),
-    /** Clipra Pro: no ads, so no line about them. */
-    val pro: Boolean = false,
-    /** Clipra Pro's price from Google Play, for "Remove for"; null until Play answers. */
-    val proPrice: String? = null,
     /**
      * The cover frame, in the phone's header and the tablet's preview, and the frames along the
      * project, which the tablet shows (#70).
@@ -66,9 +59,7 @@ class ExportViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val cache: MediaCache,
     private val projects: OpenProjects,
-    private val proStore: ProStore,
     private val settings: SettingsRepository,
-    exportAds: ExportAds,
     @param:ApplicationScope private val appScope: CoroutineScope,
     savedState: SavedStateHandle,
 ) : ViewModel() {
@@ -97,14 +88,6 @@ class ExportViewModel @Inject constructor(
             // The cover is the frame at the playhead (#59).
             change(wanted.copy(coverUs = playheadUs))
             drawCover(playheadUs)
-        }
-        // Ad 1 loads while the settings are chosen, so it is not late (rule 10).
-        viewModelScope.launch { exportAds.prepare() }
-        viewModelScope.launch { proStore.loadPrice() }
-        viewModelScope.launch {
-            combine(proStore.isPro, proStore.price, ::Pair).collect { (pro, price) ->
-                mutableState.update { it.copy(pro = pro, proPrice = price) }
-            }
         }
     }
 

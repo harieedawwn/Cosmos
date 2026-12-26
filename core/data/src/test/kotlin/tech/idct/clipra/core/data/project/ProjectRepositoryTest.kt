@@ -28,6 +28,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +61,7 @@ import tech.idct.clipra.core.model.edit.RelinkMedia
 import tech.idct.clipra.core.model.edit.RenameProject
 import tech.idct.clipra.core.model.edit.SetLayerLocked
 import tech.idct.clipra.core.model.export.RunningExport
+import tech.idct.clipra.core.testing.takeWrites
 import java.io.File
 import java.net.URI
 import java.nio.file.Files
@@ -100,7 +102,7 @@ class ProjectRepositoryTest {
 
     @After
     fun tearDown() {
-        readOnly.forEach { it.setWritable(true) }
+        readOnly.forEach { it.takeWrites(true) }
         database.close()
     }
 
@@ -110,13 +112,13 @@ class ProjectRepositoryTest {
     /** Project [id] can't be saved any more, as on a full phone: its folder refuses writes. */
     private fun full(id: String) {
         val projectFolder = File(directory, id)
-        assertTrue(projectFolder.setWritable(false))
+        assertTrue(projectFolder.takeWrites(false))
         readOnly += projectFolder
     }
 
     /** Room again for project [id]: its folder takes writes. */
     private fun room(id: String) {
-        File(directory, id).setWritable(true)
+        File(directory, id).takeWrites(true)
     }
 
     @Test
@@ -733,7 +735,7 @@ class ProjectRepositoryTest {
         val linked = copy("linked.mp4")
         val unlinked = copy("unlinked.mp4")
         val other = repository.create("Other", Format())
-        val link = MediaAsset("linked", "file://${linked.absolutePath}", MediaKind.Video)
+        val link = MediaAsset("linked", "file://${linked.toURI().path}", MediaKind.Video)
         repository.save(other.copy(media = listOf(link)))
         val project = repository.create("Opened", Format())
         val open = OpenProjects(repository, backgroundScope)
@@ -775,6 +777,8 @@ class ProjectRepositoryTest {
         Files.createSymbolicLink(folderLink, outside.toPath())
         val fileLink = File(copies.folder, "elsewhere.mp4").toPath()
         Files.createSymbolicLink(fileLink, elsewhere.toPath())
+        // Java before 24 does not follow links in canonicalFile on Windows; Android does.
+        assumeTrue(fileLink.toFile().canonicalFile == elsewhere.canonicalFile)
         val deeper = File(copies.folder, "deeper/abc.mp4").apply {
             parentFile!!.mkdirs()
             writeText("deeper")

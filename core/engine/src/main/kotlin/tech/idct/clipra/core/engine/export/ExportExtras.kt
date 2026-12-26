@@ -29,8 +29,8 @@ data class SavedExtra(val extra: ExportExtra, val fileName: String, val uri: Str
 
 /**
  * Saves the files that go with an export (#59), named like the video: the cover frame as a .jpg
- * in Pictures/Clipra, the sound alone as an .m4a in Music/Clipra, and the captions (.srt) and the
- * project (.otio) in Download/Clipra, where each kind of file belongs on Android. Each is saved
+ * in Pictures/Cosmos, the sound alone as an .m4a in Music/Cosmos, and the captions (.srt) and the
+ * project (.otio) in Download/Cosmos, where each kind of file belongs on Android. Each is saved
  * on its own: one that can't be made leaves the video and the others as they are.
  */
 internal class ExportExtras(private val context: Context) {
@@ -120,7 +120,7 @@ internal class ExportExtras(private val context: Context) {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "$baseName.${extra.extension}")
             put(MediaStore.MediaColumns.MIME_TYPE, extra.mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/Clipra")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/Cosmos")
         }
         val uri = files.save(collection, values, inserted, deleted, write)
         return SavedExtra(extra, displayName(uri) ?: "$baseName.${extra.extension}", uri.toString())

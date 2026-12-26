@@ -3,6 +3,7 @@ package tech.idct.clipra.core.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -37,12 +38,13 @@ class SharedCopiesTest {
         }
 
         assertEquals(copy.canonicalFile, copies.copyAt(copy.toURI().toString()))
-        assertEquals(copy.canonicalFile, copies.copyAt("file://${copy.absolutePath}"))
+        assertEquals(copy.canonicalFile, copies.copyAt("file://${copy.toURI().path}"))
+        val inside = copies.folder.toURI().path.removeSuffix("/")
         // Anywhere else in app storage, a path that climbs out, deeper inside, other schemes.
         assertNull(copies.copyAt(project.toURI().toString()))
-        assertNull(copies.copyAt("file://${copies.folder.absolutePath}/../projects/p/project.json"))
-        assertNull(copies.copyAt("file://${copies.folder.absolutePath}/deeper/ab12.mp4"))
-        assertNull(copies.copyAt("file://${copies.folder.absolutePath}"))
+        assertNull(copies.copyAt("file://$inside/../projects/p/project.json"))
+        assertNull(copies.copyAt("file://$inside/deeper/ab12.mp4"))
+        assertNull(copies.copyAt("file://$inside"))
         assertNull(copies.copyAt("content://com.android.providers.media.documents/document/1"))
         assertNull(copies.copyAt("not a link"))
     }
@@ -53,6 +55,8 @@ class SharedCopiesTest {
         val outside = temporary.newFile("outside.mp4")
         val link = File(copies.folder, "ab12.mp4")
         Files.createSymbolicLink(link.toPath(), outside.toPath())
+        // Java before 24 does not follow links in canonicalFile on Windows; Android does.
+        assumeTrue(link.canonicalFile == outside.canonicalFile)
 
         assertNull(copies.copyAt(link.toURI().toString()))
     }

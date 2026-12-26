@@ -58,17 +58,7 @@ import tech.idct.clipra.core.model.export.CaptionMode
 import tech.idct.clipra.core.model.export.ExportExtra
 import tech.idct.clipra.core.model.export.ExportQuality
 import tech.idct.clipra.core.model.export.ExportSettings
-import tech.idct.clipra.monetization.Entitlement
-import tech.idct.clipra.monetization.ads.AdConsent
-import tech.idct.clipra.monetization.ads.AdsGateway
-import tech.idct.clipra.monetization.ads.ConsentGateway
-import tech.idct.clipra.monetization.ads.ExportAds
-import tech.idct.clipra.monetization.billing.BillingGateway
-import tech.idct.clipra.monetization.billing.LaunchResult
-import tech.idct.clipra.monetization.billing.ProStore
-import tech.idct.clipra.monetization.billing.PurchaseUpdate
-import tech.idct.clipra.monetization.billing.PurchaseVerifier
-import tech.idct.clipra.monetization.billing.StorePurchase
+import tech.idct.clipra.core.testing.takeWrites
 import java.io.File
 
 /**
@@ -96,7 +86,7 @@ class ExportKeepsSettingsTest {
     /** The project ids the export was handed over for. */
     private val started = mutableListOf<String>()
 
-    /** A fresh name per [export], so its settings and Pro datastores never share a file. */
+    /** A fresh name per [export], so its settings never share a file. */
     private var exportsMade = 0
 
     @Before
@@ -125,7 +115,7 @@ class ExportKeepsSettingsTest {
 
     @After
     fun tearDown() {
-        projectFolder().setWritable(true)
+        projectFolder().takeWrites(true)
         scope.cancel()
         appScope.cancel()
     }
@@ -152,14 +142,14 @@ class ExportKeepsSettingsTest {
     @Test
     fun anUnsavedEditIsOnTheScreenAndInTheExport() {
         val session = openAsEditor()
-        assertTrue(projectFolder().setWritable(false))
+        assertTrue(projectFolder().takeWrites(false))
         session.edit(SetLayerHidden("L1", hidden = true))
 
         val export = export()
         assertTrue(export.state.value.project!!.layers.first { it.id == "L1" }.hidden)
         val chosen = chooseSettings(export)
 
-        assertTrue(projectFolder().setWritable(true))
+        assertTrue(projectFolder().takeWrites(true))
         export.start { id ->
             val read = files.read(id)!!
             assertTrue(read.layers.first { it.id == "L1" }.hidden)
@@ -242,30 +232,11 @@ class ExportKeepsSettingsTest {
     private fun export(playheadUs: Long = 0L): ExportViewModel {
         val seq = exportsMade++
         val settings = SettingsRepository(store("settings-$seq"))
-        val proStore = ProStore(
-            NoBilling,
-            PurchaseVerifier("", trustUnsigned = true),
-            store("pro-$seq"),
-            scope,
-        )
-        val entitlement = object : Entitlement {
-            override val isPro: Flow<Boolean> = flowOf(false)
-        }
-        val exportAds = ExportAds(
-            ads = NoAds,
-            consent = AdConsent(NoConsent, entitlement),
-            entitlement = entitlement,
-            online = { false },
-            clock = { 0L },
-            scope = scope,
-        )
         return ExportViewModel(
             context = context,
             cache = MediaCache(folder.newFolder()),
             projects = projects,
-            proStore = proStore,
             settings = settings,
-            exportAds = exportAds,
             appScope = appScope,
             savedState = SavedStateHandle(
                 mapOf("projectId" to project.id, "playheadUs" to playheadUs),
@@ -316,41 +287,6 @@ class ExportKeepsSettingsTest {
             Thread.sleep(10)
         }
         error("Never got there")
-    }
-
-    private object NoBilling : BillingGateway {
-        override val updates: Flow<PurchaseUpdate> = emptyFlow()
-
-        override suspend fun queryPurchases(): List<StorePurchase>? = null
-
-        override suspend fun proPrice(): String? = null
-
-        override suspend fun launchPurchase(activity: Activity) = LaunchResult.Unavailable
-
-        override suspend fun acknowledge(token: String) = false
-    }
-
-    private object NoAds : AdsGateway {
-        override suspend fun preload() = Unit
-
-        override fun stop() = Unit
-
-        override suspend fun show(
-            activity: Activity,
-            timeoutMs: Long,
-            stillWatching: () -> Boolean,
-        ) = false
-    }
-
-    private object NoConsent : ConsentGateway {
-        override suspend fun update(activity: Activity) = false
-
-        override suspend fun showFormIfRequired(activity: Activity) = Unit
-
-        override suspend fun showPrivacyOptions(activity: Activity) = Unit
-
-        override val canRequestAds = false
-        override val privacyOptionsRequired = false
     }
 
     /** Home's index, which Export doesn't read. */

@@ -225,7 +225,7 @@
     <string name="editor_tablet_gallery">Gallery</string>
     <string name="editor_tablet_bin_empty">Nothing here yet. Import photos, videos or sounds.</string>
     <string name="editor_tablet_bin_hint">Tap to add at the playhead, on the lowest layer with room.</string>
-    <string name="editor_tablet_gallery_hint">Pick photos and videos from this device. Clipra sees only what you pick.</string>
+    <string name="editor_tablet_gallery_hint">Pick photos and videos from this device. Cosmos sees only what you pick.</string>
     <string name="editor_tablet_open_gallery">Open the gallery</string>
     <string name="editor_tablet_add_media">Add %1$s at the playhead</string>
     <string name="editor_tablet_photo_badge">IMG</string>
@@ -297,7 +297,7 @@
 
     <!-- Missing media (#216) -->
     <string name="editor_missing_title">Missing media</string>
-    <string name="editor_missing_hint">Clipra can\'t open these files. Find each one again and all its clips come back with their cuts, speed and effects.</string>
+    <string name="editor_missing_hint">Cosmos can\'t open these files. Find each one again and all its clips come back with their cuts, speed and effects.</string>
     <string name="editor_missing_find">Find file</string>
     <string name="editor_missing_taken">Taken %1$s</string>
     <string name="editor_missing_unused">Not on the timeline</string>

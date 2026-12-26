@@ -72,6 +72,7 @@ import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Recordings
 import tech.idct.clipra.core.model.SharedCopies
 import tech.idct.clipra.core.models.ModelStore
+import tech.idct.clipra.core.testing.takeWrites
 import java.io.File
 import java.util.Collections
 import kotlin.coroutines.CoroutineContext
@@ -128,7 +129,7 @@ class EditorCloseTest {
     @After
     fun tearDown() {
         scope.cancel()
-        projectFolder().setWritable(true)
+        projectFolder().takeWrites(true)
         work.close(background)
         watchers.cancel()
         background.cancel()
@@ -181,7 +182,7 @@ class EditorCloseTest {
         val editor = editor()
         showEditor(editor)
         failingEdit(editor)
-        assertTrue(projectFolder().setWritable(true))
+        assertTrue(projectFolder().takeWrites(true))
 
         clickClose()
         awaitUntil { closed > 0 }
@@ -247,7 +248,7 @@ class EditorCloseTest {
         assertEquals(0, closed)
 
         // Room again, and the edits are saved; the editor hears it.
-        assertTrue(projectFolder().setWritable(true))
+        assertTrue(projectFolder().takeWrites(true))
         assertTrue(flushNow(session))
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -277,7 +278,7 @@ class EditorCloseTest {
             // The editor holds it already: this acquire and release only look at it.
             projects.acquire(project.id)!!.also { projects.release(project.id) }
         }
-        assertTrue(projectFolder().setWritable(false))
+        assertTrue(projectFolder().takeWrites(false))
         // A message still shown would hide the one the failure brings.
         editor.dismissMessage()
         shadowOf(Looper.getMainLooper()).idle()

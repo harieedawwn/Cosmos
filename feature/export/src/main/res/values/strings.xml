@@ -41,7 +41,7 @@
     <string name="export_paused">Paused</string>
     <string name="export_starting">Starting</string>
     <string name="export_settings_line">%1$s · %2$d×%3$d · %4$d fps · from originals</string>
-    <string name="export_leave_title">You can leave Clipra</string>
+    <string name="export_leave_title">You can leave Cosmos</string>
     <string name="export_leave_body">Export keeps going in the background. You\'ll get a notification when the video is in your Gallery.</string>
     <string name="export_saving">Saving</string>
     <string name="export_failed_title">The export didn\'t finish</string>
@@ -56,18 +56,7 @@
     <string name="export_notification_failed">The export didn\'t finish</string>
     <string name="export_share">Share</string>
     <string name="export_open_gallery">Open Gallery</string>
-    <string name="export_pro_title">Export without ads next time</string>
-    <string name="export_pro_subtitle">Clipra Pro · one payment</string>
     <string name="export_play">Play</string>
-    <string name="export_ads_line">Two short ads play while it exports.</string>
-    <string name="export_ads_remove_for">Remove for %1$s</string>
-    <string name="export_ads_remove">Remove them with Clipra Pro</string>
-    <string name="export_finished_title">Export finished</string>
-    <string name="export_saved_to_gallery">Saved to Gallery</string>
-    <string name="export_file_done">Done</string>
-    <string name="export_see_video">See your video</string>
-    <string name="export_ad_note">A short ad plays first. Clipra Pro removes it.</string>
-    <string name="export_pro_subtitle_price">Clipra Pro · %1$s, one payment</string>
     <string name="export_also_save">Also save</string>
     <string name="export_extra_captions">Captions .srt</string>
     <string name="export_extra_audio">Audio only .m4a</string>
@@ -82,7 +71,7 @@
     <string name="export_tablet_note">Renders from original media, not proxies. Keeps going in the background.</string>
     <string name="export_cover_strip">The project\'s frames: tap one to make it the cover</string>
     <string name="export_left_out_title">Some media is missing</string>
-    <string name="export_left_out_body">Clipra can\'t open the files of these clips any more. The video would be made without them.</string>
+    <string name="export_left_out_body">Cosmos can\'t open the files of these clips any more. The video would be made without them.</string>
     <string name="export_left_out_clip">%1$s · L%2$d · %3$s-%4$s</string>
     <string name="export_left_out_video">Video</string>
     <string name="export_left_out_photo">Photo</string>

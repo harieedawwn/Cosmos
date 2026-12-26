@@ -12,6 +12,7 @@ dependencies {
     api(project(":core:model"))
     implementation(libs.androidx.datastore.preferences)
 
+    testImplementation(project(":core:testing"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)

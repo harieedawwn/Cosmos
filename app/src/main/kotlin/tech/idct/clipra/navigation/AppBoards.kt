@@ -12,7 +12,6 @@ import tech.idct.clipra.feature.home.HomeBoards
 import tech.idct.clipra.feature.models.ModelsBoards
 import tech.idct.clipra.feature.settings.SettingsRoute
 import tech.idct.clipra.feature.text.TextBoards
-import tech.idct.clipra.monetization.MonetizationBoards
 
 @Serializable
 data object BoardIndexRoute
@@ -45,7 +44,7 @@ internal object AppBoards {
 }
 
 internal object AllBoards {
-    /** Every phone board in design/README.md, in the order it lists them. */
+    /** Every phone board, in the order the app leads to them. */
     val phone: List<Board> = listOf(
         ModelsBoards.onboarding,
         HomeBoards.main,
@@ -63,12 +62,9 @@ internal object AllBoards {
         EffectsBoards.cutout,
         EffectsBoards.reframe,
         ExportBoards.export,
-        MonetizationBoards.adStart,
         ExportBoards.exportProgress,
-        MonetizationBoards.adFinish,
         ExportBoards.exportDone,
         AudioBoards.audio,
-        MonetizationBoards.pro,
         ModelsBoards.models,
     )
 }

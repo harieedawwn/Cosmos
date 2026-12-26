@@ -31,7 +31,6 @@ import tech.idct.clipra.core.designsystem.component.ReadableWidth
 import tech.idct.clipra.core.designsystem.placeholder.Board
 import tech.idct.clipra.core.engine.export.ExportManager
 import tech.idct.clipra.core.engine.export.ExportState
-import tech.idct.clipra.monetization.billing.ProStore
 import javax.inject.Inject
 
 /**
@@ -49,7 +48,7 @@ data class ExportProgressRoute(val projectId: String? = null)
 data object ExportDoneRoute
 
 /**
- * The boards this module builds, from design/README.md ("Export with two ads").
+ * The boards this module builds.
  */
 object ExportBoards {
     val export = Board(id = "Export", title = R.string.export_title_export, route = ExportRoute())
@@ -74,7 +73,6 @@ class ExportActions(
     /** Leaves the progress screen; the export carries on. */
     val onKeepEditing: () -> Unit,
     val onDone: () -> Unit,
-    val onPro: () -> Unit,
     /**
      * Back to the editor with its Missing media sheet open, to find the files an export would
      * leave out (#212, #216); null where there is no editor to go back to.
@@ -108,7 +106,6 @@ private fun ExportRoute(actions: ExportActions, viewModel: ExportViewModel = hil
         onChange = viewModel::change,
         onExport = { viewModel.start(actions.onStarted) },
         onBack = actions.onBack,
-        ads = if (state.pro) null else ExportAdsLine(state.proPrice, actions.onPro),
         preview = ExportPreview(
             cover = state.cover,
             strip = state.strip,
@@ -142,9 +139,6 @@ private fun ExportProgressRoute(
         return
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val startAd by viewModel.startAd.collectAsStateWithLifecycle()
-    val finishAd by viewModel.finishAd.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val askNotifications =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
@@ -155,12 +149,9 @@ private fun ExportProgressRoute(
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    LaunchedEffect(startAd) {
-        if (startAd) context.findActivity()?.let(viewModel::showStartAd)
-    }
-    // Without Ad 2 to come, a finished export opens the saved video at once.
-    LaunchedEffect(state, finishAd) {
-        if (state is ExportState.Done && finishAd == false) actions.onDone()
+    // A finished export opens the saved video at once.
+    LaunchedEffect(state) {
+        if (state is ExportState.Done) actions.onDone()
     }
     LifecycleResumeEffect(Unit) {
         viewModel.setVisible(true)
@@ -177,24 +168,17 @@ private fun ExportProgressRoute(
                 viewModel.cancel()
                 actions.onKeepEditing()
             },
-            finished = finishAd == true,
-            onSeeVideo = { context.findActivity()?.let { viewModel.seeVideo(it, actions.onDone) } },
         )
     }
 }
 
 @HiltViewModel
-class SavedViewModel @Inject constructor(
-    exports: ExportManager,
-    proStore: ProStore,
-    savedState: SavedStateHandle,
-) : ViewModel() {
+class SavedViewModel @Inject constructor(exports: ExportManager, savedState: SavedStateHandle) :
+    ViewModel() {
     /** The finished export this screen opened for; null from the screen index. */
     val saved: ExportState.Done? by savedState.saved(key = "saved") {
         exports.state.value as? ExportState.Done
     }
-    val pro: Flow<Boolean> = proStore.isPro
-    val proPrice: StateFlow<String?> = proStore.price
 
     init {
         // Seen now, so a tap on the notification does not open it again. Another export, from
@@ -209,8 +193,6 @@ private fun SavedRoute(
     actions: ExportActions,
     viewModel: SavedViewModel = hiltViewModel(),
 ) {
-    val pro by viewModel.pro.collectAsStateWithLifecycle(initialValue = true)
-    val proPrice by viewModel.proPrice.collectAsStateWithLifecycle()
     val saved = viewModel.saved
     if (saved == null) {
         // Opened from the screen index without an export.
@@ -222,20 +204,11 @@ private fun SavedRoute(
     ReadableWidth {
         SavedScreen(
             saved = saved,
-            showPro = !pro,
-            proPrice = proPrice,
             onShare = { shareVideo(context, uri) },
             onOpenGallery = { openInGallery(context, uri) },
-            onPro = actions.onPro,
             onBackToEditing = actions.onKeepEditing,
         )
     }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 /** Frames in the tablet's filmstrip (#70). */

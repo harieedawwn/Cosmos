@@ -24,7 +24,6 @@ import tech.idct.clipra.feature.editor.EditorRoute
 import tech.idct.clipra.feature.export.ExportDoneRoute
 import tech.idct.clipra.feature.export.ExportProgressRoute
 import tech.idct.clipra.feature.home.MainRoute
-import tech.idct.clipra.monetization.ProRoute
 
 /** Where a tap on the export notification leads (#431), from the editor open over Home. */
 @RunWith(AndroidJUnit4::class)
@@ -42,7 +41,6 @@ class OpenExportTest {
             composable<EditorRoute> {}
             composable<ExportProgressRoute> {}
             composable<ExportDoneRoute> {}
-            composable<ProRoute> {}
         }
         navigation.navigate(EditorRoute("p"))
     }
@@ -98,7 +96,7 @@ class OpenExportTest {
         navigation.openExport(ExportState.Idle)
 
         assertEquals(saved, entry().id)
-        navigation.navigate(ProRoute)
+        navigation.navigate(EditorRoute("other"))
 
         navigation.openExport(ExportState.Idle)
 
@@ -107,7 +105,7 @@ class OpenExportTest {
         assertInTheEditor()
     }
 
-    /** A new screen, which goes on to the saved video without an ad. */
+    /** A new screen, which goes on to the saved video. */
     @Test
     fun aProgressScreenOfAFinishedExportIsReplaced() {
         navigation.navigate(ExportProgressRoute("p"))

@@ -23,6 +23,7 @@ import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.SharedCopies
 import tech.idct.clipra.core.model.VoiceCleanup
 import tech.idct.clipra.core.model.VoiceEngine
+import tech.idct.clipra.core.testing.linkPath
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -298,7 +299,7 @@ class OldTimesTest {
         padding: Int? = null,
     ): Uri {
         val uri = Uri.fromFile(file)
-        val opened = DataSource.toDataSource(file.path)
+        val opened = DataSource.toDataSource(file.linkPath)
         if (video) {
             val picture = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 320, 180)
             ShadowMediaExtractor.addTrack(opened, picture, ByteArray(8))

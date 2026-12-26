@@ -33,7 +33,6 @@ import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.HeaderNavigation
 import tech.idct.clipra.core.designsystem.component.OnDeviceCard
-import tech.idct.clipra.core.designsystem.component.ProCard
 import tech.idct.clipra.core.designsystem.component.ScreenHeader
 import tech.idct.clipra.core.designsystem.component.Segment
 import tech.idct.clipra.core.designsystem.component.SegmentedControl
@@ -43,31 +42,22 @@ import tech.idct.clipra.core.model.export.CaptionMode
 import tech.idct.clipra.core.model.export.ExportQuality
 import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.core.model.export.VideoCodec
-import tech.idct.clipra.monetization.billing.RestoreResult
-import tech.idct.clipra.monetization.R as MonetizationR
 
 /** What Settings can do. */
 class SettingsActions(
     val onBack: () -> Unit,
-    val onPro: () -> Unit,
-    val onRestore: () -> Unit,
     val onExportDefaults: (ExportSettings) -> Unit,
     val onClearCache: () -> Unit,
     val onModels: () -> Unit,
-    val onAdPrivacy: () -> Unit,
     val onLicenses: () -> Unit,
-    /** Opens Clipra's privacy policy on idct.tech, as Google Play asks the app to link it. */
-    val onPrivacyPolicy: () -> Unit = {},
-    /** Opens About Clipra (#284): who makes it, support and feedback. */
-    val onAbout: () -> Unit = {},
     /** Chooses Clipra's language (#337). */
     val onLanguage: (AppLanguage) -> Unit = {},
 )
 
 /**
- * Settings (#74; no board in the design, built from the design system): Clipra Pro and Restore,
- * the language (#337), export defaults, storage (proxies and caches, AI models), privacy and
- * about (About Clipra, #284, and the licenses).
+ * Settings (#74; no board in the design, built from the design system): the language
+ * (#337), export defaults, storage (proxies and caches, AI models), privacy and about (the licenses
+ * and the version).
  */
 @Composable
 fun SettingsScreen(
@@ -98,42 +88,6 @@ fun SettingsScreen(
                 .padding(top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ProCard(
-                title = stringResource(
-                    if (state.pro) R.string.settings_pro_owned else R.string.settings_pro,
-                ),
-                subtitle = when {
-                    state.pro -> stringResource(R.string.settings_pro_owned_detail)
-
-                    state.proPrice != null ->
-                        stringResource(R.string.settings_pro_detail_price, state.proPrice)
-
-                    else -> stringResource(R.string.settings_pro_detail)
-                },
-                onClick = actions.onPro,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("settings-pro"),
-                action = { Chevron() },
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextAction(
-                    text = stringResource(MonetizationR.string.monetization_pro_restore),
-                    onClick = actions.onRestore,
-                    modifier = Modifier.testTag("settings-restore"),
-                )
-                restoreLine(state)?.let {
-                    Text(
-                        text = it,
-                        style = ClipraTheme.typography.caption,
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("settings-restore-result"),
-                    )
-                }
-            }
-
             SectionLabel(R.string.settings_language)
             SegmentedControl(
                 segments = AppLanguage.entries.map { Segment(it.label()) },
@@ -179,25 +133,8 @@ fun SettingsScreen(
                 icon = ClipraIcons.OnDevice,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (state.adPrivacyChoices) {
-                SettingsRow(
-                    title = stringResource(MonetizationR.string.monetization_ad_privacy),
-                    tag = "settings-ad-privacy",
-                    onClick = actions.onAdPrivacy,
-                ) { Chevron() }
-            }
-            SettingsRow(
-                title = stringResource(R.string.settings_privacy_policy),
-                tag = "settings-privacy-policy",
-                onClick = actions.onPrivacyPolicy,
-            ) { Chevron() }
 
             SectionLabel(R.string.settings_about)
-            SettingsRow(
-                title = stringResource(R.string.settings_about_clipra),
-                tag = "settings-about-clipra",
-                onClick = actions.onAbout,
-            ) { Chevron() }
             SettingsRow(
                 title = stringResource(R.string.settings_licenses),
                 tag = "settings-licenses",
@@ -346,7 +283,7 @@ private fun Chevron() {
 }
 
 @Composable
-internal fun SectionLabel(text: Int) {
+private fun SectionLabel(text: Int) {
     Text(
         text = stringResource(text),
         style = ClipraTheme.typography.sectionLabel,
@@ -371,22 +308,6 @@ private fun Note(text: Int) {
         style = ClipraTheme.typography.caption,
         color = ClipraTheme.colors.textTertiary,
     )
-}
-
-@Composable
-private fun restoreLine(state: SettingsUiState): String? = when {
-    state.restoring -> stringResource(R.string.settings_restoring)
-
-    state.restore == RestoreResult.Owned ->
-        stringResource(MonetizationR.string.monetization_pro_restored)
-
-    state.restore == RestoreResult.NotOwned ->
-        stringResource(MonetizationR.string.monetization_pro_nothing_to_restore)
-
-    state.restore == RestoreResult.Unavailable ->
-        stringResource(MonetizationR.string.monetization_pro_unavailable)
-
-    else -> null
 }
 
 private val CacheNote = R.string.settings_cache_note

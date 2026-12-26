@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="models_title_onboarding">Witaj w Clipra</string>
+    <string name="models_title_onboarding">Witaj w Cosmos</string>
     <string name="models_title_models">Modele AI</string>
     <string name="models_storage">modeli mowy i głosu na tym telefonie</string>
     <string name="models_offline">Śledzenie twarzy i obiektów jest wbudowane. Wszystko działa offline i nic, co edytujesz, nie jest nigdzie wysyłane.</string>
@@ -25,10 +25,10 @@
     <string name="models_remove_title">Usunąć %1$s?</string>
     <string name="models_remove_body">Jego pliki zostaną usunięte z telefonu. Możesz pobrać go ponownie w każdej chwili.</string>
     <string name="models_remove">Usuń</string>
-    <string name="models_onboarding_brand">Clipra</string>
+    <string name="models_onboarding_brand">Cosmos</string>
     <string name="models_onboarding_promise">Bez konta.\nBez wysyłania.</string>
     <string name="models_onboarding_no_watermark">Bez znaku wodnego.</string>
-    <string name="models_onboarding_body">Clipra edytuje i uruchamia AI na tym telefonie. Twoje nagrania zostają u Ciebie.</string>
+    <string name="models_onboarding_body">Cosmos edytuje i uruchamia AI na tym telefonie. Twoje nagrania zostają u Ciebie.</string>
     <string name="models_onboarding_captions">Napisy i edycja tekstem, nawet w trybie samolotowym</string>
     <string name="models_onboarding_voice">Czyszczenie głosu, które usuwa wiatr i hałas ulicy</string>
     <string name="models_onboarding_faces">Rozmycie twarzy i kadrowanie, które podążają za ludźmi</string>

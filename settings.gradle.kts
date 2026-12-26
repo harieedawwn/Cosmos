@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Clipra"
+rootProject.name = "Cosmos"
 
 // Modules as in docs/architecture.md, section 2.
 include(":app")
@@ -27,6 +27,7 @@ include(
     ":core:engine",
     ":core:audio",
     ":core:models",
+    ":core:testing",
 )
 include(":ml:whisper", ":ml:voice", ":ml:vision", ":ml:translate")
 include(
@@ -40,6 +41,5 @@ include(
     ":feature:models",
     ":feature:settings",
 )
-include(":monetization")
 // Startup and timeline benchmarks, and the baseline profile (#77); run on real phones.
 include(":benchmark")

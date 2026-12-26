@@ -92,7 +92,7 @@ internal fun ColorsSample() {
         "border" to c.border, "textPrimary" to c.textPrimary, "textSecondary" to c.textSecondary,
         "accent" to c.accent, "onAccent" to c.onAccent,
         "accentSelected" to c.accentSelectedBackground,
-        "onDevice" to c.onDeviceText, "danger" to c.danger, "proCard" to c.proCardBackground,
+        "onDevice" to c.onDeviceText, "danger" to c.danger,
         "clip.text" to c.clip.text, "clip.photo" to c.clip.photo, "clip.caption" to c.clip.caption,
         "clip.music" to c.clip.music, "clip.voice" to c.clip.voice, "musicWave" to c.clip.musicWave,
     )
@@ -134,7 +134,7 @@ internal fun TypeSample() {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text("New project", style = t.heroTitle, color = c.textPrimary)
-        Text("Clipra", style = t.brand, color = c.textPrimary)
+        Text("Cosmos", style = t.brand, color = c.textPrimary)
         Text("Export", style = t.screenTitle, color = c.textPrimary)
         Text("Lisbon weekend", style = t.headerTitle, color = c.textPrimary)
         Text("Aspect ratio", style = t.sectionLabel, color = c.textSecondary)

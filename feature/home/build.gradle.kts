@@ -18,6 +18,7 @@ dependencies {
 
     // The view model's test builds the real ModelManager, which reads WorkManager, and its
     // SettingsRepository, which reads DataStore.
+    testImplementation(project(":core:testing"))
     testImplementation(libs.androidx.datastore.preferences)
     testImplementation(libs.androidx.work.testing)
 }

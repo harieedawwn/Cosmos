@@ -82,11 +82,8 @@ class HomeActions(
     val onMosaic: () -> Unit,
     val onModels: () -> Unit,
     val onSettings: () -> Unit,
-    val onPro: () -> Unit,
     /** Debug builds only: the screen index. */
     val onScreenIndex: (() -> Unit)? = null,
-    /** Clipra Pro for the tablet header (#71): owned, or its price from Google Play. */
-    val proOffer: @Composable () -> ProOffer = { ProOffer() },
     /** A project just imported from a file (#339): the editor, on finding its media. */
     val onOpenImportedProject: (String) -> Unit = onOpenProject,
 )
@@ -106,7 +103,7 @@ class ProjectActions(
 )
 
 /**
- * Home (Main board): brand and Pro, New project, quick actions, on-device AI status, recent
+ * Home (Main board): brand, New project, quick actions, on-device AI status, recent
  * projects and the bottom navigation.
  */
 @Composable
@@ -215,7 +212,6 @@ private fun Header(actions: HomeActions) {
                 color = colors.textPrimary,
             )
             Spacer(Modifier.weight(1f))
-            ProPill(onClick = actions.onPro)
             IconAction(
                 icon = ClipraIcons.Settings,
                 contentDescription = stringResource(R.string.home_nav_settings),
@@ -229,29 +225,6 @@ private fun Header(actions: HomeActions) {
             color = colors.textTertiary,
             modifier = Modifier.padding(bottom = 8.dp),
         )
-    }
-}
-
-@Composable
-private fun ProPill(onClick: () -> Unit) {
-    val colors = ClipraTheme.colors
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .height(ClipraDimens.TouchTarget)
-            .semantics { role = Role.Button },
-        shape = CircleShape,
-        color = colors.accentChipBackground,
-        contentColor = colors.accent,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ClipraIcon(icon = ClipraIcons.Crown, contentDescription = null, size = 16.dp)
-            Text(text = stringResource(R.string.home_pro), style = ClipraTheme.typography.chip)
-        }
     }
 }
 

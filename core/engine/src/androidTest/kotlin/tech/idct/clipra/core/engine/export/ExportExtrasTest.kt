@@ -33,8 +33,8 @@ import kotlin.math.abs
 
 /**
  * Export extras (#59): a gray clip with a caption exports with captions as a separate file, and
- * every extra lands where it belongs, named like the video: the cover in Pictures/Clipra, the
- * sound in Music/Clipra, the .srt and the .otio in Download/Clipra.
+ * every extra lands where it belongs, named like the video: the cover in Pictures/Cosmos, the
+ * sound in Music/Cosmos, the .srt and the .otio in Download/Cosmos.
  */
 @RunWith(AndroidJUnit4::class)
 class ExportExtrasTest {
@@ -134,7 +134,7 @@ class ExportExtrasTest {
                 Srt.write(Srt.cues(project)),
                 read(uri(ExportExtra.Captions)).toString(Charsets.UTF_8),
             )
-            assertEquals("Download/Clipra/", folder(uri(ExportExtra.Captions)))
+            assertEquals("Download/Cosmos/", folder(uri(ExportExtra.Captions)))
             assertEquals("clipra-extras-test.srt", byExtra.getValue(ExportExtra.Captions).fileName)
 
             // The .otio is the project's timeline.
@@ -155,10 +155,10 @@ class ExportExtrasTest {
                     abs(Color.red(pixel) - 128) < 28 && abs(Color.blue(pixel) - 128) < 28,
                 )
             }
-            assertEquals("Pictures/Clipra/", folder(uri(ExportExtra.Cover)))
+            assertEquals("Pictures/Cosmos/", folder(uri(ExportExtra.Cover)))
 
             // The sound alone, as long as the video.
-            assertEquals("Music/Clipra/", folder(uri(ExportExtra.Audio)))
+            assertEquals("Music/Cosmos/", folder(uri(ExportExtra.Audio)))
             val sound = File(context.cacheDir, "extras-test/sound.m4a")
             sound.writeBytes(read(uri(ExportExtra.Audio)))
             MediaMetadataRetriever().use { retriever ->

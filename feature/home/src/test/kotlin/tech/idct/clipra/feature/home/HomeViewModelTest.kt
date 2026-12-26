@@ -174,7 +174,7 @@ class HomeViewModelTest {
         model.saveFile(project.id)
         await { model.message.value != null }
 
-        assertEquals(HomeMessage.Saved("lisbon-weekend.clipra.json"), model.message.value)
+        assertEquals(HomeMessage.Saved("lisbon-weekend.cosmos.json"), model.message.value)
     }
 
     @Test

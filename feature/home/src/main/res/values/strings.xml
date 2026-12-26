@@ -2,9 +2,8 @@
 <resources>
     <string name="home_title_main">Projects</string>
     <string name="home_title_new_project">New project</string>
-    <string name="home_brand" translatable="false">Clipra</string>
+    <string name="home_brand" translatable="false">Cosmos</string>
     <string name="home_tagline">No account · no upload · no watermark</string>
-    <string name="home_pro">Pro</string>
     <string name="home_new_project_formats">9:16, 16:9, 1:1, mosaic - up to 4K</string>
     <string name="home_quick_captions">Auto captions</string>
     <string name="home_quick_text">Text card</string>
@@ -46,11 +45,11 @@
     <string name="home_menu_delete">Delete</string>
     <string name="home_menu_save_file">Save project file</string>
     <string name="home_import">Import project</string>
-    <!-- After Save project file (#339): "Saved to Download/Clipra as lisbon-weekend.clipra.json". -->
-    <string name="home_file_saved">Saved to Download/Clipra as %1$s</string>
+    <!-- After Save project file (#339): "Saved to Download/Cosmos as lisbon-weekend.cosmos.json". -->
+    <string name="home_file_saved">Saved to Download/Cosmos as %1$s</string>
     <string name="home_file_save_failed">Couldn\'t save the project file</string>
     <string name="home_import_failed">Couldn\'t read that file</string>
-    <string name="home_import_newer">This project is from a newer Clipra. Update the app to open it.</string>
+    <string name="home_import_newer">This project is from a newer Cosmos. Update the app to open it.</string>
     <string name="home_delete_title">Delete \"%1$s\"?</string>
     <string name="home_delete_body">This can\'t be undone. Your photos and videos in the Gallery stay where they are.</string>
     <string name="home_cancel">Cancel</string>
@@ -81,9 +80,6 @@
 
     <!-- Tablet home (#71) -->
     <string name="home_tablet_search">Search projects</string>
-    <string name="home_tablet_go_pro">Go Pro</string>
-    <string name="home_tablet_go_pro_price">Go Pro · %1$s</string>
-    <string name="home_tablet_pro_owned">Clipra Pro</string>
     <string name="home_tablet_models">AI models</string>
     <string name="home_tablet_import">Import from Gallery</string>
     <string name="home_tablet_order_edited">Last edited</string>

@@ -24,7 +24,6 @@ import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.ProvideWindowLayout
 import tech.idct.clipra.core.engine.export.ExportManager
 import tech.idct.clipra.feature.export.ExportService
-import tech.idct.clipra.monetization.ads.AdConsent
 import tech.idct.clipra.navigation.ClipraNavHost
 import tech.idct.clipra.navigation.Share
 import javax.inject.Inject
@@ -44,9 +43,6 @@ class MainActivity : AppCompatActivity() {
      * the items lasts as long as the activity: the editor takes them in before it ends.
      */
     private val share = mutableStateOf<Share?>(null)
-
-    @Inject
-    lateinit var adConsent: AdConsent
 
     @Inject
     lateinit var settings: SettingsRepository
@@ -76,10 +72,6 @@ class MainActivity : AppCompatActivity() {
                         ClipraNavHost(
                             openExport = openExport.intValue,
                             exportState = { exports.state.value },
-                            // Ad consent is asked once the user is past onboarding (#62).
-                            onProjectsShown = {
-                                lifecycleScope.launch { adConsent.gather(this@MainActivity) }
-                            },
                             onboarded = start,
                             share = share.value,
                             // The share sheet starts Clipra in a task of its own for each

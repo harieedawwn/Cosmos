@@ -11,13 +11,13 @@ android {
 dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:engine"))
-    implementation(project(":monetization"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
     // The missing media test builds the Export view model from the real classes (#212).
+    testImplementation(project(":core:testing"))
     testImplementation(libs.androidx.datastore.preferences)
 
     androidTestImplementation(libs.androidx.test.ext.junit)

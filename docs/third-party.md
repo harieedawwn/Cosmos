@@ -20,9 +20,6 @@ Keep this list in sync with the build. Every entry needs a license that is compa
 | MediaPipe object detector model | Subject follow (planned) | Apache-2.0 |
 | Marian NMT, browsermt fork (`browsermt/marian-dev` at 2781d735, built from source in `ml:translate`, each archive checked with SHA-256), with SentencePiece (Apache-2.0), ruy (Apache-2.0), cpuinfo (BSD-2-Clause), simd_utils (BSD-2-Clause), intgemm (MIT) and the code Marian builds in (CLI11 BSD-3, cnpy, faiss, mio, phf, spdlog, yaml-cpp, zstr MIT, pathie-cpp BSD-2, zlib, half_float BSD, sse_mathfun zlib); notices in `feature/settings/src/main/assets/licenses/Marian.txt` | Offline caption translation (#47) | MIT and the licenses listed |
 | Mozilla Firefox Translations models (downloaded at run time from Mozilla's model registry, unmodified) | Translation models | MPL-2.0 (model data, ADR 0007) |
-| Google Mobile Ads Next-Gen SDK (`com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk` 1.5.0, with Play services, Cronet, Gson, Guava, OkHttp and Tink, all Apache-2.0 or BSD) | Export interstitials (`monetization`) | Google Mobile Ads SDK terms |
-| Google User Messaging Platform SDK (`com.google.android.ump:user-messaging-platform` 4.0.0, with Play services basement) | Ad consent (`monetization`) | Android Software Development Kit License |
-| Play Billing Library (`com.android.billingclient:billing-ktx` 9.1.0, with Google's data transport for its diagnostics) | Clipra Pro purchase (`monetization`) | Android Software Development Kit License |
 | Bricolage Grotesque, Geist, Geist Mono | Fonts | SIL Open Font License 1.1 |
 
 The fonts are the variable TTFs from the google/fonts repository, bundled in `core/fonts/src/main/res/font` (shared by the interface and the text renderer) with their licenses in `core/designsystem/src/main/assets/licenses`:
@@ -36,8 +33,6 @@ The fonts are the variable TTFs from the google/fonts repository, bundled in `co
 Settings > Open-source licenses lists these components and shows their license texts, kept in `feature/settings/src/main/assets/licenses` (Apache-2.0 from apache.org; the MIT and BSD texts from whisper.cpp v1.9.5, ONNX Runtime v1.31.0, DeepFilterNet at the pinned model commit and the vendored RNNoise) and, for the fonts, `core/designsystem/src/main/assets/licenses`.
 
 The icons are drawn from the design's own SVGs (`design/static/`), so they carry no third-party license. The About screen's coffee cup, globe, heart and envelope (#284), the editor's cut left and cut right (#293), and its cut (scissors) and paste (a clipboard) (#340) have no board; they are drawn for Clipra in the same style, so they carry none either.
-
-The IDCT logo on the About screen (`feature/settings/src/main/res/drawable/settings_idct_logo.xml`, made from IDCT's own SVG) is IDCT's mark. It is not covered by the Apache License, which grants no rights to trademarks (section 6); IDCT Bartosz Pachołek keeps all rights to it. The support buttons beside it link to Buy Me a Coffee and GitHub Sponsors and use their colours; no code or graphics of theirs ship in the app.
 
 Models come from their official sources only, pinned to a revision and checked with SHA-256; the sources are listed in `docs/architecture.md`, section 6.
 

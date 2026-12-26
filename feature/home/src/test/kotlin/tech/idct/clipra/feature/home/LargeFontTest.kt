@@ -48,7 +48,7 @@ class LargeFontTest {
                 recent = emptyList(),
                 nowMillis = 0,
                 aiStatus = null,
-                actions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
+                actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
                 projectActions = ProjectActions({}, {}, {}),
             )
         }

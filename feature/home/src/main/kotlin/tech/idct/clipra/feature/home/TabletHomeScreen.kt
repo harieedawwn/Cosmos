@@ -56,9 +56,6 @@ import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.model.Format
 
-/** Clipra Pro as the tablet home's header offers it: owned, or its price from Google Play. */
-data class ProOffer(val owned: Boolean = false, val price: String? = null)
-
 /** How the tablet home orders recent projects. */
 enum class ProjectOrder { LastEdited, Name }
 
@@ -75,7 +72,7 @@ class NewProjectPanel(
 )
 
 /**
- * The tablet home (TabletHome board, #71): brand, search, Go Pro, AI models and settings over
+ * The tablet home (TabletHome board, #71): brand, search, AI models and settings over
  * the quick actions, the on-device AI card and the recent projects, with New project in a panel
  * beside them instead of a screen of its own.
  */
@@ -84,7 +81,6 @@ fun TabletHomeScreen(
     recent: List<ProjectSummary>?,
     nowMillis: Long,
     aiStatus: AiStatus?,
-    pro: ProOffer,
     actions: HomeActions,
     projectActions: ProjectActions,
     panel: NewProjectPanel,
@@ -100,7 +96,7 @@ fun TabletHomeScreen(
             .safeDrawingPadding()
             .testTag("screen:TabletHome"),
     ) {
-        Header(query, { query = it }, pro, actions)
+        Header(query, { query = it }, actions)
         Row(modifier = Modifier.weight(1f)) {
             val shown = recent.orEmpty()
                 .filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
@@ -179,9 +175,9 @@ fun TabletHomeScreen(
 private fun LazyGridScope.fullWidth(content: @Composable () -> Unit) =
     item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
-/** Brand, search, Go Pro, AI models and settings. */
+/** Brand, search, AI models and settings. */
 @Composable
-private fun Header(query: String, onQuery: (String) -> Unit, pro: ProOffer, actions: HomeActions) {
+private fun Header(query: String, onQuery: (String) -> Unit, actions: HomeActions) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     Row(
@@ -212,17 +208,6 @@ private fun Header(query: String, onQuery: (String) -> Unit, pro: ProOffer, acti
         )
         Spacer(modifier = Modifier.weight(1f))
         SearchField(query, onQuery)
-        HeaderButton(
-            text = when {
-                pro.owned -> stringResource(R.string.home_tablet_pro_owned)
-                pro.price != null -> stringResource(R.string.home_tablet_go_pro_price, pro.price)
-                else -> stringResource(R.string.home_tablet_go_pro)
-            },
-            icon = ClipraIcons.Crown,
-            accent = true,
-            onClick = actions.onPro,
-            tag = "go-pro",
-        )
         HeaderButton(
             text = stringResource(R.string.home_tablet_models),
             icon = ClipraIcons.OnDevice,

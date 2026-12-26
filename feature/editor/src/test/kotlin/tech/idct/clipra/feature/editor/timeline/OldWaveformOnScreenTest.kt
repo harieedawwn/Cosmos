@@ -36,6 +36,7 @@ import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.SharedCopies
+import tech.idct.clipra.core.testing.linkPath
 import java.io.File
 
 /**
@@ -67,7 +68,11 @@ class OldWaveformOnScreenTest {
             original.outputStream().use { input.copyTo(it) }
         }
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 320, 180)
-        ShadowMediaExtractor.addTrack(DataSource.toDataSource(original.path), format, ByteArray(8))
+        ShadowMediaExtractor.addTrack(
+            DataSource.toDataSource(original.linkPath),
+            format,
+            ByteArray(8),
+        )
         val asset = MediaAsset(
             id = "cut",
             uri = Uri.fromFile(original).toString(),

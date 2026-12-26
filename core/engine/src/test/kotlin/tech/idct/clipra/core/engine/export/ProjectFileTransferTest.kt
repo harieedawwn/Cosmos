@@ -27,7 +27,7 @@ import java.io.IOException
 import java.io.OutputStream
 
 /**
- * A project as a file (#339): saved to Download/Clipra as the document Clipra keeps, and a picked
+ * A project as a file (#339): saved to Download/Cosmos as the document Clipra keeps, and a picked
  * file read back in.
  */
 @RunWith(AndroidJUnit4::class)
@@ -77,7 +77,7 @@ class ProjectFileTransferTest {
 
         val name = transfer(rows).save(project)
 
-        assertEquals("lodz-day-one.clipra.json", name)
+        assertEquals("lodz-day-one.cosmos.json", name)
         val (collection, values) = rows.inserted.single()
         assertEquals(
             MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
@@ -86,7 +86,7 @@ class ProjectFileTransferTest {
         assertEquals(name, values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
         assertEquals("application/json", values.getAsString(MediaStore.MediaColumns.MIME_TYPE))
         assertEquals(
-            "${Environment.DIRECTORY_DOWNLOADS}/Clipra",
+            "${Environment.DIRECTORY_DOWNLOADS}/Cosmos",
             values.getAsString(MediaStore.MediaColumns.RELATIVE_PATH),
         )
         val text = rows.written.toString(Charsets.UTF_8.name())
@@ -97,7 +97,7 @@ class ProjectFileTransferTest {
     @Test
     fun aPickedFileIsReadAsText() = runTest {
         val text = ProjectJson().encode(project)
-        val file = folder.newFile("lodz-day-one.clipra.json").apply { writeText(text) }
+        val file = folder.newFile("lodz-day-one.cosmos.json").apply { writeText(text) }
 
         assertEquals(text, transfer().read(Uri.fromFile(file)))
     }

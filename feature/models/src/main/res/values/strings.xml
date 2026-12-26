@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="models_title_onboarding">Welcome to Clipra</string>
+    <string name="models_title_onboarding">Welcome to Cosmos</string>
     <string name="models_title_models">AI models</string>
     <string name="models_storage">speech and voice models on this phone</string>
     <string name="models_offline">Face and subject tracking is built in. Everything runs offline and nothing you edit is sent anywhere.</string>
@@ -25,10 +25,10 @@
     <string name="models_remove_title">Remove %1$s?</string>
     <string name="models_remove_body">Its files are deleted from this phone. You can download it again at any time.</string>
     <string name="models_remove">Remove</string>
-    <string name="models_onboarding_brand">Clipra</string>
+    <string name="models_onboarding_brand">Cosmos</string>
     <string name="models_onboarding_promise">No account.\nNo upload.</string>
     <string name="models_onboarding_no_watermark">No watermark.</string>
-    <string name="models_onboarding_body">Clipra edits and runs its AI right on this phone. Your footage stays with you.</string>
+    <string name="models_onboarding_body">Cosmos edits and runs its AI right on this phone. Your footage stays with you.</string>
     <string name="models_onboarding_captions">Captions and editing by text, even in flight mode</string>
     <string name="models_onboarding_voice">Voice cleanup that removes wind and traffic</string>
     <string name="models_onboarding_faces">Face blur and reframing that follow people</string>

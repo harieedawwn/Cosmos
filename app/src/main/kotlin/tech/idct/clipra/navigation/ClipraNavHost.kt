@@ -59,14 +59,12 @@ import tech.idct.clipra.feature.home.HomeActions
 import tech.idct.clipra.feature.home.MainRoute
 import tech.idct.clipra.feature.home.NewProjectActions
 import tech.idct.clipra.feature.home.NewProjectRoute
-import tech.idct.clipra.feature.home.ProOffer
 import tech.idct.clipra.feature.home.homeScreens
 import tech.idct.clipra.feature.models.ModelsBoards
 import tech.idct.clipra.feature.models.ModelsNavigationActions
 import tech.idct.clipra.feature.models.ModelsRoute
 import tech.idct.clipra.feature.models.OnboardingRoute
 import tech.idct.clipra.feature.models.modelsScreens
-import tech.idct.clipra.feature.settings.AboutRoute
 import tech.idct.clipra.feature.settings.LicenseRoute
 import tech.idct.clipra.feature.settings.LicensesRoute
 import tech.idct.clipra.feature.settings.SettingsNavigationActions
@@ -77,11 +75,6 @@ import tech.idct.clipra.feature.text.TextLibraryPanel
 import tech.idct.clipra.feature.text.TextNavigationActions
 import tech.idct.clipra.feature.text.TextRoute
 import tech.idct.clipra.feature.text.textScreens
-import tech.idct.clipra.monetization.MonetizationBoards
-import tech.idct.clipra.monetization.MonetizationNavigationActions
-import tech.idct.clipra.monetization.ProRoute
-import tech.idct.clipra.monetization.monetizationScreens
-import tech.idct.clipra.monetization.proState
 
 /**
  * A share from another app (#338): its [links], in their order. [serial] counts the shares, so
@@ -100,8 +93,6 @@ fun ClipraNavHost(
     openExport: Int = 0,
     /** The export as it stands, read when the notification is tapped. */
     exportState: () -> ExportState,
-    /** Called the first time the projects show in this run, after onboarding. */
-    onProjectsShown: () -> Unit = {},
     /** The first run starts at onboarding; later runs at the projects. */
     onboarded: Boolean = false,
     /** The last share from another app, which opens New project with its items (#338). */
@@ -109,10 +100,6 @@ fun ClipraNavHost(
     /** Back from a share's New project: the share is not taken. */
     onLeaveShare: () -> Unit = { navController.popBackStack() },
 ) {
-    LaunchedEffect(navController) {
-        navController.currentBackStackEntryFlow.first { it.destination.hasRoute<MainRoute>() }
-        onProjectsShown()
-    }
     LaunchedEffect(openExport) {
         if (openExport > 0) navController.openExport(exportState())
     }
@@ -236,7 +223,6 @@ fun ClipraNavHost(
                         popUpTo<ExportProgressRoute> { inclusive = true }
                     }
                 },
-                onPro = { navController.navigate(ProRoute) },
                 // Find files for the clips an export would leave out (#212), in the editor.
                 onFindMissing = {
                     if (!navController.findMissingMediaInEditor()) navController.popBackStack()
@@ -254,29 +240,14 @@ fun ClipraNavHost(
                 },
             ),
         )
-        monetizationScreens(
-            screen,
-            MonetizationNavigationActions(
-                onClose = { navController.popBackStack() },
-                onBackToProjects = {
-                    if (!navController.popBackStack<MainRoute>(inclusive = false)) {
-                        navController.navigate(MainRoute) {
-                            popUpTo<ProRoute> { inclusive = true }
-                        }
-                    }
-                },
-            ),
-        )
         settingsScreens(
             SettingsNavigationActions(
                 onBack = { navController.popBackStack() },
-                onPro = { navController.navigate(ProRoute) },
                 onModels = { navController.navigate(ModelsRoute) },
                 onLicenses = { navController.navigate(LicensesRoute) },
                 onLicense = { component ->
                     component.file?.let { navController.navigate(LicenseRoute(component.name, it)) }
                 },
-                onAbout = { navController.navigate(AboutRoute) },
             ),
         )
         composable<BoardIndexRoute> {
@@ -304,13 +275,11 @@ internal fun homeActions(navController: NavController): HomeActions = HomeAction
     },
     onModels = { navController.navigate(ModelsRoute) },
     onSettings = { navController.navigate(SettingsRoute) },
-    onPro = { navController.navigate(ProRoute) },
     onScreenIndex = if (BuildConfig.DEBUG) {
         { navController.navigate(BoardIndexRoute) }
     } else {
         null
     },
-    proOffer = { proState().let { ProOffer(owned = it.owned, price = it.price) } },
     // An imported project's media is on another device until found here (#339).
     onOpenImportedProject = {
         navController.navigate(EditorRoute(it, findMissing = true))
@@ -335,12 +304,8 @@ internal fun NavController.openExport(state: ExportState) {
     navigate(ExportProgressRoute()) { popUpTo<ExportProgressRoute> { inclusive = true } }
 }
 
-/** Onboarding and the two ad slots are passed through: Back never returns to them. */
-private val passThroughBoards = setOf(
-    ModelsBoards.onboarding,
-    MonetizationBoards.adStart,
-    MonetizationBoards.adFinish,
-)
+/** Onboarding is passed through: Back never returns to it. */
+private val passThroughBoards = setOf(ModelsBoards.onboarding)
 
 private fun NavController.open(from: Board, to: Board) {
     navigate(to.route) {

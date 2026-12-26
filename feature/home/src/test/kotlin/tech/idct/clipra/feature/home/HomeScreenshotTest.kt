@@ -112,7 +112,7 @@ class HomeScreenshotTest {
                         recent = recent,
                         nowMillis = now,
                         aiStatus = aiStatus,
-                        actions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
+                        actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
                         projectActions = ProjectActions({}, {}, {}),
                     )
                 }

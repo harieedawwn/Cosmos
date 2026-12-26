@@ -64,11 +64,8 @@ class SavedScreenTest {
             ClipraTheme {
                 SavedScreen(
                     saved,
-                    showPro = true,
-                    proPrice = "10,00 zł",
                     onShare = {},
                     onOpenGallery = {},
-                    onPro = {},
                     onBackToEditing = {},
                     preview = {},
                 )
@@ -92,11 +89,8 @@ class SavedScreenTest {
             ClipraTheme {
                 SavedScreen(
                     saved,
-                    showPro = true,
-                    proPrice = "10,00 zł",
                     onShare = {},
                     onOpenGallery = {},
-                    onPro = {},
                     onBackToEditing = {},
                     preview = {},
                 )
@@ -169,11 +163,8 @@ class SavedScreenTest {
             ClipraTheme {
                 SavedScreen(
                     done,
-                    showPro = true,
-                    proPrice = "10,00 zł",
                     onShare = {},
                     onOpenGallery = {},
-                    onPro = {},
                     onBackToEditing = {},
                     preview = {},
                 )
@@ -188,11 +179,8 @@ class SavedScreenTest {
             ClipraTheme {
                 SavedScreen(
                     saved,
-                    showPro = false,
-                    proPrice = null,
                     onShare = { shareVideo(app, Uri.parse(saved.uri)) },
                     onOpenGallery = {},
-                    onPro = {},
                     onBackToEditing = {},
                     preview = {},
                 )

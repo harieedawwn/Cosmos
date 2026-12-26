@@ -12,7 +12,6 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:engine"))
     implementation(project(":core:models"))
-    implementation(project(":monetization"))
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     // Clipra's own language (#337), kept by AppCompatDelegate.

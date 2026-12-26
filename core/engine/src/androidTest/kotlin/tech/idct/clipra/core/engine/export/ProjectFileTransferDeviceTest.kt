@@ -21,7 +21,7 @@ import tech.idct.clipra.core.model.ProjectJson
 import java.io.File
 
 /**
- * Save project file on a phone (#339): the project's document lands in Download/Clipra through
+ * Save project file on a phone (#339): the project's document lands in Download/Cosmos through
  * MediaStore, under the project's name, and the file reads back as the same project, as Import
  * project reads one.
  */
@@ -40,7 +40,7 @@ class ProjectFileTransferDeviceTest {
         return Uri.fromFile(file)
     }
 
-    /** The saved file of [name] in Download/Clipra, newest first. */
+    /** The saved file of [name] in Download/Cosmos, newest first. */
     private fun saved(name: String): List<Uri> = context.contentResolver.query(
         MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
         arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH),
@@ -50,7 +50,7 @@ class ProjectFileTransferDeviceTest {
     )!!.use { rows ->
         buildList {
             while (rows.moveToNext()) {
-                assertEquals("Download/Clipra/", rows.getString(1))
+                assertEquals("Download/Cosmos/", rows.getString(1))
                 val collection =
                     MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
                 add(ContentUris.withAppendedId(collection, rows.getLong(0)))

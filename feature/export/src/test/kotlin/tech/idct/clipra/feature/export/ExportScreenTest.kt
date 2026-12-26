@@ -58,8 +58,6 @@ class ExportScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var pro = 0
-
     private val project = Project(
         id = "lisbon",
         name = "Lisbon weekend",
@@ -97,21 +95,17 @@ class ExportScreenTest {
                     onChange = {},
                     onExport = {},
                     onBack = {},
-                    ads = ExportAdsLine(proPrice = "10,00 zł", onPro = { pro++ }),
                     preview = ExportPreview(cover = cover),
                 )
             }
         }
         compose.onNodeWithTag("estimate").assertTextEquals("~64.3 MB")
         compose.onNodeWithTag("codec:AV1").assertIsNotEnabled()
-        compose.onNodeWithText("Remove for 10,00 zł", substring = true).assertExists()
         compose.onRoot().captureRoboImage(
             roborazziOptions = RoborazziOptions(
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
             ),
         )
-        compose.onNodeWithTag("export-ads-line").performClick()
-        assertEquals(1, pro)
     }
 
     /** With the system font at 200% (#75), Export to Gallery stays on screen. */
@@ -129,7 +123,6 @@ class ExportScreenTest {
                         onChange = {},
                         onExport = {},
                         onBack = {},
-                        ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                     )
                 }
             }
@@ -156,7 +149,6 @@ class ExportScreenTest {
                     onChange = {},
                     onExport = {},
                     onBack = {},
-                    ads = ExportAdsLine(proPrice = "10,00 zł", onPro = { pro++ }),
                 )
             }
         }
@@ -165,42 +157,6 @@ class ExportScreenTest {
                 compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
             ),
         )
-    }
-
-    @Test
-    fun proUsersReadNothingAboutAds() {
-        compose.setContent {
-            ClipraTheme {
-                ExportScreen(
-                    project = project,
-                    settings = ExportSettings(),
-                    support = EncoderSupport(codecs = setOf(VideoCodec.H264)),
-                    onChange = {},
-                    onExport = {},
-                    onBack = {},
-                    ads = null,
-                )
-            }
-        }
-        compose.onNodeWithTag("export-ads-line").assertDoesNotExist()
-    }
-
-    @Test
-    fun withoutAPriceNoneIsMadeUp() {
-        compose.setContent {
-            ClipraTheme {
-                ExportScreen(
-                    project = project,
-                    settings = ExportSettings(),
-                    support = EncoderSupport(codecs = setOf(VideoCodec.H264)),
-                    onChange = {},
-                    onExport = {},
-                    onBack = {},
-                    ads = ExportAdsLine(proPrice = null, onPro = {}),
-                )
-            }
-        }
-        compose.onNodeWithText("Remove them with Clipra Pro", substring = true).assertExists()
     }
 
     /** Also save (#59): chips add and remove extras; captions and sound only when there are any. */
@@ -454,7 +410,6 @@ class ExportScreenTest {
                     onChange = {},
                     onExport = {},
                     onBack = {},
-                    ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                     preview = ExportPreview(cover = cover),
                 )
             }
@@ -482,7 +437,6 @@ class ExportScreenTest {
                     onChange = {},
                     onExport = {},
                     onBack = {},
-                    ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                     preview = ExportPreview(cover = cover),
                 )
             }
@@ -523,7 +477,6 @@ class ExportScreenTest {
                         onChange = {},
                         onExport = {},
                         onBack = {},
-                        ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                         preview = ExportPreview(
                             cover = frame,
                             strip = List(12) { frame },
@@ -565,7 +518,6 @@ class ExportScreenTest {
                         onChange = {},
                         onExport = {},
                         onBack = {},
-                        ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                     )
                 }
             }
@@ -590,7 +542,6 @@ class ExportScreenTest {
                     onChange = {},
                     onExport = {},
                     onBack = {},
-                    ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                     preview = ExportPreview(cover = cover),
                 )
             }
@@ -621,7 +572,6 @@ class ExportScreenTest {
                     onChange = {},
                     onExport = {},
                     onBack = {},
-                    ads = ExportAdsLine(proPrice = "10,00 zł", onPro = {}),
                     preview = ExportPreview(cover = cover),
                 )
             }

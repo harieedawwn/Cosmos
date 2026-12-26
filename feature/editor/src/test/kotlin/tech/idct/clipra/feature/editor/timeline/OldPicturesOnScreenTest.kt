@@ -42,6 +42,7 @@ import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.SharedCopies
+import tech.idct.clipra.core.testing.linkPath
 import tech.idct.clipra.feature.editor.tablet.MediaBin
 import java.io.File
 
@@ -148,7 +149,7 @@ class OldPicturesOnScreenTest {
         val original = File(folder.root, "beach.mp4").apply { writeText("an HLG video") }
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, 1280, 720)
         format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_HLG)
-        val source = DataSource.toDataSource(original.path)
+        val source = DataSource.toDataSource(original.linkPath)
         ShadowMediaExtractor.addTrack(source, format, ByteArray(8))
         val uri = Uri.fromFile(original).toString()
         runBlocking { importer.restore(project.media.map { it.copy(uri = uri) }) }

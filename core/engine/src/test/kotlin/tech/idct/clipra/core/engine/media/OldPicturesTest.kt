@@ -31,6 +31,7 @@ import org.robolectric.shadows.util.DataSource
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.SharedCopies
+import tech.idct.clipra.core.testing.linkPath
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -325,7 +326,7 @@ class OldPicturesTest {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, width, height)
         transfer?.let { format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, it) }
         // The engine opens a file by its path, the inspector and the thumbnails by its link.
-        ShadowMediaExtractor.addTrack(DataSource.toDataSource(file.path), format, ByteArray(8))
+        ShadowMediaExtractor.addTrack(DataSource.toDataSource(file.linkPath), format, ByteArray(8))
         val source = DataSource.toDataSource(context, uri)
         for ((key, value) in mapOf(
             MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO to "yes",

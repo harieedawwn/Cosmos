@@ -71,7 +71,7 @@ class ExportFailedException(val failure: ExportFailure, cause: Throwable? = null
 /**
  * Renders a project from its original media (#57): the same layer compositor as the preview, at
  * the export size, frame rate, codec and bitrate of [ExportSettings], with Transformer. The video
- * is written to a cache file, then published to MediaStore in Movies/Clipra. Cleaned voices
+ * is written to a cache file, then published to MediaStore in Movies/Cosmos. Cleaned voices
  * (#39), person masks (#50), the stabilization analysis (#54) and reversed clips' sound (#22)
  * that are not ready yet are made first, so the export never has the noisy sound, an uncut or
  * unsteadied clip (#304) or a silent reversed clip, and normalized clips (#37) are measured on
@@ -175,7 +175,7 @@ class ExportRenderer(
     }
 
     /**
-     * Copies [file] into the gallery (Movies/Clipra) as [displayName]; returns its content URI.
+     * Copies [file] into the gallery (Movies/Cosmos) as [displayName]; returns its content URI.
      * The file stays, for the extras made from it (#59); the caller deletes it. It is dated now
      * (#219). MediaProvider reads the date from the MP4 again when it scans the file (on API 29
      * and 37 as soon as it is no longer pending), so the file carries the same date
@@ -195,7 +195,7 @@ class ExportRenderer(
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Video.Media.MIME_TYPE, MimeTypes.VIDEO_MP4)
-            put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Clipra")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Cosmos")
             put(MediaStore.Video.Media.DATE_TAKEN, System.currentTimeMillis())
         }
         val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)

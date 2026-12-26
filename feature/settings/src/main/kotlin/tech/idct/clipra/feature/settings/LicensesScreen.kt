@@ -36,6 +36,12 @@ data class OpenSourceComponent(val name: String, val license: String, val file: 
 
 /** What the app ships, as docs/third-party.md lists it. */
 val OpenSourceComponents = listOf(
+    // Cosmos started from its source (NOTICE).
+    OpenSourceComponent(
+        "Clipra © IDCT Bartosz Pachołek",
+        "Apache-2.0",
+        "licenses/Apache-2.0.txt",
+    ),
     OpenSourceComponent(
         "AndroidX, Jetpack Compose, Material 3, Media3",
         "Apache-2.0",

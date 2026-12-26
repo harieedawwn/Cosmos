@@ -60,6 +60,7 @@ import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Recordings
 import tech.idct.clipra.core.model.SharedCopies
 import tech.idct.clipra.core.models.ModelStore
+import tech.idct.clipra.core.testing.linkPath
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -131,7 +132,11 @@ class EditorOldTimesTest {
             old.apply { parentFile!!.mkdirs() }.writeText("made before")
         }
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 320, 180)
-        ShadowMediaExtractor.addTrack(DataSource.toDataSource(original.path), format, ByteArray(8))
+        ShadowMediaExtractor.addTrack(
+            DataSource.toDataSource(original.linkPath),
+            format,
+            ByteArray(8),
+        )
     }
 
     @After

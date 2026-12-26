@@ -1,5 +1,5 @@
 // Startup and editor benchmarks, and the baseline profile generator (#77), with Macrobenchmark.
-// They run against the app's benchmark build (release, signed with the debug key, test ads):
+// They run against the app's benchmark build (release, signed with the debug key):
 // ./gradlew :benchmark:connectedBenchmarkAndroidTest with a phone connected.
 plugins {
     alias(libs.plugins.android.test)

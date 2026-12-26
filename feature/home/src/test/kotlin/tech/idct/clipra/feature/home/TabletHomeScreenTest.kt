@@ -156,7 +156,7 @@ class TabletHomeScreenTest {
     @After
     fun restoreZone() = TimeZone.setDefault(zone)
 
-    private fun show(format: Format, pro: ProOffer, recent: List<ProjectSummary> = projects) {
+    private fun show(format: Format, recent: List<ProjectSummary> = projects) {
         compose.setContent {
             ClipraTheme {
                 CompositionLocalProvider(LocalProjectPictures provides DesignPictures) {
@@ -164,7 +164,6 @@ class TabletHomeScreenTest {
                         recent = recent,
                         nowMillis = now,
                         aiStatus = null,
-                        pro = pro,
                         actions = HomeActions(
                             onNewProject = {},
                             onOpenProject = { calls += "open:$it" },
@@ -173,7 +172,6 @@ class TabletHomeScreenTest {
                             onMosaic = { calls += "mosaic" },
                             onModels = { calls += "models" },
                             onSettings = {},
-                            onPro = { calls += "pro" },
                         ),
                         projectActions = ProjectActions({}, {}, {}),
                         panel = NewProjectPanel(
@@ -199,9 +197,7 @@ class TabletHomeScreenTest {
         Locale.setDefault(Locale.US)
         show(
             Format(ratio = AspectRatio.Landscape16x9, resolution = Resolution.UHD),
-            ProOffer(price = "PLN 10.00"),
         )
-        compose.onNodeWithText("Go Pro · PLN 10.00").assertExists()
         compose.onNodeWithText("3840 × 2160").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
 
@@ -210,9 +206,8 @@ class TabletHomeScreenTest {
         compose.onNodeWithText("Mosaic layout").performClick()
         compose.onNodeWithTag("ratio:1:1").performClick()
         compose.onNodeWithTag("create-project").performClick()
-        compose.onNodeWithTag("go-pro").performClick()
         assertEquals(
-            listOf("import", "text-card", "mosaic", "format:1:1", "create", "pro"),
+            listOf("import", "text-card", "mosaic", "format:1:1", "create"),
             calls,
         )
     }
@@ -220,8 +215,7 @@ class TabletHomeScreenTest {
     @Test
     fun searchFindsByName() {
         Locale.setDefault(Locale.US)
-        show(Format(), ProOffer(owned = true))
-        compose.onNodeWithText("Clipra Pro").assertExists()
+        show(Format())
         compose.onNodeWithTag("search").performTextInput("lisbon")
         compose.onAllNodesWithTag("project:1").assertCountEquals(1)
         compose.onAllNodesWithTag("project:3").assertCountEquals(0)
@@ -229,12 +223,12 @@ class TabletHomeScreenTest {
         compose.onNodeWithText("No project has that in its name.").assertExists()
     }
 
-    /** Every label fits in Polish (#76), with the price as Google Play formats it there. */
+    /** Every label fits in Polish (#76). */
     @Test
     @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
     fun theHomeInPolish() {
         Locale.setDefault(Locale.forLanguageTag("pl-PL"))
-        show(Format(layout = Layout.Split3), ProOffer(price = "10,00 zł"))
+        show(Format(layout = Layout.Split3))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

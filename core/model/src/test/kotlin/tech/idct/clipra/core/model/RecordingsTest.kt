@@ -2,6 +2,7 @@ package tech.idct.clipra.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -27,15 +28,17 @@ class RecordingsTest {
         Files.createSymbolicLink(link.toPath(), outside.toPath())
 
         assertEquals(voice.canonicalFile, recordings.recordingAt(voice.toURI().toString()))
-        assertEquals(voice.canonicalFile, recordings.recordingAt("file://${voice.absolutePath}"))
-        // Another folder of app storage, a path that climbs out, deeper inside, a link that
-        // leads elsewhere, other schemes.
-        val inside = recordings.folder.absolutePath
+        assertEquals(voice.canonicalFile, recordings.recordingAt("file://${voice.toURI().path}"))
+        // Another folder of app storage, a path that climbs out, deeper inside, other
+        // schemes, a link that leads elsewhere.
+        val inside = recordings.folder.toURI().path.removeSuffix("/")
         assertNull(recordings.recordingAt(copy.toURI().toString()))
         assertNull(recordings.recordingAt("file://$inside/../shared/a.m4a"))
         assertNull(recordings.recordingAt("file://$inside/deeper/a.m4a"))
-        assertNull(recordings.recordingAt(link.toURI().toString()))
         assertNull(recordings.recordingAt("content://media/external/audio/media/1"))
         assertNull(recordings.recordingAt("not a link"))
+        // Java before 24 does not follow links in canonicalFile on Windows; Android does.
+        assumeTrue(link.canonicalFile == outside.canonicalFile)
+        assertNull(recordings.recordingAt(link.toURI().toString()))
     }
 }

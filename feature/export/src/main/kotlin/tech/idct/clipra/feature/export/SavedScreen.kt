@@ -56,7 +56,6 @@ import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.HeaderNavigation
 import tech.idct.clipra.core.designsystem.component.PrimaryButton
-import tech.idct.clipra.core.designsystem.component.ProCard
 import tech.idct.clipra.core.designsystem.component.ScreenHeader
 import tech.idct.clipra.core.designsystem.component.SecondaryButton
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
@@ -67,16 +66,13 @@ import java.util.Locale
 
 /**
  * Saved to Gallery (ExportDone board): the video with play, its details, Share, Open Gallery,
- * the Clipra Pro card for free users and Back to editing.
+ * and Back to editing.
  */
 @Composable
 fun SavedScreen(
     saved: ExportState.Done,
-    showPro: Boolean,
-    proPrice: String?,
     onShare: () -> Unit,
     onOpenGallery: () -> Unit,
-    onPro: () -> Unit,
     onBackToEditing: () -> Unit,
     modifier: Modifier = Modifier,
     preview: @Composable () -> Unit = { VideoPreview(Uri.parse(saved.uri)) },
@@ -187,24 +183,6 @@ fun SavedScreen(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 56.dp),
-                )
-            }
-            if (showPro) {
-                ProCard(
-                    title = stringResource(R.string.export_pro_title),
-                    subtitle = proPrice?.let {
-                        stringResource(R.string.export_pro_subtitle_price, it)
-                    } ?: stringResource(R.string.export_pro_subtitle),
-                    onClick = onPro,
-                    modifier = Modifier.fillMaxWidth(),
-                    action = {
-                        ClipraIcon(
-                            icon = ClipraIcons.ChevronRight,
-                            contentDescription = null,
-                            tint = colors.accent,
-                        )
-                        Spacer(Modifier.size(8.dp))
-                    },
                 )
             }
         }

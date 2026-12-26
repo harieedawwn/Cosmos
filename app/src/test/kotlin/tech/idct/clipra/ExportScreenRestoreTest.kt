@@ -53,7 +53,7 @@ import java.io.File
  * told of a running export (#494).
  */
 @RunWith(AndroidJUnit4::class)
-// A phone tall enough for the whole Saved screen, Clipra Pro's card included.
+// A phone tall enough for the whole Saved screen.
 @Config(sdk = [34], qualifiers = "w390dp-h844dp")
 class ExportScreenRestoreTest {
     @get:Rule
@@ -197,20 +197,6 @@ class ExportScreenRestoreTest {
         compose.onNodeWithTag("screen:Main").assertExists()
         assertGone("screen:ExportDone")
         assertGone("screen:ExportProgress")
-    }
-
-    @Test
-    fun aTapUnderClipraProBringsSavedToTheFront() {
-        openSaved(first)
-        compose.onNodeWithText("Export without ads next time").performClick()
-        waitFor("screen:Pro")
-
-        tap()
-
-        waitFor("screen:ExportDone")
-        settle()
-        assertGone("screen:Pro")
-        compose.onNodeWithText("first.mp4").assertExists()
     }
 
     @Test

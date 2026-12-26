@@ -18,7 +18,7 @@ import javax.inject.Inject
 
 /**
  * A project as a file, to move it between Clipra apps (#339, ADR 0008): its `project.json` saved
- * to Download/Clipra, where the person takes it to Clipra Desktop or another phone, and a file
+ * to Download/Cosmos, where the person takes it to Clipra Desktop or another phone, and a file
  * the person picked read back in. The file stays on the phone until the person moves it, as an
  * export does; Clipra sends it nowhere.
  */
@@ -32,7 +32,7 @@ class ProjectFileTransfer internal constructor(
         this(context.contentResolver, MediaStoreFiles(context.contentResolver))
 
     /**
-     * Saves [project] as "lisbon-weekend.clipra.json" in Download/Clipra, the document Clipra
+     * Saves [project] as "lisbon-weekend.cosmos.json" in Download/Cosmos, the document Clipra
      * keeps for it, and returns the file's name (MediaStore adds a number when it is taken).
      * Throws when it can't be saved.
      */
@@ -41,7 +41,7 @@ class ProjectFileTransfer internal constructor(
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, MIME_TYPE)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Clipra")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Cosmos")
         }
         val text = json.encode(project).toByteArray(Charsets.UTF_8)
         val uri = files.save(
@@ -94,8 +94,8 @@ class ProjectFileTransfer internal constructor(
 
         private val json = ProjectJson()
 
-        /** "lisbon-weekend.clipra.json": the project's name, as an export names its video. */
+        /** "lisbon-weekend.cosmos.json": the project's name, as an export names its video. */
         fun fileName(projectName: String): String =
-            ExportManager.baseName(projectName) + ".clipra.json"
+            ExportManager.baseName(projectName) + ".cosmos.json"
     }
 }

@@ -7,6 +7,7 @@
 | `core/engine/` | decoding, compositor, preview, proxies, export |
 | `core/audio/` | mixing, waveforms, sound effects |
 | `core/data/` | saving projects, settings |
+| `core/testing/` | helpers for unit tests only: file links and full folders on Windows |
 | `core/designsystem/`, `core/fonts/` | theme and shared controls |
 | `feature/*` | one folder per screen group |
 | `ml/*` | on-device captions, cutout, translation |

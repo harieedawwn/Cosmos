@@ -19,6 +19,7 @@ import org.robolectric.shadows.ShadowMediaMetadataRetriever
 import org.robolectric.shadows.util.DataSource
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
+import tech.idct.clipra.core.testing.linkPath
 import java.io.File
 
 /**
@@ -71,7 +72,10 @@ class RetrievedStillsTest {
         for ((type, transfer) in tracks) {
             val format = MediaFormat.createVideoFormat(type, SIDE, SIDE)
             transfer?.let { format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, it) }
-            ShadowMediaExtractor.addTrack(DataSource.toDataSource(file.path), format, ByteArray(8))
+            // A proxy is opened by its path, an original by its link.
+            for (path in setOf(file.path, file.linkPath)) {
+                ShadowMediaExtractor.addTrack(DataSource.toDataSource(path), format, ByteArray(8))
+            }
         }
         val link = DataSource.toDataSource(context, Uri.fromFile(file))
         val picture = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)

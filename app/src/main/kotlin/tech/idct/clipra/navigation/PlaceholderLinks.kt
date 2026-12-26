@@ -9,7 +9,6 @@ import tech.idct.clipra.feature.export.ExportBoards
 import tech.idct.clipra.feature.home.HomeBoards
 import tech.idct.clipra.feature.models.ModelsBoards
 import tech.idct.clipra.feature.text.TextBoards
-import tech.idct.clipra.monetization.MonetizationBoards
 
 /**
  * Where each board leads, following the design's flows (design/screens/flows/). Placeholders
@@ -30,7 +29,6 @@ private val flows: Map<Board, List<Board>> = mapOf(
         EditorBoards.editor,
         ModelsBoards.models,
         AppBoards.settings,
-        MonetizationBoards.pro,
     ),
     HomeBoards.newProject to listOf(EditorBoards.editor),
     // The editor's main tools, in the order of docs/product/spec.md section 3, then Export.
@@ -50,9 +48,7 @@ private val flows: Map<Board, List<Board>> = mapOf(
     ),
     CaptionsBoards.captionsSetup to listOf(CaptionsBoards.captionsEdit),
     CaptionsBoards.captionsEdit to listOf(CaptionsBoards.transcript),
-    ExportBoards.export to listOf(MonetizationBoards.adStart),
-    MonetizationBoards.adStart to listOf(ExportBoards.exportProgress),
-    ExportBoards.exportProgress to listOf(MonetizationBoards.adFinish),
-    MonetizationBoards.adFinish to listOf(ExportBoards.exportDone),
-    ExportBoards.exportDone to listOf(EditorBoards.editor, MonetizationBoards.pro),
+    ExportBoards.export to listOf(ExportBoards.exportProgress),
+    ExportBoards.exportProgress to listOf(ExportBoards.exportDone),
+    ExportBoards.exportDone to listOf(EditorBoards.editor),
 )

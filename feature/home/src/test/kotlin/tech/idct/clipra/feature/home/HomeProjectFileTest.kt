@@ -109,7 +109,7 @@ class HomeProjectFileTest {
                         recent = listOf(lisbon),
                         nowMillis = 0,
                         aiStatus = null,
-                        actions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
+                        actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
                         projectActions = ProjectActions(
                             onRename = {},
                             onDuplicate = {},
@@ -150,7 +150,7 @@ class HomeProjectFileTest {
         compose.setContent {
             ClipraTheme {
                 HomeRoute(
-                    actions = HomeActions({}, {}, {}, {}, {}, {}, {}, {}),
+                    actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
                     newProject = NewProjectActions(onBack = {}, onCreated = { _, _ -> }),
                     viewModel = model,
                 )
@@ -174,7 +174,7 @@ class HomeProjectFileTest {
 
         compose.runOnIdle { model.saveFile(project.id) }
 
-        awaitSnackbar("Saved to Download/Clipra as lisbon-weekend.clipra.json")
+        awaitSnackbar("Saved to Download/Cosmos as lisbon-weekend.cosmos.json")
     }
 
     @Test
@@ -211,7 +211,7 @@ class HomeProjectFileTest {
 
         compose.runOnIdle { model.import(picked) {} }
 
-        awaitSnackbar("This project is from a newer Clipra. Update the app to open it.")
+        awaitSnackbar("This project is from a newer Cosmos. Update the app to open it.")
     }
 
     /** The view model built with the real classes it uses in the app (#383's correction). */

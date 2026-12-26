@@ -44,17 +44,6 @@ import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Recordings
 import tech.idct.clipra.core.model.SharedCopies
 import tech.idct.clipra.core.model.export.LeftOutClip
-import tech.idct.clipra.monetization.Entitlement
-import tech.idct.clipra.monetization.ads.AdConsent
-import tech.idct.clipra.monetization.ads.AdsGateway
-import tech.idct.clipra.monetization.ads.ConsentGateway
-import tech.idct.clipra.monetization.ads.ExportAds
-import tech.idct.clipra.monetization.billing.BillingGateway
-import tech.idct.clipra.monetization.billing.LaunchResult
-import tech.idct.clipra.monetization.billing.ProStore
-import tech.idct.clipra.monetization.billing.PurchaseUpdate
-import tech.idct.clipra.monetization.billing.PurchaseVerifier
-import tech.idct.clipra.monetization.billing.StorePurchase
 import java.io.File
 
 /**
@@ -219,23 +208,6 @@ class ExportMissingMediaTest {
     /** The view model as the Export screen gets it, once it has loaded the project. */
     private fun export(): ExportViewModel {
         val settings = SettingsRepository(store("settings"))
-        val proStore = ProStore(
-            NoBilling,
-            PurchaseVerifier("", trustUnsigned = true),
-            store("pro"),
-            scope,
-        )
-        val entitlement = object : Entitlement {
-            override val isPro: Flow<Boolean> = flowOf(false)
-        }
-        val exportAds = ExportAds(
-            ads = NoAds,
-            consent = AdConsent(NoConsent, entitlement),
-            entitlement = entitlement,
-            online = { false },
-            clock = { 0L },
-            scope = scope,
-        )
         return ExportViewModel(
             context = context,
             cache = MediaCache(folder.newFolder()),
@@ -250,9 +222,7 @@ class ExportMissingMediaTest {
                 ),
                 scope,
             ),
-            proStore = proStore,
             settings = settings,
-            exportAds = exportAds,
             appScope = scope,
             savedState = SavedStateHandle(mapOf("projectId" to project.id)),
         ).also { model -> model.awaitState { it.project != null } }
@@ -275,41 +245,6 @@ class ExportMissingMediaTest {
             Thread.sleep(10)
         }
         error("Never got there")
-    }
-
-    private object NoBilling : BillingGateway {
-        override val updates: Flow<PurchaseUpdate> = emptyFlow()
-
-        override suspend fun queryPurchases(): List<StorePurchase>? = null
-
-        override suspend fun proPrice(): String? = null
-
-        override suspend fun launchPurchase(activity: Activity) = LaunchResult.Unavailable
-
-        override suspend fun acknowledge(token: String) = false
-    }
-
-    private object NoAds : AdsGateway {
-        override suspend fun preload() = Unit
-
-        override fun stop() = Unit
-
-        override suspend fun show(
-            activity: Activity,
-            timeoutMs: Long,
-            stillWatching: () -> Boolean,
-        ) = false
-    }
-
-    private object NoConsent : ConsentGateway {
-        override suspend fun update(activity: Activity) = false
-
-        override suspend fun showFormIfRequired(activity: Activity) = Unit
-
-        override suspend fun showPrivacyOptions(activity: Activity) = Unit
-
-        override val canRequestAds = false
-        override val privacyOptionsRequired = false
     }
 
     /** Home's index, which Export doesn't read. */

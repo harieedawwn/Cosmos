@@ -95,48 +95,6 @@ fun OnDeviceCard(
     }
 }
 
-/** The Clipra Pro card: crown on an accent circle, warm fill and border. */
-@Composable
-fun ProCard(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    action: (@Composable () -> Unit)? = null,
-) {
-    val colors = ClipraTheme.colors
-    CardSurface(
-        modifier = modifier,
-        onClick = onClick,
-        color = colors.proCardBackground,
-        border = BorderStroke(1.dp, colors.proCardBorder),
-    ) {
-        IconTitleRow(
-            iconTile = {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(colors.accent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ClipraIcon(
-                        icon = ClipraIcons.Crown,
-                        contentDescription = null,
-                        tint = colors.onAccent,
-                        size = 18.dp,
-                    )
-                }
-            },
-            title = title,
-            subtitle = subtitle,
-            subtitleColor = colors.proCardText,
-            subtitleMaxLines = 2,
-            action = action,
-        )
-    }
-}
-
 @Composable
 private fun CardSurface(
     modifier: Modifier,
@@ -227,12 +185,6 @@ internal fun CardsSample() {
             subtitle = "Whisper Base · DeepFilterNet 3",
             modifier = Modifier.fillMaxWidth(),
             action = { TextAction(text = "Models", onClick = {}) },
-        )
-        ProCard(
-            title = "Clipra Pro",
-            subtitle = "No ads when you export. One payment.",
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {},
         )
     }
 }

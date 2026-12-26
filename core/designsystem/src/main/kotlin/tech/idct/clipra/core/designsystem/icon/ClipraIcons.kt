@@ -8,7 +8,7 @@ import tech.idct.clipra.core.designsystem.R
  * [Coffee], [Globe], [Heart] and [Mail] have no board (the About screen, #284), nor have
  * [CutLeft] and [CutRight] (the editor's quick actions, #293), nor [Cut] and [Paste] (the clip
  * tools, #340), nor [Edit] (the editor's header, #421); they are drawn in the same style.
- * Tint them with [ClipraIcon]. [Logo] keeps its own colours and [Crown] is only for Clipra Pro.
+ * Tint them with [ClipraIcon]. [Logo] keeps its own colours.
  */
 object ClipraIcons {
     @DrawableRes val Add = R.drawable.designsystem_ic_add
@@ -47,8 +47,6 @@ object ClipraIcons {
     @DrawableRes val Copy = R.drawable.designsystem_ic_copy
 
     @DrawableRes val Crop = R.drawable.designsystem_ic_crop
-
-    @DrawableRes val Crown = R.drawable.designsystem_ic_crown
 
     /** Cuts the selected clip, to paste it elsewhere (#340). */
     @DrawableRes val Cut = R.drawable.designsystem_ic_cut
@@ -221,7 +219,6 @@ object ClipraIcons {
         "compare_arrows" to CompareArrows,
         "copy" to Copy,
         "crop" to Crop,
-        "crown" to Crown,
         "cut" to Cut,
         "cut_left" to CutLeft,
         "cut_right" to CutRight,

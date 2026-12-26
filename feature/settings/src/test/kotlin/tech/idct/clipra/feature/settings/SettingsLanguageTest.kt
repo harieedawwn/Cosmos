@@ -45,12 +45,9 @@ class SettingsLanguageTest {
                         state = SettingsUiState(language = language),
                         actions = SettingsActions(
                             onBack = {},
-                            onPro = {},
-                            onRestore = {},
                             onExportDefaults = {},
                             onClearCache = {},
                             onModels = {},
-                            onAdPrivacy = {},
                             onLicenses = {},
                         ),
                     )

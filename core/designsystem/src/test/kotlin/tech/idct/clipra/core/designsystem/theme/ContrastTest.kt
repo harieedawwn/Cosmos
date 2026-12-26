@@ -69,9 +69,7 @@ class ContrastTest {
             c.onDeviceCardBackground,
         )
         assertContrast("accent on onDeviceCardBackground", c.accent, c.onDeviceCardBackground)
-        assertContrast("textPrimary on proCardBackground", c.textPrimary, c.proCardBackground)
-        assertContrast("proCardText on proCardBackground", c.proCardText, c.proCardBackground)
-        assertContrast("onAccent on accent (crown)", c.onAccent, c.accent)
+        assertContrast("onAccent on accent", c.onAccent, c.accent)
     }
 
     @Test

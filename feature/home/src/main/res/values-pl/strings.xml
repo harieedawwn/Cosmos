@@ -3,7 +3,6 @@
     <string name="home_title_main">Projekty</string>
     <string name="home_title_new_project">Nowy projekt</string>
     <string name="home_tagline">Bez konta · bez wysyłania · bez znaku wodnego</string>
-    <string name="home_pro">Pro</string>
     <string name="home_new_project_formats">9:16, 16:9, 1:1, mozaika - do 4K</string>
     <string name="home_quick_captions">Napisy AI</string>
     <string name="home_quick_text">Karta tekstowa</string>
@@ -47,11 +46,11 @@
     <string name="home_menu_delete">Usuń</string>
     <string name="home_menu_save_file">Zapisz plik projektu</string>
     <string name="home_import">Importuj projekt</string>
-    <!-- After Save project file (#339): "Saved to Download/Clipra as lisbon-weekend.clipra.json". -->
-    <string name="home_file_saved">Zapisano w Download/Clipra jako %1$s</string>
+    <!-- After Save project file (#339): "Saved to Download/Cosmos as lisbon-weekend.cosmos.json". -->
+    <string name="home_file_saved">Zapisano w Download/Cosmos jako %1$s</string>
     <string name="home_file_save_failed">Nie udało się zapisać pliku projektu</string>
     <string name="home_import_failed">Nie udało się odczytać tego pliku</string>
-    <string name="home_import_newer">Ten projekt pochodzi z nowszej wersji Clipra. Zaktualizuj aplikację, aby go otworzyć.</string>
+    <string name="home_import_newer">Ten projekt pochodzi z nowszej wersji Cosmos. Zaktualizuj aplikację, aby go otworzyć.</string>
     <string name="home_delete_title">Usunąć „%1$s”?</string>
     <string name="home_delete_body">Tego nie można cofnąć. Twoje zdjęcia i filmy w Galerii zostaną na miejscu.</string>
     <string name="home_cancel">Anuluj</string>
@@ -81,9 +80,6 @@
 
     <!-- Tablet home (#71) -->
     <string name="home_tablet_search">Szukaj projektów</string>
-    <string name="home_tablet_go_pro">Przejdź na Pro</string>
-    <string name="home_tablet_go_pro_price">Przejdź na Pro · %1$s</string>
-    <string name="home_tablet_pro_owned">Clipra Pro</string>
     <string name="home_tablet_models">Modele AI</string>
     <string name="home_tablet_import">Import z galerii</string>
     <string name="home_tablet_order_edited">Ostatnio edytowane</string>

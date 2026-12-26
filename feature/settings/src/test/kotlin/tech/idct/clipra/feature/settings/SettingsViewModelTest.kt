@@ -43,15 +43,6 @@ import tech.idct.clipra.core.engine.media.Stabilizer
 import tech.idct.clipra.core.engine.media.VoiceCleaner
 import tech.idct.clipra.core.models.ModelManager
 import tech.idct.clipra.core.models.ModelStore
-import tech.idct.clipra.monetization.Entitlement
-import tech.idct.clipra.monetization.ads.AdConsent
-import tech.idct.clipra.monetization.ads.ConsentGateway
-import tech.idct.clipra.monetization.billing.BillingGateway
-import tech.idct.clipra.monetization.billing.LaunchResult
-import tech.idct.clipra.monetization.billing.ProStore
-import tech.idct.clipra.monetization.billing.PurchaseUpdate
-import tech.idct.clipra.monetization.billing.PurchaseVerifier
-import tech.idct.clipra.monetization.billing.StorePurchase
 import java.io.File
 
 /**
@@ -145,11 +136,9 @@ class SettingsViewModelTest {
         val model = settings(languages)
         val actions = SettingsNavigationActions(
             onBack = {},
-            onPro = {},
             onModels = {},
             onLicenses = {},
             onLicense = {},
-            onAbout = {},
         )
         var shown by mutableStateOf(true)
         compose.setContent { if (shown) SettingsDestination(actions, model) }
@@ -174,20 +163,10 @@ class SettingsViewModelTest {
         val cache = MediaCache(folder.newFolder("cache"))
         val store = ModelStore(folder.newFolder("models"))
         val settings = SettingsRepository(store("settings"))
-        val entitlement = object : Entitlement {
-            override val isPro: Flow<Boolean> = flowOf(false)
-        }
         val model = SettingsViewModel(
             context = context,
             settings = settings,
             cache = cache,
-            proStore = ProStore(
-                NoBilling,
-                PurchaseVerifier("", trustUnsigned = true),
-                store("pro"),
-                scope,
-            ),
-            consent = AdConsent(NoConsent, entitlement),
             exports = ExportManager(
                 context,
                 cache,
@@ -215,28 +194,5 @@ class SettingsViewModelTest {
             Thread.sleep(10)
         }
         assertEquals(language, state.value.language)
-    }
-
-    private object NoBilling : BillingGateway {
-        override val updates: Flow<PurchaseUpdate> = emptyFlow()
-
-        override suspend fun queryPurchases(): List<StorePurchase>? = null
-
-        override suspend fun proPrice(): String? = null
-
-        override suspend fun launchPurchase(activity: Activity) = LaunchResult.Unavailable
-
-        override suspend fun acknowledge(token: String) = false
-    }
-
-    private object NoConsent : ConsentGateway {
-        override suspend fun update(activity: Activity) = false
-
-        override suspend fun showFormIfRequired(activity: Activity) = Unit
-
-        override suspend fun showPrivacyOptions(activity: Activity) = Unit
-
-        override val canRequestAds = false
-        override val privacyOptionsRequired = false
     }
 }

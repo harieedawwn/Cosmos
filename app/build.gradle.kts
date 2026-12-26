@@ -66,9 +66,9 @@ android {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
         }
-        // Release as it ships, but signed with the debug key and with Google's test ads, so
-        // the benchmarks (#77) measure what users run, on any phone, without Clipra's keys.
-        // Profileable too (src/benchmark/AndroidManifest.xml), as Android 10 and 11 require.
+        // Release as it ships, but signed with the debug key, so the benchmarks (#77) measure what
+        // users run, on any phone. Profileable too (src/smoke/AndroidManifest.xml), as Android 10
+        // and 11 require.
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
@@ -79,6 +79,16 @@ android {
             // And the emulators, for trying the benchmarks out.
             ndk {
                 abiFilters += "x86_64"
+            }
+        }
+    }
+
+    // The phone test (scripts/phone/smoke.sh) and what it opens: never in the release build.
+    sourceSets {
+        listOf("debug", "benchmark").forEach {
+            getByName(it) {
+                kotlin.directories.add("src/smoke/kotlin")
+                manifest.srcFile("src/smoke/AndroidManifest.xml")
             }
         }
     }
@@ -111,7 +121,6 @@ dependencies {
     implementation(project(":feature:export"))
     implementation(project(":feature:models"))
     implementation(project(":feature:settings"))
-    implementation(project(":monetization"))
 
     implementation(libs.androidx.activity.compose)
     // The app's own language (#337): AppCompatDelegate.setApplicationLocales applies it to the
@@ -143,9 +152,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-// A release ships only signed with the upload key and with Clipra's Play key and AdMob ids. The
-// checks are here, not in :monetization, since the benchmark build (#77) compiles the other
-// modules' release variants.
+// A release ships only signed with the upload key.
 val checkReleaseSigning = tasks.register("checkReleaseSigning") {
     val keystore = uploadKeystore.takeIf { it.isNotEmpty() }?.let { file(it) }
     val passwords = listOf(
@@ -161,7 +168,6 @@ val checkReleaseSigning = tasks.register("checkReleaseSigning") {
 }
 tasks.configureEach {
     if (name == "preReleaseBuild") {
-        dependsOn(":monetization:checkReleaseKeys")
         dependsOn(checkReleaseSigning)
     }
 }

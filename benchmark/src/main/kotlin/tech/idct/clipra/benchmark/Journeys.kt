@@ -26,8 +26,6 @@ const val BUDGET_PROJECT_TAG = "BudgetProject"
 
 private const val WAIT_MS = 10_000L
 
-/** The ad consent form loads over the network after the first start. */
-private const val CONSENT_WAIT_MS = 15_000L
 private const val PLAY_MS = 2_000L
 
 // The app's labels in English and Polish, the languages it ships, so the journeys work on phones
@@ -47,23 +45,17 @@ private val FIRST_SCREEN = Pattern.compile("${SKIP.pattern()}|${NEW_PROJECT.patt
 private val LAYER_CHIP = Pattern.compile("L\\d+")
 private val RULER_TIME = Pattern.compile("\\d{2}:\\d{2}")
 
-/** Google's consent form for the test ads is in English on Polish phones too. */
-private const val DO_NOT_CONSENT = "Do not consent"
-
 private fun label(english: String, polish: String): Pattern =
     Pattern.compile("${Pattern.quote(english)}|${Pattern.quote(polish)}")
 
 /**
  * Past the first start's welcome (#73), if it shows: the downloads are skipped, so nothing goes
- * over the network while measuring. In the EEA and the UK the ad consent form (#64) follows; it
- * is declined, once, like the welcome.
+ * over the network while measuring.
  */
 fun MacrobenchmarkScope.passWelcome() {
     device.wait(Until.hasObject(By.text(FIRST_SCREEN)), WAIT_MS)
     val skip = device.findObject(By.text(SKIP)) ?: return
     skip.click()
-    device.wait(Until.hasObject(By.text(NEW_PROJECT)), WAIT_MS)
-    device.wait(Until.findObject(By.desc(DO_NOT_CONSENT)), CONSENT_WAIT_MS)?.click()
     device.wait(Until.hasObject(By.text(NEW_PROJECT)), WAIT_MS)
 }
 

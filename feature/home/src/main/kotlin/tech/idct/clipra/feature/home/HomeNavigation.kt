@@ -171,7 +171,6 @@ internal fun HomeRoute(
                     recent = recent,
                     nowMillis = now,
                     aiStatus = aiStatus,
-                    pro = actions.proOffer(),
                     actions = HomeActions(
                         onNewProject = actions.onNewProject,
                         onOpenProject = actions.onOpenProject,
@@ -180,7 +179,6 @@ internal fun HomeRoute(
                         onMosaic = { creating.preset(Layout.Grid2x2) },
                         onModels = actions.onModels,
                         onSettings = actions.onSettings,
-                        onPro = actions.onPro,
                     ),
                     projectActions = projectActions,
                     panel = NewProjectPanel(

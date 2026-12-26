@@ -20,7 +20,8 @@ spotless {
     val ktlintVersion = libs.versions.ktlint.get()
     kotlin {
         target("**/*.kt")
-        targetExclude("**/build/**")
+        // reference/ holds other projects' pinned files, kept as they came.
+        targetExclude("**/build/**", "reference/**")
         ktlint(ktlintVersion)
     }
     kotlinGradle {
