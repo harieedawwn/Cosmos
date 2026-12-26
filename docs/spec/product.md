@@ -12,12 +12,37 @@
 ## Cosmos principles
 1. **The finger never waits.** Something correct appears within one frame of every touch; the exact picture follows. Quality drops before speed does.
 2. **Nothing is ever lost.** Every edit is on disk within 1 s. Killing the app at any moment loses at most the last gesture.
-3. **Five tools, then depth.** The bottom bar shows five tools. More lives one hold away (petal menu) or one tap away (sliders open into keyframes). No screen shows a control that does nothing for the current selection.
+3. **Few tools, then depth.** The bar shows six tools. More lives one hold away (petal menu) or one tap away. No screen shows a control that does nothing for the current selection.
 4. **Petal menu is the signature.** Hold a clip: six petals open under the thumb. Slide to one and let go. Tapping works too. The order never changes, so the hand learns it.
 5. **One value, two depths.** A slider sets a value. The diamond beside it turns the same value into keyframes. Curves start from four named shapes, handles are optional.
 6. **Honest export.** Real size and time before starting. Nothing blocks at the end. No watermark, no account.
 7. **No tutorial.** If a screen needs a hint, the screen is wrong.
 
+## Two modes, one project
+Like Premiere and After Effects inside one app. A switch at the top, **Edit | Effect**, always in the same place.
+
+| | Cosmos (Edit) | Cosmos Effect |
+|---|---|---|
+| For | cutting, sound, text, colour, export | motion: layers, keyframes, curves, shapes, masks, blend |
+| Colour | orange | violet blue |
+| Timeline | one main track that closes its gaps, other tracks above it, sound below | one row per layer: name on the left, bar with its keyframes on the right |
+| Tools | Cắt, Âm thanh, Chữ, Layer, Màu, Hiệu ứng | Chuyển động, Shape, Mask, Blend, Effect |
+
+- Both read and write the **same project document**. Nothing is converted, copied or rendered when switching. Selection, playhead, zoom and undo history stay.
+- Edit shows keyframes as small diamonds on the clip; tapping one opens it in Effect. "Mở Effect" in the petal menu does the same for a clip.
+- What Effect adds must look right in Edit and in the export without opening Effect again.
+- Switching takes under 200 ms and never stops playback of what is already decoded.
+
+## Precision pad
+A surface for changing values finely, used for every number: colour, position, scale, rotation, volume, speed. The finger works on the pad, so it never covers what is being changed.
+- Relative, like a mouse: the value moves by finger movement x gain, never jumps to the finger.
+- Gain follows finger speed with a smooth curve. Starting numbers: 0.15 under 40 dp/s, 1.0 at 400 dp/s, 2.5 from 1200 dp/s, eased between them and smoothed over 50 ms. They live in one tuning file.
+- One axis for a slider value, two for position. Snaps lightly at 0, centre and whole steps with a haptic tick; the snap lets go after 6 dp.
+- Double tap resets. A tap on the number opens the keyboard. One drag is one undo step.
+
+## Words
+Vietnamese, short, the words editors really use. Keep English where Vietnamese sounds forced: Edit, Effect, Layer, Keyframe, Mask, Blend, Shape, Filter, Curves, HSL. Never a literal translation such as "Lớp phủ chuyển sắc".
+
 ## First version
-Import several clips · trim, split, reorder, delete · text · music · speed · volume · filters and LUT · transitions · keyframes with easing · background removal · 1080p and 4K export · Vietnamese and English.
+Import several clips as main track or layers · trim, split, reorder, delete · extract sound from a video · text · music · speed · volume · one-tap auto colour, adjustments, HSL, curves, filters and LUT · transitions · keyframes with curves · mask and blend · background removal · 1080p and 4K export · Vietnamese and English.
 Later: templates, community, cloud, iPhone.

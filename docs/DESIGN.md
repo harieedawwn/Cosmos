@@ -1,24 +1,31 @@
 # Design
 
-Reference images: `docs/ref/ui-screens-1-4.png` (editor, home, petal menu, motion), `docs/ref/ui-screen-5.png` (export), `docs/ref/logo.png`. They set look and layout; phase files say what works.
+Reference images: `docs/ref/ui-1-home-edit-petal-color.png`, `docs/ref/ui-2-effect-motion-export.png`, `docs/ref/logo.png`, silk in `docs/ref/silk/`. They set look and layout; phase files say what works.
 
-**Idea:** a porcelain room around a dark workbench. Home and export are warm and light. The editor is neutral dark so footage keeps its colours. The flower gives the accent and the one signature shape, the petal menu.
+**Idea:** silk and a dark bench. Two folds of silk, one orange, one violet blue, are the two modes. They appear on home and, very dark, behind the tools. The area around the video stays neutral so footage keeps its colours. The flower gives the petal menu. Simple surfaces, one rich material.
 
-| Token | Value | Use |
+| Token | Edit | Effect |
 |---|---|---|
-| porcelain | `#FDF8F3` | home, export ground |
-| ink | `#251A21` | text on porcelain |
-| ink-soft | `#75646D` | secondary text on porcelain |
-| indigo | `#2B1463` | main button on light screens, chosen option |
-| rose | `#F0457F` (text on it `#1C0410`) | Export, the chosen petal, the curve. Nowhere else |
-| pollen | `#FFD98A` | keyframes, petal heart |
-| bench | `#131214` / raised `#1E1B1F` / control `#2A272B` | editor surfaces, neutral, no tint over the preview |
-| bench text | `#F6F3F4` / soft `#B9B2B6` | |
-| text clip / sound | `#D9B8FF` / `#143A37` with `#5FD0C2` | timeline kinds |
+| accent / text on it | `#FF8A2B` / `#2A0F00` | `#7F8BFF` / `#0B0A2A` |
+| tray silk, base colour | `tray_orange`, `#1D1512` | `tray_violet`, `#151428` |
+| control on tray | `#2C221D` | `#25244A` |
+| bench, timeline ground | `#131214`, `#1A181B` | `#0F0F17`, `#171722` |
 
-- Type: Be Vietnam Pro 400/500/600/700. 22 screen title, 18 section, 15 to 17 action, 12 to 13 label. Tabular numbers for time.
-- Spacing 4, 8, 12, 16, 20, 28, 32. Radius: 28 hero, 18 button, 16 card, 9 clip.
-- Targets at least 44 dp, main tools in the bottom third.
-- Motion: 180 to 240 ms, ease-out, starts from the finger. Petals open from the heart with a 15 ms stagger. A light haptic on snap, split and petal change. Nothing moves on its own.
-- Petal order, clockwise from the top: Tách, Tốc độ, Âm lượng, Tách nền, Xóa, Chuyển động. The heart shows the clip's length. Near an edge the menu shifts to stay whole.
-- Never: glow, glass inside the app, gradients on controls, hint text, badges, locked items in lists.
+| Shared token | Value | Use |
+|---|---|---|
+| porcelain / ink / soft ink | `#FDF8F3` / `#251A21` / `#75646D` | home, export |
+| link on porcelain | `#9A3C00` | |
+| chosen option on porcelain | `#3A1B0A` | export quality |
+| bench text / soft | `#F6F3F4` / `#B9B2B6` | |
+| text clip | `#FFD9B0` in Edit, `#D7DCFF` in Effect | |
+| sound | `#143A37` with `#5FD0C2` | |
+| keyframe | white diamond, 13 dp, dark edge | |
+
+- Type: Be Vietnam Pro 400/500/600/700. 34 pad value, 22 screen title, 18 section, 15 to 17 action, 12 to 13 label. Tabular numbers.
+- Spacing 4, 8, 12, 16, 20, 28. Radius: 28 silk panel, 26 tray, 20 pad, 16 card, 9 clip.
+- Targets at least 44 dp, tools in the bottom third.
+- Mode switch: the accent slides across the switch and the tray silk crossfades, 200 ms. The preview does not move.
+- Petals clockwise from the top: Tách, Tốc độ, Tách tiếng, Tách nền, Xóa, Mở Effect (violet). The heart shows the clip's length. Near an edge the menu shifts to stay whole. They open from the heart with a 15 ms stagger.
+- Icons: one stroke family, 24 dp, 1.8 stroke, each drawing the thing it does. The app logo is final.
+- Haptics: light tick on snap, split, petal change, pad detent.
+- Never: glow, glass inside the app, plain gradients, hint text, badges, locked items, animated backgrounds.

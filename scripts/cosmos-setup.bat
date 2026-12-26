@@ -43,7 +43,7 @@ $list = if ($Dry) { @('  platforms;android-36 | 2 | x', '  platforms;android-37.
 $plat = $list | ForEach-Object { if ($_ -match '^\s*(platforms;android-37(\.0)?)\s') { $Matches[1] } } | Select-Object -First 1
 if (-not $plat) { $plat = 'platforms;android-37' }
 Say "`nTải thư viện Android còn thiếu (vài GB). Nếu hiện điều khoản của Google, đọc rồi gõ y để đồng ý.`n" Yellow
-Run $sm.FullName @($plat, 'platform-tools', 'ndk;28.2.13676358', 'cmake;3.22.1')
+Run $sm.FullName @($plat, 'platform-tools', 'ndk;28.2.13676358', 'cmake;3.22.1', 'build-tools;36.0.0')
 
 # 4. Python cho bảng việc
 $py = $false

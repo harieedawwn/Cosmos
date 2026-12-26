@@ -9,6 +9,13 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 - `reference/`: pinned third-party code to adapt (never compiled as is). `reference/README.md` has sources and licences.
 - The code base started as Clipra (Apache-2.0). Packages stay `tech.idct.clipra.*`; app id is `app.cosmos.editor`. `docs/base/clipra-guide.md` is their old guide: background only, this file wins.
 
+## Files that stay cheap to change
+- One idea per file, at most about 300 lines. When you change a file over 500 lines (`LayerCompositor`, `Timeline`, `EditorViewModel`, `Shaders`), first move out the part you touch, in its own commit, behaviour unchanged.
+- Kinds are registries: a new effect, transition, tool, petal or adjustable value is **one new file plus one line** in a list. Preview, export, UI, search and keyframes read that list.
+- Numbers for feel (pad gain, snap, hold time, durations) live in one tuning file, colours in one theme file, words only in `strings.xml`.
+- `feature/*` never import each other; they meet in `core/model` and `core/designsystem`.
+- `docs/MAP.md`: one line per folder on what it is for. Update it when folders change.
+
 ## Commands (Git Bash on Windows)
 - Build: `./gradlew assembleDebug`. Unit tests: `./gradlew testDebugUnitTest :core:model:test`. Style: `./gradlew spotlessApply`.
 - Phone: `./gradlew installDebug`. Judge smoothness only on the `benchmark` build type (`installBenchmark`), never on debug.
@@ -22,6 +29,8 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 - Preview and export draw with the same compositor code.
 - Copy in the app: Vietnamese first, English second, plain words, no filler.
 - Push with plain git to `main` (`git push origin HEAD:main`). Never force-push. No secrets, keystores or APKs in git.
+- `main` only: no feature branches, no pull requests. Commit small, `git pull --rebase` before pushing.
+- Test on the phone yourself with adb and scripts. Don't ask the user to test or fill in reports; ask only for a look at the finished thing. The OPPO asks for a tap on every USB install, so install rarely and say so in one line when it is needed.
 - Several sessions run side by side, each in its own clone (`cosmos-a`, `cosmos-b`, `cosmos-c`). Never touch another clone. Only the phase that names the phone may install on it or measure with it.
 
 

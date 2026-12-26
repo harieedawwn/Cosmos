@@ -1,0 +1,14 @@
+# Map
+
+| Folder | What it is for |
+|---|---|
+| `app/` | entry point, navigation, icon |
+| `core/model/` | the project document, edit commands, undo; pure Kotlin, tested on the JVM |
+| `core/engine/` | decoding, compositor, preview, proxies, export |
+| `core/audio/` | mixing, waveforms, sound effects |
+| `core/data/` | saving projects, settings |
+| `core/designsystem/`, `core/fonts/` | theme and shared controls |
+| `feature/*` | one folder per screen group |
+| `ml/*` | on-device captions, cutout, translation |
+| `benchmark/`, `scripts/` | measurements, checks, setup |
+| `reference/` | other people's code to learn from, never compiled |
