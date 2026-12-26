@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T14:18Z
 Needs: none
 Touches: core/designsystem/**, core/fonts/**, feature/home/**, feature/editor/**
 Model: Opus 5.6 · medium — first-time look, touch feel, two new controls
