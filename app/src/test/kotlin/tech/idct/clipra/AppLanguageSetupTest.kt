@@ -56,7 +56,7 @@ class AppLanguageSetupTest {
     }
 
     @Test
-    fun theGeneratedLocaleConfigListsEnglishAndPolishWithEnglishDefault() {
+    fun theGeneratedLocaleConfigListsEveryLanguageWithEnglishDefault() {
         val id = context.resources.getIdentifier(
             "_generated_res_locale_config",
             "xml",
@@ -77,7 +77,7 @@ class AppLanguageSetupTest {
             }
             event = parser.next()
         }
-        assertEquals(listOf("en", "pl"), locales)
+        assertEquals(listOf("en", "pl", "vi"), locales)
         assertEquals("en", defaultLocale)
     }
 

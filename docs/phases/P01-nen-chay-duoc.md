@@ -50,3 +50,5 @@ Báo cáo: **Đã làm** gỡ quảng cáo/Pro, đổi tên Cosmos, sửa test c
 5. Mở dự án mất 1,8 s, khung hình timeline P95 33,7 ms. Các nguyên nhân trên là phỏng đoán, P02 phải chứng minh.
 
 Lưu ý: cài lỗi trước đó vì APK build với `-Pandroid.injected.build.abi` bị đánh dấu testOnly, phải `adb install -t`. Lần đo đầu trùng lúc app tải model và app chưa được biên dịch; `smoke.sh` giờ biên dịch app theo baseline profile trước khi đo, bảng là của lần hai (hai lần gần như nhau). Màn hình chạy 60 Hz lúc đo, không phải 90. Phần trăm khung chậm tính cả thời gian chờ trong hàng đợi vẽ nên cao hơn cảm nhận. Âm thanh chưa đo.
+
+Báo cáo: **Đã làm** cài Cosmos lên OPPO, chụp màn chính, đo độ mượt, sửa kỳ vọng ngôn ngữ [en, pl, vi] theo P04. **Đã kiểm tra** `check.sh` qua trên code đã gộp P04; `smoke.sh` chạy trọn hai lần. **Chưa thử được** âm thanh khi phát; bản trên điện thoại là bản trước khi gộp P04. **Cậu cần làm** không có gì. **Tiếp theo: P02 · Tua và phát không khựng · Opus 5.6 · medium** (song song với P04).
