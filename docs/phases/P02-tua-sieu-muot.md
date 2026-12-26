@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-26T21:51Z
 Needs: P01
 Touches: app/build.gradle.kts, app/src/smoke/**, app/src/benchmark/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameSource.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameDrawer.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoStills.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/PauseGate.kt, benchmark/**, scripts/phone/**
 Model: Opus 5.6 · medium — the core of the product: concurrency, decoders and real measurements
