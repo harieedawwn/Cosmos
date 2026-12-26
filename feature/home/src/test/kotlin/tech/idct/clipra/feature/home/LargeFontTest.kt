@@ -6,7 +6,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -47,12 +46,11 @@ class LargeFontTest {
             HomeScreen(
                 recent = emptyList(),
                 nowMillis = 0,
-                aiStatus = null,
                 actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
                 projectActions = ProjectActions({}, {}, {}),
             )
         }
-        compose.onNodeWithText("New project").assertIsDisplayed()
+        compose.onNodeWithTag("new-project").assertIsDisplayed()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 

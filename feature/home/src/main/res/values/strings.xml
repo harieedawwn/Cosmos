@@ -3,8 +3,6 @@
     <string name="home_title_main">Projects</string>
     <string name="home_title_new_project">New project</string>
     <string name="home_brand" translatable="false">Cosmos</string>
-    <string name="home_tagline">No account · no upload · no watermark</string>
-    <string name="home_new_project_formats">9:16, 16:9, 1:1, mosaic - up to 4K</string>
     <string name="home_quick_captions">Auto captions</string>
     <string name="home_quick_text">Text card</string>
     <string name="home_quick_mosaic">Mosaic layout</string>
@@ -19,7 +17,6 @@
         <item quantity="other">%d projects</item>
     </plurals>
     <string name="home_recent_empty">No projects yet. Start one with New project.</string>
-    <string name="home_nav_projects">Projects</string>
     <string name="home_nav_models">Models</string>
     <string name="home_nav_settings">Settings</string>
     <string name="home_screen_index">All screens</string>
@@ -85,4 +82,14 @@
     <string name="home_tablet_order_edited">Last edited</string>
     <string name="home_tablet_order_name">Name</string>
     <string name="home_tablet_no_match">No project has that in its name.</string>
+
+    <string name="home_new_video">New video</string>
+    <string name="home_new_video_detail">Cut, music, text, colour</string>
+    <string name="home_new_effect">Cosmos Effect</string>
+    <string name="home_new_effect_detail">Layer, keyframe, motion</string>
+    <string name="home_more">More</string>
+    <string name="home_all">All</string>
+    <string name="home_length_and_day">%1$s, %2$s</string>
+    <string name="home_day_today">today</string>
+    <string name="home_day_yesterday">yesterday</string>
 </resources>

@@ -62,8 +62,10 @@ data class ColorStats(
             val mean = FloatArray(3) { (all[it] / n).toFloat() }
             val balance = when {
                 greys >= n * MIN_GREYS -> FloatArray(3) { (grey[it] / greys).toFloat() }
+
                 // Mostly skin and nothing grey: there is no telling a cast, so none.
                 skin >= n * MOSTLY_SKIN -> FloatArray(3) { ColorMath.luma(mean) }
+
                 else -> mean
             }
             return ColorStats(
@@ -108,7 +110,10 @@ object AutoColor {
         // low to black and high to white; k is held within the gentle limit.
         val slope = (white - black) / (high - low).coerceAtLeast(MIN_SPREAD)
         val k = (1 - 2 * (black - slope * low))
-            .coerceIn(1 - MAX_CONTRAST * ColorMath.CONTRAST / 100, 1 + MAX_CONTRAST * ColorMath.CONTRAST / 100)
+            .coerceIn(
+                1 - MAX_CONTRAST * ColorMath.CONTRAST / 100,
+                1 + MAX_CONTRAST * ColorMath.CONTRAST / 100,
+            )
         // With k held back, the middle of the range still lands where it should.
         var gain = if (black == low && white == high) {
             1f

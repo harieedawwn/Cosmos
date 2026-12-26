@@ -59,11 +59,11 @@ class NewProjectScreenshotTest {
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 
-    /** The design state in Polish, to see that every label fits (#76). */
+    /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun defaultsInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun defaultsInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(Format())
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
@@ -77,26 +77,26 @@ class NewProjectScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun noTextIsCutOnASmallPhoneInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun noTextIsCutOnASmallPhoneInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(Format())
         compose.assertNoTextCut()
     }
 
-    /** A font one step up already broke the longest Polish words at the design's width (#424). */
+    /** A font one step up already broke the longest Vietnamese words at the design's width (#424). */
     @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun noTextIsCutInPolishWithASlightlyLargerFont() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
+    fun noTextIsCutInVietnameseWithASlightlyLargerFont() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(Format(), fontScale = 1.15f)
         compose.assertNoTextCut()
     }
 
     @Test
-    @Config(qualifiers = "pl-w360dp-h740dp-xhdpi")
-    fun noTextIsCutOnASmallPhoneInPolishWithTheLargestFont() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w360dp-h740dp-xhdpi")
+    fun noTextIsCutOnASmallPhoneInVietnameseWithTheLargestFont() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(Format(), fontScale = 2f)
         compose.assertNoTextCut()
     }

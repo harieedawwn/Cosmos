@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -114,13 +115,16 @@ internal fun NewProjectRoute(
     // Back from a share, the system's or the screen's, leaves it untaken (#338).
     val onBack = if (shared.isEmpty()) actions.onBack else actions.onLeaveShare
     BackHandler(enabled = shared.isNotEmpty(), onBack = actions.onLeaveShare)
-    NewProjectScreen(
-        format = format,
-        onFormatChange = viewModel::change,
-        onCreate = { viewModel.create(name, title, onCreated) },
-        onBack = onBack,
-        fourKSupported = viewModel.fourKSupported,
-    )
+    // On porcelain, as home, which it opens from.
+    ClipraTheme(porcelain = true) {
+        NewProjectScreen(
+            format = format,
+            onFormatChange = viewModel::change,
+            onCreate = { viewModel.create(name, title, onCreated) },
+            onBack = onBack,
+            fourKSupported = viewModel.fourKSupported,
+        )
+    }
 }
 
 @Composable
@@ -203,7 +207,6 @@ internal fun HomeRoute(
                 HomeScreen(
                     recent = recent,
                     nowMillis = now,
-                    aiStatus = aiStatus,
                     actions = actions,
                     projectActions = projectActions,
                 )
@@ -211,10 +214,10 @@ internal fun HomeRoute(
         }
         SnackbarHost(
             snackbar,
-            // Above the bottom navigation on the phone.
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 84.dp),
+                .safeDrawingPadding()
+                .padding(bottom = 12.dp),
         )
     }
 

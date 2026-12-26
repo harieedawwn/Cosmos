@@ -223,11 +223,11 @@ class TabletHomeScreenTest {
         compose.onNodeWithText("No project has that in its name.").assertExists()
     }
 
-    /** Every label fits in Polish (#76). */
+    /** Every label fits in Vietnamese (#76). */
     @Test
-    @Config(qualifiers = "pl-w1280dp-h800dp-land-mdpi")
-    fun theHomeInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
+    @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
+    fun theHomeInVietnamese() {
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
         show(Format(layout = Layout.Split3))
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }

@@ -1,16 +1,28 @@
 package tech.idct.clipra.feature.home
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.RoborazziOptions
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.data.project.ProjectSummary
 import tech.idct.clipra.core.designsystem.ClipraTheme
@@ -20,127 +32,143 @@ import tech.idct.clipra.core.model.Resolution
 import java.util.Locale
 import java.util.TimeZone
 
-/** Home with the design's four projects (design/screens/phone/Main.png). */
-@RunWith(AndroidJUnit4::class)
-@Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
-class HomeScreenshotTest {
+/** The phone's home beside docs/ref/ui-1, at three widths and with larger text. */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@Config(sdk = [34])
+class HomeScreenshotTest(private val width: Int, private val fontScale: Float) {
     @get:Rule
     val compose = createComposeRule()
 
-    private val now = 1_761_675_000_000L
-    private val hour = 3_600_000L
-    private val day = 24 * hour
-
-    /** The design's pictures, by project. */
-    private val pictures = mapOf(
-        "1" to listOf("sunset"),
-        "2" to listOf("teaser"),
-        "3" to listOf("run"),
-        "4" to DesignPictures.tiles,
-    )
+    // Friday, 25 December 2026, 12:00 UTC.
+    private val now = 1_798_200_000_000L
+    private val day = 86_400_000L
+    private val calls = mutableListOf<String>()
 
     private val projects = listOf(
-        summary(
-            "1",
-            "Lisbon weekend",
-            AspectRatio.Portrait9x16,
-            Layout.Single,
-            Resolution.FHD,
-            42,
-            now - 2 * hour,
-        ),
-        summary(
-            "2",
-            "Product teaser",
-            AspectRatio.Landscape16x9,
-            Layout.Single,
-            Resolution.UHD,
-            78,
-            now - 1 * day,
-        ),
-        summary(
-            "3",
-            "Morning run",
-            AspectRatio.Square1x1,
-            Layout.Single,
-            Resolution.HD,
-            25,
-            now - 3 * day,
-        ),
-        summary(
-            "4",
-            "Unboxing split-screen",
-            AspectRatio.Landscape16x9,
-            Layout.Grid2x2,
-            Resolution.QHD,
-            125,
-            now - 9 * day,
-        ),
+        summary("1", "Vườn cánh bướm", 24, now, "pink"),
+        summary("2", "Hoa trắng sau mưa", 41, now - day, "white"),
+        summary("3", "Chữ bay mở đầu", 6, now - 2 * day, "white"),
+        summary("4", "Trời xanh cuối năm", 65, now - 4 * day, "pink"),
     )
+
+    /** The two flowers of the reference's project cards. */
+    private object Flowers : ProjectPictures {
+        override suspend fun picture(projectId: String, mediaId: String): ImageBitmap {
+            val sheet = BitmapFactory.decodeFile("../../docs/ref/ui-1-home-edit-petal-color.png")
+            val x = if (mediaId == "pink") 36 else 218
+            return Bitmap.createBitmap(sheet, x, 482, 160, 100).asImageBitmap()
+        }
+    }
 
     private val zone = TimeZone.getDefault()
 
-    // "Edited … ago" depends on the local day.
+    // "today" depends on the local day.
     @Before
-    fun utc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    fun setUp() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        Locale.setDefault(Locale.forLanguageTag("vi-VN"))
+        RuntimeEnvironment.setQualifiers("vi-w${width}dp-h844dp-xhdpi")
+    }
 
     @After
     fun restoreZone() = TimeZone.setDefault(zone)
 
-    /** The design's AI card: Whisper Base and DeepFilterNet 3 are on the phone. */
-    private val ready = AiStatus(ready = true, summary = "Whisper Base · DeepFilterNet 3")
-
-    @Test
-    fun home() = capture(projects, ready)
-
-    /** The design state in Polish, to see that every label fits (#76). */
-    @Test
-    @Config(qualifiers = "pl-w390dp-h844dp-xhdpi")
-    fun homeInPolish() {
-        Locale.setDefault(Locale.forLanguageTag("pl-PL"))
-        capture(projects, ready)
-    }
-
-    @Test
-    fun homeWithoutProjects() = capture(emptyList())
-
-    private fun capture(recent: List<ProjectSummary>, aiStatus: AiStatus? = null) {
+    private fun show(recent: () -> List<ProjectSummary>) {
         compose.setContent {
-            ClipraTheme {
-                CompositionLocalProvider(LocalProjectPictures provides DesignPictures) {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(
+                LocalDensity provides Density(density, fontScale),
+                LocalProjectPictures provides Flowers,
+            ) {
+                ClipraTheme {
                     HomeScreen(
-                        recent = recent,
+                        recent = recent(),
                         nowMillis = now,
-                        aiStatus = aiStatus,
-                        actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
-                        projectActions = ProjectActions({}, {}, {}),
+                        actions = HomeActions(
+                            onNewProject = { calls += "new" },
+                            onMosaic = { calls += "mosaic" },
+                            onAutoCaptions = { calls += "captions" },
+                            onTextCard = { calls += "text" },
+                            onOpenProject = { calls += "open $it" },
+                            onModels = { calls += "models" },
+                            onSettings = { calls += "settings" },
+                            onNewEffect = { calls += "effect" },
+                        ),
+                        projectActions = ProjectActions(
+                            {},
+                            {},
+                            {},
+                            onImport = { calls += "import" },
+                        ),
                     )
                 }
             }
         }
-        compose.onRoot().captureRoboImage(
-            roborazziOptions = RoborazziOptions(
-                compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f),
-            ),
-        )
+        compose.waitForIdle()
     }
 
-    private fun summary(
-        id: String,
-        name: String,
-        ratio: AspectRatio,
-        layout: Layout,
-        resolution: Resolution,
-        seconds: Long,
-        updated: Long,
-    ) = ProjectSummary(
-        id,
-        name,
-        ratio,
-        layout,
-        resolution,
-        seconds * 1_000_000,
-        updated,
-        pictures[id].orEmpty(),
-    )
+    private fun save(name: String) {
+        val at = "${width}_${(fontScale * 10).toInt()}"
+        compose.onRoot().captureRoboImage("src/test/screenshots/phone_${name}_$at.png")
+        compose.assertNoTextCut()
+    }
+
+    @Test
+    fun home() {
+        show { projects }
+        save("home")
+    }
+
+    @Test
+    fun homeWithoutProjects() {
+        show { emptyList() }
+        save("home_empty")
+    }
+
+    /** Everything the old home led to is one or two taps away. */
+    @Test
+    fun everythingIsReachable() {
+        show { projects }
+        listOf("new-project", "new-effect", "project:2").forEach {
+            compose.onNodeWithTag(it).performClick()
+        }
+        listOf("captions", "text", "mosaic", "import", "models", "settings").forEach {
+            compose.onNodeWithTag("home-more").performClick()
+            compose.onNodeWithTag("menu:$it").performClick()
+        }
+        val expected = "new, effect, open 2, captions, text, mosaic, import, models, settings"
+        assertEquals(expected, calls.joinToString())
+    }
+
+    /** More than six projects wait behind "All". */
+    @Test
+    fun allShowsTheRest() {
+        var recent by mutableStateOf(projects)
+        show { recent }
+        compose.onNodeWithTag("all-projects").assertDoesNotExist()
+        recent = List(8) { summary("p$it", "P$it", 6, now, "pink") }
+        compose.waitForIdle()
+        compose.onNodeWithTag("all-projects").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("all-projects").assertDoesNotExist()
+    }
+
+    private fun summary(id: String, name: String, seconds: Long, updated: Long, picture: String) =
+        ProjectSummary(
+            id,
+            name,
+            AspectRatio.Portrait9x16,
+            Layout.Single,
+            Resolution.FHD,
+            seconds * 1_000_000,
+            updated,
+            listOf(picture),
+        )
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}dp x{1}")
+        fun sizes(): List<Array<Any>> =
+            listOf(arrayOf(360, 1.3f), arrayOf(390, 1f), arrayOf(430, 1f))
+    }
 }

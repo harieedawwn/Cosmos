@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,7 +17,6 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import tech.idct.clipra.navigation.AllBoards
-import tech.idct.clipra.feature.home.R as HomeR
 
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
@@ -43,8 +41,8 @@ class NavigationTest {
     fun everyPhoneBoardOpensFromTheScreenIndex() {
         // Home (debug build) leads to the screen index.
         openHome()
-        compose.onNodeWithTag("home").performScrollToNode(hasTestTag("link:BoardIndex"))
-        compose.onNodeWithTag("link:BoardIndex").performClick()
+        compose.onNodeWithTag("home-more").performClick()
+        compose.onNodeWithTag("menu:screens").performClick()
 
         for (board in AllBoards.phone) {
             compose.onNodeWithTag("index").performScrollToNode(hasTestTag("index:${board.id}"))
@@ -62,11 +60,11 @@ class NavigationTest {
 
     @Test
     fun autoCaptionsOnHomeStartsANewProject() {
-        // Home's quick action starts a project for its media (#231), never the placeholder
+        // The line in Home's menu starts a project for its media (#231), never the placeholder
         // board the screen index opens.
         openHome()
-        compose.onNodeWithText(compose.activity.getString(HomeR.string.home_quick_captions))
-            .performClick()
+        compose.onNodeWithTag("home-more").performClick()
+        compose.onNodeWithTag("menu:captions").performClick()
 
         compose.waitUntil(START_MS) {
             compose.onAllNodesWithTag("screen:NewProject").fetchSemanticsNodes().isNotEmpty()

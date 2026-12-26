@@ -129,7 +129,6 @@ class AccessibilityTest {
                 ),
             ),
             nowMillis = 3_600_000,
-            aiStatus = null,
             actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
             projectActions = ProjectActions({}, {}, {}),
         )

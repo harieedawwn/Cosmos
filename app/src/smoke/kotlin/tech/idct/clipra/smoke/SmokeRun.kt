@@ -178,11 +178,12 @@ class SmokeRun(
         try {
             val timeline = screen.await("timeline")
             fingers.tap(Offset(timeline.center.x, timeline.top + LANE_DP * density))
-            screen.await("quick-split")
+            screen.await("tool:split")
             val times = ArrayList<Double>()
             repeat(RUNS) {
-                for (tag in listOf("quick-split", "undo", "quick-delete", "undo")) {
+                for (tag in listOf("tool:split", "undo", "tool:delete", "undo")) {
                     delay(SETTLE_MS)
+                    if (tag == "tool:delete") showLastTools()
                     val before = session.state.value
                     val from = fingers.tap(screen.await(tag).center)
                     withTimeout(EDIT_MS) { session.state.first { it !== before } }
@@ -201,6 +202,18 @@ class SmokeRun(
         } finally {
             projects.release(project.id)
         }
+    }
+
+    /** Pulls the clip's tools to the left: Delete is past the edge of a narrow phone. */
+    private suspend fun showLastTools() {
+        val row = screen.await("tool-row")
+        val from = Offset(row.left + row.width * DRAG_TO, row.center.y)
+        val to = Offset(row.left, row.center.y)
+        fingers.down(from)
+        fingers.move(DRAG_MS / 2) { at -> listOf(from + (to - from) * at) }
+        delay(PAUSE_MS)
+        fingers.up(to)
+        delay(SETTLE_MS)
     }
 
     /** The heavy project played from its start, its first second not counted. */

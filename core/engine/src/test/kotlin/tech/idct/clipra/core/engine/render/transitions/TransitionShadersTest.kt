@@ -30,8 +30,14 @@ class TransitionShadersTest {
     fun `own shaders show only A at progress 0 and only B at 1`() {
         for (shader in TransitionShaders) {
             val source = transitionSource(shader.id)
-            assertTrue(shader.id, "uProgress <= 0.0) {\n            gl_FragColor = texture2D(uA" in source)
-            assertTrue(shader.id, "uProgress >= 1.0) {\n            gl_FragColor = texture2D(uB" in source)
+            assertTrue(
+                shader.id,
+                "uProgress <= 0.0) {\n            gl_FragColor = texture2D(uA" in source,
+            )
+            assertTrue(
+                shader.id,
+                "uProgress >= 1.0) {\n            gl_FragColor = texture2D(uB" in source,
+            )
         }
     }
 

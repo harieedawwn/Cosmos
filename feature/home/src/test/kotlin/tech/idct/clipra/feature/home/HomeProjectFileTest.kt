@@ -108,7 +108,6 @@ class HomeProjectFileTest {
                     HomeScreen(
                         recent = listOf(lisbon),
                         nowMillis = 0,
-                        aiStatus = null,
                         actions = HomeActions({}, {}, {}, {}, {}, {}, {}),
                         projectActions = ProjectActions(
                             onRename = {},
@@ -134,10 +133,11 @@ class HomeProjectFileTest {
     }
 
     @Test
-    fun importProjectSitsBesideTheProjects() {
+    fun importProjectIsInTheMenu() {
         showHome()
 
-        compose.onNodeWithTag("import-project").performClick()
+        compose.onNodeWithTag("home-more").performClick()
+        compose.onNodeWithTag("menu:import").performClick()
 
         assertEquals(1, imports)
     }

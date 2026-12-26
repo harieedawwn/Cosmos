@@ -161,8 +161,8 @@ class ExportScreenRestoreTest {
     @Test
     fun theScreenIndexKeepsBothExportScreensOpen() {
         startAtHome()
-        compose.onNodeWithTag("home").performScrollToNode(hasTestTag("link:BoardIndex"))
-        compose.onNodeWithTag("link:BoardIndex").performClick()
+        compose.onNodeWithTag("home-more").performClick()
+        compose.onNodeWithTag("menu:screens").performClick()
 
         openFromIndex("index:ExportProgress", "screen:ExportProgress")
         back()
@@ -327,7 +327,8 @@ class ExportScreenRestoreTest {
     /** A new project from a text card, so it has a length to export, in the editor. */
     private fun openEditor() {
         startAtHome()
-        compose.onNodeWithText("Text card").performClick()
+        compose.onNodeWithTag("home-more").performClick()
+        compose.onNodeWithTag("menu:text").performClick()
         waitFor("create-project")
         compose.onNodeWithTag("create-project").performClick()
         waitFor("text-done")

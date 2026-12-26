@@ -10,7 +10,9 @@ class AutoColorTest {
     private fun frame(from: Float, to: Float, cast: FloatArray = floatArrayOf(1f, 1f, 1f)) =
         IntArray(1000) { i ->
             val v = from + (to - from) * i / 999
-            val (r, g, b) = FloatArray(3) { (v * cast[it]).coerceIn(0f, 1f) }.map { (it * 255).toInt() }
+            val (r, g, b) = FloatArray(3) {
+                (v * cast[it]).coerceIn(0f, 1f)
+            }.map { (it * 255).toInt() }
             (0xFF shl 24) or (r shl 16) or (g shl 8) or b
         }
 
