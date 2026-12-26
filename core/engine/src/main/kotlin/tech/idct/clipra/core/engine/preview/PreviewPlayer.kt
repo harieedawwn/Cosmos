@@ -2,8 +2,10 @@ package tech.idct.clipra.core.engine.preview
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
@@ -112,6 +114,12 @@ class PreviewPlayer internal constructor(
 
     /** Where the finger is while the player hasn't been sent there yet; null when it has. */
     private var aheadMs: Long? = null
+    private val ladder = PreviewLadder()
+
+    /** The short side the composition was built at. */
+    private var builtSide = PREVIEW_SHORT_SIDE
+
+    @Volatile
     private var frameRate = 30
     private var durationUs = 0L
     private val traffic = DecoderTraffic.shared
@@ -119,6 +127,7 @@ class PreviewPlayer internal constructor(
         override fun onFrameDrawn(presentationTimeUs: Long, drawTimeNs: Long) {
             listener?.onFrameDrawn(presentationTimeUs, drawTimeNs)
             PreviewProbe.add(presentationTimeUs)
+            if (playing) ladder.onFrame(SystemClock.uptimeMillis(), 1_000f / frameRate)
             if (live.scrubUs != null) main.post { scrub.onDrawn(presentationTimeUs) }
         }
 
@@ -152,7 +161,8 @@ class PreviewPlayer internal constructor(
         val replaced = player.playerError != null
         if (replaced) replacePlayer()
         this.project = project
-        val size = previewSize(project.format)
+        builtSide = if (PreviewTuning.isOn(Switch.Ladder)) ladder.shortSide else PREVIEW_SHORT_SIDE
+        val size = previewSize(project.format, builtSide)
         val timeline = ProjectRender.timeline(project, media, size.width, size.height)
         // Background work leaves the decoders alone while the new composition opens its own.
         traffic.busy(this)
@@ -269,12 +279,17 @@ class PreviewPlayer internal constructor(
         follow()
         scrub.clear()
         live.scrubUs = null
+        ladder.start()
+        playing = true
         player.playWhenReady = true
     }
 
     fun pause() {
+        val wasPlaying = playing
+        playing = false
         player.playWhenReady = false
         if (aheadMs == null) traffic.idle(this)
+        if (wasPlaying) stepLadder()
     }
 
     /** Plays the sound at [volume], 0 to 1: silent while a voiceover is recorded (#41). */
@@ -297,6 +312,17 @@ class PreviewPlayer internal constructor(
         aheadMs = ms
         traffic.busy(this)
         scrub.request(frameUs)
+    }
+
+    /** After playing: builds the preview at the ladder's resolution when that changed. */
+    private fun stepLadder() {
+        if (!PreviewTuning.isOn(Switch.Ladder) || released) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val power = context.getSystemService(PowerManager::class.java)
+            ladder.onHeadroom(power.getThermalHeadroom(HEADROOM_SECONDS))
+        }
+        val project = project ?: return
+        if (ladder.shortSide != builtSide) setProject(project, positionUs)
     }
 
     /** Sends the player where the finger went. */
@@ -373,6 +399,10 @@ class PreviewPlayer internal constructor(
 
     private var released = false
 
+    /** Between [play] and [pause], for the GL thread. */
+    @Volatile
+    private var playing = false
+
     /** The surface the preview is on, and its size, for a new player. */
     private var surface: Surface? = null
     private var surfaceSize: Size? = null
@@ -443,6 +473,7 @@ class PreviewPlayer internal constructor(
         const val PREVIEW_SHORT_SIDE = 540
         private const val IMAGE_SIDE = PREVIEW_SHORT_SIDE * 2
         private const val MAX_TEXTS = 32
+        private const val HEADROOM_SECONDS = 10
         private const val TAG = "PreviewPlayer"
 
         // The replayable cache keeps the last frame, so a gesture redraws it through the
@@ -452,9 +483,12 @@ class PreviewPlayer internal constructor(
                 .experimentalSetEnableReplayableCache(true)
                 .build()
 
-        fun previewSize(format: Format): tech.idct.clipra.core.model.Size {
+        fun previewSize(
+            format: Format,
+            shortSide: Int = PREVIEW_SHORT_SIDE,
+        ): tech.idct.clipra.core.model.Size {
             val output = format.outputSize
-            val scale = PREVIEW_SHORT_SIDE.toFloat() / minOf(output.width, output.height)
+            val scale = shortSide.toFloat() / minOf(output.width, output.height)
             fun even(v: Float) = (v / 2).roundToInt() * 2
             return tech.idct.clipra.core.model.Size(
                 even(output.width * scale),

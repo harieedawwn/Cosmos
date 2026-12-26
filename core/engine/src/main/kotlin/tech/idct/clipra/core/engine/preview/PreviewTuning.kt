@@ -19,6 +19,15 @@ object PreviewTuning {
     /** Ring memory for each video layer: about eleven frames of a 540p proxy. */
     const val RING_BYTES = 24L * 1024 * 1024
 
+    /** The ladder: this share of late frames goes down a step; a clean stretch climbs back. */
+    const val LADDER_WINDOW_MS = 2_000L
+    const val LADDER_LATE_SHARE = 0.1f
+    const val LADDER_CLEAN_MS = 3_000L
+    val LADDER_SIDES = listOf(540, 360)
+
+    /** Thermal headroom from which the ladder goes down before the phone slows itself. */
+    const val HOT = 0.95f
+
     /**
      * Changes not measured on the phone yet, each off until its number improves
      * (docs/perf/p02.md). SmokeActivity's `--es tune` turns them on by name.
@@ -41,6 +50,9 @@ object PreviewTuning {
 
         /** An opening project's preview starts without the wait meant for bursts of edits. */
         OpenAtOnce,
+
+        /** The preview's resolution goes down when frames come late or the phone is hot. */
+        Ladder,
     }
 
     @Volatile
