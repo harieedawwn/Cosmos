@@ -81,4 +81,15 @@ internal fun placeAbove(project: Project, asset: MediaAsset, playheadUs: Long): 
     AddClip(mediaClip(project, asset, playheadUs), LayerTarget.NewOnTop(randomId()))
         .apply(project.withAsset(asset))
 
+/** Where imported media goes. */
+internal enum class Place { Sound, Above, Track, Free }
+
+internal fun place(project: Project, asset: MediaAsset, playheadUs: Long, to: Place): Project =
+    when (to) {
+        Place.Sound -> placeSound(project, asset, playheadUs)
+        Place.Above -> placeAbove(project, asset, playheadUs)
+        Place.Track -> placeOnTrack(project, asset, playheadUs)
+        Place.Free -> placeImported(project, asset, playheadUs)
+    }
+
 private const val PHOTO_DURATION_US = 3_000_000L
