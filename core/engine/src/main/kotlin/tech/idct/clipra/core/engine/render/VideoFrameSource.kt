@@ -132,9 +132,12 @@ internal class VideoFrameSource(
             width = if (rotation % 180 == 0) rawWidth else rawHeight
             height = if (rotation % 180 == 0) rawHeight else rawWidth
             hdr = format.hdrSignal()
-            codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
-            made = codec
-            codec.configure(format, surface, null, 0)
+            codec = trace("cosmos:open") {
+                MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!).also {
+                    made = it
+                    it.configure(format, surface, null, 0)
+                }
+            }
         } catch (e: Throwable) {
             close(made)
             throw e
@@ -404,7 +407,7 @@ internal class VideoFrameSource(
                     seekRequestUs
                 }
                 if (seekUs != NONE) {
-                    seek(seekUs)
+                    trace("cosmos:seek") { seek(seekUs) }
                 } else {
                     feedInput()
                     takeOutput()

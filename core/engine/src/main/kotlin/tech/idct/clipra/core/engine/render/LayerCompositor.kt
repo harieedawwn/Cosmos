@@ -153,6 +153,10 @@ private class LayerCompositorProgram(
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        trace("cosmos:draw") { draw(presentationTimeUs) }
+    }
+
+    private fun draw(presentationTimeUs: Long) {
         // A paused export holds the frame here; the encoder and muxer simply wait.
         gate?.awaitOpen()
         val started = System.nanoTime()

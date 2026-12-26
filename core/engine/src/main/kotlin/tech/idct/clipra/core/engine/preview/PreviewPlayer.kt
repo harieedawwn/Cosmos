@@ -24,6 +24,7 @@ import tech.idct.clipra.core.engine.render.LayerCompositor
 import tech.idct.clipra.core.engine.render.LiveEdits
 import tech.idct.clipra.core.engine.render.MediaResolver
 import tech.idct.clipra.core.engine.render.ProjectRender
+import tech.idct.clipra.core.engine.render.trace
 import tech.idct.clipra.core.model.Animations
 import tech.idct.clipra.core.model.CaptionSpec
 import tech.idct.clipra.core.model.ColorGrade
@@ -91,6 +92,17 @@ class PreviewPlayer internal constructor(
     /** The current composition's gesture values; each rebuild starts without any. */
     private var live = LiveEdits()
 
+    private val draws = object : LayerCompositor.Listener {
+        override fun onFrameDrawn(presentationTimeUs: Long, drawTimeNs: Long) {
+            listener?.onFrameDrawn(presentationTimeUs, drawTimeNs)
+            PreviewProbe.add(presentationTimeUs)
+        }
+
+        override fun onPictureMissing(clipId: String) {
+            listener?.onPictureMissing(clipId)
+        }
+    }
+
     /** The Color board's before and after (#28), kept across rebuilds. */
     private val splits = HashMap<String, Float>()
 
@@ -118,15 +130,17 @@ class PreviewPlayer internal constructor(
         live = LiveEdits()
         splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
         val canvas = canvasClip(timeline.frameRate)
-        player.setComposition(
-            CompositionFactory.create(
-                context,
-                timeline,
-                live = live,
-                canvas = canvas,
-                listener = listener,
-            ),
-        )
+        trace("cosmos:setComposition") {
+            player.setComposition(
+                CompositionFactory.create(
+                    context,
+                    timeline,
+                    live = live,
+                    canvas = canvas,
+                    listener = draws,
+                ),
+            )
+        }
         hasComposition = true
         player.seekTo(positionUs / 1_000)
         player.prepare()

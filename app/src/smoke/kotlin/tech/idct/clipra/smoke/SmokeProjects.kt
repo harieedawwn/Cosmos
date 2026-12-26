@@ -23,6 +23,7 @@ import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.MediaAsset
+import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transform
@@ -45,10 +46,54 @@ class SmokeProjects @Inject constructor(
         .listFiles { file -> file.name.matches(Regex("clip\\d\\.mp4")) }
         .orEmpty().sortedBy { it.name }.map(Uri::fromFile)
 
+    /** The files of `scripts/phone/compat.sh`, by name. */
+    fun compatFiles(): List<Uri> = File(context.getExternalFilesDir(null), "compat")
+        .listFiles().orEmpty().filter { it.isFile }.sortedBy { it.name }.map(Uri::fromFile)
+
+    /** Three seconds of [asset] alone, from the end of a long one, where seeking is hardest. */
+    suspend fun alone(asset: MediaAsset): Project {
+        val photo = asset.kind == MediaKind.Photo
+        val lengthUs = if (photo) ALONE_US else minOf(ALONE_US, asset.durationUs)
+        val fromUs = if (photo) 0 else (asset.durationUs - lengthUs) * 5 / 6
+        val clip = Clip(
+            "alone",
+            if (photo) ClipType.Photo else ClipType.Video,
+            0,
+            lengthUs,
+            MediaRef(asset.id, fromUs, fromUs + lengthUs),
+        )
+        return save("$NAME file", listOf(asset), listOf(Layer("L1", clips = listOf(clip))))
+    }
+
     /** Imports [videos] as the editor does, which queues their proxies. */
     suspend fun import(videos: List<Uri>): List<MediaAsset> = videos.map { importer.import(it) }
 
     fun hasProxy(asset: MediaAsset): Boolean = cache.proxy(asset.id).exists()
+
+    /** The size, key frames and frames of [asset]'s proxy, as `540x960 key 162/1290`. */
+    fun proxyKind(asset: MediaAsset): String {
+        val file = cache.proxy(asset.id).takeIf { it.exists() } ?: return "none"
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(file.path)
+            val video = (0 until extractor.trackCount).first {
+                extractor.getTrackFormat(it).getString("mime").orEmpty().startsWith("video/")
+            }
+            val format = extractor.getTrackFormat(video)
+            extractor.selectTrack(video)
+            var frames = 0
+            var keys = 0
+            while (extractor.sampleTime >= 0) {
+                frames++
+                if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) keys++
+                extractor.advance()
+            }
+            return "${format.getInteger("width")}x${format.getInteger("height")} " +
+                "key $keys/$frames ${file.length() / 1024} KB"
+        } finally {
+            extractor.release()
+        }
+    }
 
     /** Deletes what earlier runs left of [videos], so that this run imports them afresh. */
     suspend fun forget(videos: List<Uri>) = withContext(Dispatchers.IO) {
@@ -139,6 +184,7 @@ class SmokeProjects @Inject constructor(
     private companion object {
         const val NAME = "Smoke test"
         const val ROW_US = 14_000_000L
+        const val ALONE_US = 3_000_000L
         const val STACK_US = 42_000_000L
         const val SAMPLE_BYTES = 8 * 1024 * 1024
     }

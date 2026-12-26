@@ -4,6 +4,7 @@
 #
 #   ./gradlew installBenchmark      (the phone asks for a tap)
 #   scripts/phone/smoke.sh [--note "before"] [--no-report]
+#   scripts/phone/smoke.sh --parts scrub1,play [--trace FILE]    (only those parts, in a minute or two)
 #
 # It makes its own videos and never reads the user's. SmokeActivity (app/src/smoke, debug and
 # benchmark builds only) imports them, builds the projects, drags, plays, edits and exports.
@@ -14,10 +15,14 @@ APP=app.cosmos.editor
 REMOTE=/sdcard/Android/data/$APP/files
 WORK=app/build/smoke
 SECONDS_LONG=43
-note=""; report=yes
+note=""; report=yes; parts=""; tune=""; trace=""; until=""
 while [ $# -gt 0 ]; do case "$1" in
   --note) note=$2; shift 2 ;;
   --no-report) report=no; shift ;;
+  --parts) parts=$2; report=no; shift 2 ;;   # see SmokeRun.run; "first" imports afresh
+  --tune) tune=$2; report=no; shift 2 ;;     # switches of PreviewTuning, for comparing
+  --trace-until) until=$2; shift 2 ;;        # the trace ends when this row is there
+  --trace) trace=$2; shift 2 ;;              # a system trace as text, for scripts/phone/trace.py
   *) echo "usage: scripts/phone/smoke.sh [--note TEXT] [--no-report]"; exit 2 ;;
 esac; done
 
@@ -40,24 +45,37 @@ make_clip() {  # number, hue: 1080x1920, 30 fps, about 17 Mbps with stereo sound
     "$adb" shell screenrecord --bit-rate 17000000 --time-limit $SECONDS_LONG "$REMOTE/clip$1.mp4" </dev/null
   fi
 }
-"$adb" shell "mkdir -p $REMOTE; rm -f $REMOTE/smoke.tsv $REMOTE/export.mp4 $REMOTE/clip*.mp4"
+"$adb" shell "mkdir -p $REMOTE; rm -f $REMOTE/smoke.tsv $REMOTE/export.mp4"
 for n in 1 2 3; do make_clip $n $((n * 100)); done
-for n in 1 2 3; do [ -s "$WORK/clip$n.mp4" ] && "$adb" push "$WORK/clip$n.mp4" "$REMOTE/" >/dev/null; done
+for n in 1 2 3; do
+  [ -s "$WORK/clip$n.mp4" ] || continue
+  there=$("$adb" shell "stat -c %s $REMOTE/clip$n.mp4 2>/dev/null" </dev/null | tr -d '\r')
+  [ "$there" = "$(stat -c %s "$WORK/clip$n.mp4")" ] || "$adb" push "$WORK/clip$n.mp4" "$REMOTE/" >/dev/null
+done
 
 rm -f $WORK/smoke.tsv $WORK/export.mp4
 "$adb" shell input keyevent KEYCODE_WAKEUP </dev/null || true
 "$adb" shell am force-stop $APP </dev/null
 # Compiled by its baseline profile, as a store install is; adb leaves the app to run uncompiled.
 "$adb" shell cmd package compile -f -m speed-profile $APP </dev/null | grep -q Success || { echo "the phone could not compile Cosmos"; exit 1; }
-"$adb" shell am start -W -n $APP/tech.idct.clipra.smoke.SmokeActivity </dev/null | grep -iE "error|exception" && exit 1
+if [ -n "$trace" ]; then
+  "$adb" shell "atrace --async_start -c -b 65536 -a $APP sched freq gfx view video am >/dev/null 2>&1" </dev/null
+fi
+"$adb" shell am start -W -n $APP/tech.idct.clipra.smoke.SmokeActivity --es parts "'$parts'" --es tune "'$tune'" </dev/null | grep -iE "error|exception" && exit 1
 started=$SECONDS
+stop_trace() { "$adb" exec-out atrace --async_stop </dev/null >"$trace"; until=""; traced=yes; }
+traced=no
 while ! "$adb" shell "grep -q '^end' $REMOTE/smoke.tsv 2>/dev/null" </dev/null; do
   sleep 5
+  if [ -n "$trace" ] && [ -n "$until" ] && "$adb" shell "grep -q '^$until' $REMOTE/smoke.tsv 2>/dev/null" </dev/null; then
+    stop_trace
+  fi
   if ! "$adb" shell pidof $APP </dev/null >/dev/null; then
     "$adb" shell "grep -q '^end' $REMOTE/smoke.tsv" </dev/null || { echo "Cosmos stopped"; "$adb" logcat -d -b crash -t 40; exit 1; }
   fi
   [ $((SECONDS - started)) -lt 2400 ] || { echo "no result after 40 minutes"; exit 1; }
 done
+[ -z "$trace" ] || [ $traced = yes ] || stop_trace
 "$adb" pull "$REMOTE/smoke.tsv" $WORK/smoke.tsv >/dev/null
 if "$adb" pull "$REMOTE/export.mp4" $WORK/export.mp4 >/dev/null 2>&1 && command -v ffmpeg >/dev/null; then
   # Decodes every frame and sound of the export here too.
@@ -67,6 +85,7 @@ if "$adb" pull "$REMOTE/export.mp4" $WORK/export.mp4 >/dev/null 2>&1 && command 
     printf 'export_decoded\tno: %s\n' "$(echo "$errors" | head -1)" >>$WORK/smoke.tsv
   fi
 fi
+if [ -n "$parts" ]; then cat $WORK/smoke.tsv; exit 0; fi
 "$adb" shell "rm -f $REMOTE/smoke.tsv $REMOTE/export.mp4 $REMOTE/clip*.mp4"
 
 {

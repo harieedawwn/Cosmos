@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import tech.idct.clipra.core.engine.export.ExportState
+import tech.idct.clipra.core.engine.preview.PreviewProbe
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.feature.editor.EditorRoute
@@ -25,46 +26,59 @@ class SmokeRun(
     private val nav: NavHostController,
     private val projects: SmokeProjects,
     private val report: SmokeReport,
+    /** The parts to measure, by the names in [run]; all of them when empty. */
+    private val parts: Set<String> = emptySet(),
 ) {
     private val screen = Screen(activity)
     private val fingers = Fingers(activity)
+    private var peakMb = 0.0
     private val density = activity.resources.displayMetrics.density
 
-    suspend fun run() = try {
-        val videos = projects.videos()
-        check(videos.size == 3) { "clip1.mp4 to clip3.mp4 are not there" }
-        val hz = activity.display.refreshRate.toDouble()
-        report.put("display_hz", hz)
-        projects.forget(videos)
-        val started = System.nanoTime()
-        val media = projects.import(videos)
-        report.put("import_ms", since(started))
-        val row = projects.inARow(media)
-        firstSeconds(row)
-        withTimeout(PROXIES_MS) {
-            projects.proxies.making.first { making -> media.none { it.id in making } }
-        }
-        report.put("proxies_s", since(started) / 1_000)
-        report.put("proxies_made", media.count { projects.hasProxy(it) }.toString())
-        delay(SETTLE_MS)
-        scrub("1layer")
-        timelineFrames()
-        tapPlay()
-        edits(row)
-        leave()
+    suspend fun run() {
+        try {
+            if ("compat" in parts) return CompatRun(nav, projects, report, screen, fingers).run()
+            val videos = projects.videos()
+            check(videos.size == 3) { "clip1.mp4 to clip3.mp4 are not there" }
+            val hz = activity.display.refreshRate.toDouble()
+            report.put("display_hz", hz)
+            PreviewProbe.start()
+            // Some parts alone reuse the proxies of the run before, unless the import is one of them.
+            if (wants("first")) projects.forget(videos)
+            val started = System.nanoTime()
+            val media = projects.import(videos)
+            report.put("import_ms", since(started))
+            val row = projects.inARow(media)
+            if (wants("first")) firstSeconds(row) else open(row, runs = 1)
+            withTimeout(PROXIES_MS) {
+                projects.proxies.making.first { making -> media.none { it.id in making } }
+            }
+            report.put("proxies_s", since(started) / 1_000)
+            report.put("proxies_made", media.count { projects.hasProxy(it) }.toString())
+            report.put("proxies_kind", media.firstOrNull()?.let(projects::proxyKind).orEmpty())
+            delay(SETTLE_MS)
+            if (wants("scrub1")) scrub("1layer")
+            if (wants("timeline")) timelineFrames()
+            if (wants("play")) tapPlay()
+            if (wants("edits")) edits(row)
+            leave()
 
-        val stack = projects.stacked(media)
-        open(stack)
-        delay(SETTLE_MS)
-        scrub("3layers")
-        playback()
-        report.put("memory_mb", memoryMb())
-        leave()
-        export(stack)
-        projects.forget(videos)
-    } finally {
-        screen.close()
+            val stack = projects.stacked(media)
+            if (wants("open") || wants("scrub3") || wants("playback")) {
+                open(stack, if (wants("open")) RUNS else 1)
+                delay(SETTLE_MS)
+                if (wants("scrub3")) scrub("3layers")
+                if (wants("playback")) playback()
+                leave()
+            }
+            if (wants("export")) export(stack)
+            report.put("memory_mb", peakMb)
+            if (parts.isEmpty()) projects.forget(videos)
+        } finally {
+            screen.close()
+        }
     }
+
+    private fun wants(part: String) = parts.isEmpty() || part in parts
 
     /** The first 10 s of playing right after the import, while the proxies are being made. */
     private suspend fun firstSeconds(project: Project) {
@@ -81,20 +95,21 @@ class SmokeRun(
     }
 
     /** Opens [project] from Home: the time to its first picture, several times. */
-    private suspend fun open(project: Project) {
-        val times = (1..RUNS).map { run ->
+    private suspend fun open(project: Project, runs: Int = RUNS) {
+        val times = (1..runs).map { run ->
             val from = System.nanoTime()
             nav.navigate(EditorRoute(project.id))
             val shown = (screen.pictureAfter(from) - from) / 1e6
-            if (run < RUNS) leave()
+            if (run < runs) leave()
             shown
         }
         report.put("open_ms", median(times))
     }
 
     /**
-     * Drags the timeline and holds still: the preview's last picture after the last move is the
-     * exact one. Also how often the preview changed while the finger moved.
+     * Drags the timeline and holds still: the time the preview ends on is the exact one, and the
+     * first picture of it counts. Also how many different moments it showed while the finger
+     * moved.
      */
     private suspend fun scrub(name: String) {
         val stops = ArrayList<Double>()
@@ -109,16 +124,30 @@ class SmokeRun(
             val stopped = fingers.move(DRAG_MS) { at -> listOf(from + (to - from) * at) }
             delay(HOLD_MS)
             fingers.up(to)
-            rates += rate(start, stopped)
-            gaps += longestGap(start, stopped)
-            screen.picturesIn(stopped, stopped + HOLD_MS * MS).lastOrNull()
-                ?.let { stops += (it - stopped) / 1e6 }
+            val moments = moments(start)
+            val moving = moments.map { it.second }.filter { it <= stopped }
+            rates += moving.size * 1e9 / (stopped - start)
+            gaps += (listOf(start) + moving + stopped).zipWithNext { a, b -> (b - a) / 1e6 }.max()
+            // Drawn before the last move already when the finger ended on the same frame.
+            moments.lastOrNull()?.let { stops += maxOf(0.0, (it.second - stopped) / 1e6) }
+            peakMb = maxOf(peakMb, memoryMb())
             delay(PAUSE_MS)
         }
         report.put("stop_${name}_ms", median(stops))
         report.put("stop_${name}_worst_ms", stops.maxOrNull() ?: Double.NaN)
         report.put("scrub_${name}_pictures_per_s", median(rates))
         report.put("scrub_${name}_longest_gap_ms", median(gaps))
+    }
+
+    /** The different moments the preview drew from [fromNs] on, and when each was on screen. */
+    private fun moments(fromNs: Long): List<Pair<Long, Long>> {
+        val pictures = screen.picturesIn(fromNs, Long.MAX_VALUE)
+        var last = -1L
+        return PreviewProbe.since(fromNs).mapNotNull { drawn ->
+            if (drawn.timeUs == last) return@mapNotNull null
+            last = drawn.timeUs
+            pictures.firstOrNull { it >= drawn.atNs }?.let { drawn.timeUs to it }
+        }
     }
 
     /** The app's own frames while the timeline is dragged, flung and pinched. */
@@ -227,6 +256,7 @@ class SmokeRun(
             delay(MEASURE_MS)
             rates += rate(from, from + MEASURE_MS * MS)
             gaps += longestGap(from, from + MEASURE_MS * MS)
+            peakMb = maxOf(peakMb, memoryMb())
             fingers.tap(play())
             delay(SETTLE_MS)
         }
