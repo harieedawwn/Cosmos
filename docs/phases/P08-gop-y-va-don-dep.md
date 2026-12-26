@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-26T21:51Z
+Status: DONE
 Needs: P06
 Touches: app/src/main/**, app/src/test/**, feature/home/**, feature/models/**, feature/export/**, feature/captions/**, feature/text/**, feature/audio/**, feature/effects/**, scripts/feedback/**
 Model: Opus 5.6 · low — one small new tool and known leftovers, each with a test
