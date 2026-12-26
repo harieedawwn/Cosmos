@@ -1,5 +1,5 @@
 Status: TODO
-Needs: P01
+Needs: none
 Touches: core/designsystem/**, core/fonts/**, feature/home/**, feature/editor/**
 Model: Opus 5.6 · medium — first-time look, touch feel, two new controls
 Chain: no
@@ -12,6 +12,8 @@ Read: docs/DESIGN.md, docs/spec/product.md, docs/spec/smoothness.md#Rules
 Home and the Edit mode look and work like the images in `docs/ref/`. A beginner cuts, adds text and music without asking; someone experienced finds layers, extract sound and exact numbers. Give it real polish: silk, press states, haptics, the way the petals open.
 
 ## Fixed
+- P01 runs at the same time and owns `app/`, `monetization/`, export and settings. Work and test per module (`./gradlew :feature:...:testDebugUnitTest`). If `scripts/check.sh` fails only in P01's folders, don't fix it there: pull again later, or push with your own modules green and say so in the Log.
+- The PC has 15.3 GB of RAM and other sessions build too: use `--max-workers=2` and stop your Gradle daemon when done.
 - Tokens, silk, petal order and bans from `docs/DESIGN.md`; words from `product.md#Words`.
 - Theme takes the mode as a parameter (orange or violet) so P05 only switches it. The Edit | Effect switch is built here; Effect opens the existing layers screen until P05.
 - `PrecisionPad` (one and two axes) in `core/designsystem`, exactly as in `product.md#Precision pad`, gain numbers in one tuning file, with a debug screen of sliders to tune it on the phone. Volume and speed use it at once.
