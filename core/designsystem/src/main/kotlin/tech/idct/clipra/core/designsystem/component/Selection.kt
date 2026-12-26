@@ -276,7 +276,14 @@ fun ClipraChip(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         leading?.invoke(this)
-        Text(text = label, style = ClipraTheme.typography.chip, color = content, maxLines = 1)
+        // The last chip of a full row shrinks its words rather than cutting them.
+        val style = ClipraTheme.typography.chip
+        BasicText(
+            text = label,
+            style = style.copy(color = content),
+            maxLines = 1,
+            autoSize = ShrinkToFit(max = style.fontSize, min = 10.dp),
+        )
     }
 }
 

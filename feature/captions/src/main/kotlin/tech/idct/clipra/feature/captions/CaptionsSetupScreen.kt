@@ -367,7 +367,7 @@ internal fun ModelOption(
                     ),
                     style = type.caption,
                     color = colors.textSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
