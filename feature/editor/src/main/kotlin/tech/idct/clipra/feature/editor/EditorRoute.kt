@@ -20,10 +20,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.LocalWindowLayout
 import tech.idct.clipra.core.designsystem.adaptive.WindowLayout
 import tech.idct.clipra.core.designsystem.component.RenameProjectDialog
 import tech.idct.clipra.core.designsystem.feel.rememberHaptics
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Cells
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
@@ -54,6 +56,7 @@ internal fun EditorRoute(
     findMissing: Boolean = false,
     onFindMissingShown: () -> Unit = {},
     shared: List<String> = emptyList(),
+    startMode: CosmosMode = CosmosMode.Edit,
     viewModel: EditorViewModel = hiltViewModel(),
 ) {
     // The playhead and the zoom change many times a second while playing, scrubbing or pinching.
@@ -66,7 +69,7 @@ internal fun EditorRoute(
     // panel below register their own Back later, so while one is open, Back closes it first.
     BackHandler { viewModel.close(actions.onClose) }
     val pickers = rememberEditorPickers(viewModel, pickMedia, autoCaptions, shared)
-    val host = rememberEditorHost(viewModel)
+    val host = rememberEditorHost(viewModel, startMode)
     host.actions = actions
     host.newText = stringResource(R.string.editor_new_text)
     // Rename project (#421), over the phone's and the tablet's editor alike.
@@ -112,7 +115,9 @@ internal fun EditorRoute(
     val selected = state.selectedClipId?.let { project.findClip(it)?.second }
     val board = host.board
     if (board != null && selected != null) {
-        EditorBoardScreen(host, board, project, selected, now.value.playheadUs)
+        ClipraTheme(mode = host.mode) {
+            EditorBoardScreen(host, board, project, selected, now.value.playheadUs)
+        }
         return
     }
     if (board != null) host.closeBoard()
@@ -186,18 +191,20 @@ private fun EditorWindow(
     val pictures = remember { TrackPictures(filmstrips, waveforms) }
     // Pictures whose old files were deleted (ADR 0009) are asked for again.
     LaunchedEffect(pictures) { filmstrips.versions.drop(1).collect { pictures.forget() } }
-    EditorScreen(
-        state = state,
-        playing = host.playing,
-        callbacks = callbacks,
-        preview = { PreviewSurface(player = host.player) },
-        previewOverlay = previewOverlay,
-        playheadUs = remember(now) { { now.value.playheadUs } },
-        dpPerSecond = remember(now) { { now.value.dpPerSecond } },
-        pictures = pictures,
-        panel = host.panel,
-        panelActions = remember(host) { panelActions(host) },
-    )
+    ClipraTheme(mode = host.mode) {
+        EditorScreen(
+            state = state,
+            playing = host.playing,
+            callbacks = callbacks,
+            preview = { PreviewSurface(player = host.player) },
+            previewOverlay = previewOverlay,
+            playheadUs = remember(now) { { now.value.playheadUs } },
+            dpPerSecond = remember(now) { { now.value.dpPerSecond } },
+            pictures = pictures,
+            panel = host.panel,
+            panelActions = remember(host) { panelActions(host) },
+        )
+    }
 }
 
 private fun panelActions(host: EditorHost) = PanelActions(

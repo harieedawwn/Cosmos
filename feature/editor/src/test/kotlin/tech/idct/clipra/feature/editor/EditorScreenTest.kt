@@ -228,7 +228,7 @@ class EditorScreenTest {
         onPickLayer = { calls += "pick layer" },
         onPanel = { calls += "panel:$it" },
         onSplitAt = { id, at -> calls += "split $id at $at" },
-        onEffect = { calls += "effect" },
+        onMode = { calls += "mode:$it" },
     )
 
     private fun show(
@@ -282,7 +282,7 @@ class EditorScreenTest {
             "freeze", "reverse", "extract", "linked", "layers", "crop", "add", "keyframe",
             "voiceover", "adjustment", "cut left", "cut right", "frame:true", "frame:false",
             "move L3 to 3", "move L3 to 1", "copy", "cut", "paste", "rename", "pick layer",
-            "panel:Volume", "panel:Speed", "effect",
+            "panel:Volume", "panel:Speed", "mode:Effect",
         )
         assertEquals(emptyList<String>(), others - opened)
     }

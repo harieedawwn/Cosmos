@@ -310,7 +310,6 @@
 
     <string name="editor_close">Back to home</string>
     <string name="editor_group_cut">Cut</string>
-    <string name="editor_mode_back">Back to Edit</string>
     <string name="editor_panel_curve">Curves</string>
     <string name="editor_panel_more">More</string>
     <string name="editor_petal_effect">Open Effect</string>

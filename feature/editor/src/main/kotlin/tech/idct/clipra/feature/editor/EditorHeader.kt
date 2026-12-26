@@ -43,8 +43,8 @@ import kotlin.math.abs
 @Composable
 internal fun EditorHeader(canExport: Boolean, callbacks: EditorCallbacks) {
     ModeHeader(
-        mode = CosmosMode.Edit,
-        onMode = { callbacks.onEffect() },
+        mode = ClipraTheme.mode,
+        onMode = callbacks.onMode,
         onBack = callbacks.onClose,
         backLabel = stringResource(R.string.editor_close),
         backTag = "close",

@@ -1,5 +1,6 @@
 package tech.idct.clipra.feature.editor
 
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.voiceover.VoiceoverActions
@@ -86,6 +87,8 @@ class EditorCallbacks(
     val onSplitAt: (clipId: String, timeUs: Long) -> Unit = { _, _ -> },
     /** The Effect mode, for the selected clip or the one on top at the playhead. */
     val onEffect: () -> Unit = {},
+    /** The switch at the top: the same project, shown the other way. */
+    val onMode: (CosmosMode) -> Unit = {},
 )
 
 internal fun EditorMessage.textRes(): Int = when (this) {

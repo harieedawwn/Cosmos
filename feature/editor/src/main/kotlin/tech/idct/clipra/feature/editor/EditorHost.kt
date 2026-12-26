@@ -1,9 +1,11 @@
 package tech.idct.clipra.feature.editor
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
@@ -22,7 +24,7 @@ internal sealed interface EditorBoard {
     data object Animate : EditorBoard
 
     /** The Layers board (#19, #20) on one of its tabs. */
-    data class Layers(val tab: LayerTab, val effect: Boolean = false) : EditorBoard
+    data class Layers(val tab: LayerTab) : EditorBoard
 }
 
 /**
@@ -31,7 +33,17 @@ internal sealed interface EditorBoard {
  * so nothing here is made again while the playhead moves.
  */
 @Stable
-internal class EditorHost(val viewModel: EditorViewModel, val player: PreviewPlayer) {
+internal class EditorHost(
+    val viewModel: EditorViewModel,
+    val player: PreviewPlayer,
+    mode: MutableState<CosmosMode> = mutableStateOf(CosmosMode.Edit),
+) {
+    /**
+     * Which mode the project is shown in. Switching changes only what is drawn: the project, the
+     * chosen clip, the playhead, the zoom and the undo history are the view model's.
+     */
+    var mode by mode
+
     /** Where the editor leads; set by the route. */
     lateinit var actions: EditorActions
 
@@ -78,12 +90,12 @@ internal class EditorHost(val viewModel: EditorViewModel, val player: PreviewPla
         project?.let { actions.onExport(it.id, state.playheadUs) }
     }
 
-    fun openLayers(tab: LayerTab, crop: Boolean, effect: Boolean = false) {
+    fun openLayers(tab: LayerTab, crop: Boolean) {
         val clip = selected ?: return
         playing = false
         // The handles need the clip on screen.
         if (!clip.contains(state.playheadUs)) viewModel.seek(clip.startUs)
-        board = EditorBoard.Layers(if (clip.isVisual()) tab else LayerTab.Layers, effect)
+        board = EditorBoard.Layers(if (clip.isVisual()) tab else LayerTab.Layers)
         cropping = crop && clip.isVisual()
     }
 
@@ -98,7 +110,7 @@ internal class EditorHost(val viewModel: EditorViewModel, val player: PreviewPla
             ?: project.layers.asReversed().flatMap { it.clips }.firstOrNull { it.isVisual() }
             ?: return viewModel.say(EditorMessage.NeedsPicture)
         if (clip.id != state.selectedClipId) viewModel.select(clip.id)
-        openLayers(LayerTab.Transform, crop = false, effect = true)
+        mode = CosmosMode.Effect
     }
 
     /** Volume or speed of the selected clip, on the pad. */

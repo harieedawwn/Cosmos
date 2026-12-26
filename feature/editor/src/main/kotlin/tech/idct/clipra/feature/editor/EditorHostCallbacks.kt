@@ -36,6 +36,7 @@ internal fun editorCallbacks(
         onPickLayer = pickers.layer,
         onPanel = host::openPanel,
         onEffect = host::openEffect,
+        onMode = { host.mode = it },
         onDuplicate = viewModel::duplicate,
         onDelete = viewModel::delete,
         // The cuts stop playback: Cut left moves the playhead, which playing would overwrite.

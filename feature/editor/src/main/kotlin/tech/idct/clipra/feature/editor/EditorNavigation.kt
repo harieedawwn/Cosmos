@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import tech.idct.clipra.core.designsystem.placeholder.Board
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.feature.editor.tablet.TabletPanels
 
 /**
@@ -17,7 +18,8 @@ import tech.idct.clipra.feature.editor.tablet.TabletPanels
  * once the media picked there brings sound (Home's "Auto captions", #231). With [findMissing]
  * the Missing media sheet opens once, when media is missing: a project imported from a file
  * (#339), whose media is on another device until it is found here. [shared] are the links
- * another app shared to Clipra (#338), imported once as the editor opens.
+ * another app shared to Clipra (#338), imported once as the editor opens. [mode] is the mode it
+ * opens in: "edit" or "effect" ([modeOf]); the switch at the top changes it from there.
  */
 @Serializable
 data class EditorRoute(
@@ -26,7 +28,16 @@ data class EditorRoute(
     val autoCaptions: Boolean = false,
     val findMissing: Boolean = false,
     val shared: List<String> = emptyList(),
-)
+    val mode: String = EDIT,
+) {
+    companion object {
+        const val EDIT = "edit"
+        const val EFFECT = "effect"
+
+        internal fun modeOf(mode: String): CosmosMode =
+            if (mode == EFFECT) CosmosMode.Effect else CosmosMode.Edit
+    }
+}
 
 @Serializable
 data object LayersRoute
@@ -77,6 +88,7 @@ fun NavGraphBuilder.editorScreens(screen: @Composable (Board) -> Unit, actions: 
                 findMissing = findMissing,
                 onFindMissingShown = { saved[FIND_MISSING] = false },
                 shared = route.shared,
+                startMode = EditorRoute.modeOf(route.mode),
             )
         }
     }

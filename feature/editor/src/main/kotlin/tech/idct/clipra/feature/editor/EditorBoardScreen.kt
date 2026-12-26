@@ -4,12 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import tech.idct.clipra.core.designsystem.ClipraTheme
-import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transform
@@ -79,43 +74,18 @@ internal fun EditorBoardScreen(
             preview = preview,
         )
 
-        is EditorBoard.Layers -> ModeTheme(board.effect) {
-            LayersScreen(
-                state = LayersUiState(
-                    project = project,
-                    clip = clip,
-                    playheadUs = playheadUs,
-                    tab = board.tab,
-                    cropping = host.cropping,
-                    transform = host.liveTransform ?: clip.transformAt(playheadUs - clip.startUs),
-                    opacity = host.liveOpacity ?: clip.opacityAt(playheadUs - clip.startUs),
-                ),
-                actions = layersActions(host, clip, playheadUs),
-                preview = preview,
-                header = if (board.effect) ({ EffectHeader(host) }) else null,
-            )
-        }
-    }
-}
-
-/** The violet bench while the board is the Effect mode, the orange one as a tool of Edit. */
-@Composable
-private fun ModeTheme(effect: Boolean, content: @Composable () -> Unit) =
-    ClipraTheme(if (effect) CosmosMode.Effect else CosmosMode.Edit, content = content)
-
-@Composable
-private fun EffectHeader(host: EditorHost) {
-    ModeHeader(
-        mode = CosmosMode.Effect,
-        onMode = { host.closeBoard() },
-        onBack = host::closeBoard,
-        backLabel = stringResource(R.string.editor_mode_back),
-        backTag = "effect-back",
-    ) {
-        PillButton(
-            text = stringResource(R.string.editor_export),
-            onClick = host::export,
-            modifier = Modifier.testTag("export"),
+        is EditorBoard.Layers -> LayersScreen(
+            state = LayersUiState(
+                project = project,
+                clip = clip,
+                playheadUs = playheadUs,
+                tab = board.tab,
+                cropping = host.cropping,
+                transform = host.liveTransform ?: clip.transformAt(playheadUs - clip.startUs),
+                opacity = host.liveOpacity ?: clip.opacityAt(playheadUs - clip.startUs),
+            ),
+            actions = layersActions(host, clip, playheadUs),
+            preview = preview,
         )
     }
 }
@@ -125,8 +95,7 @@ private fun layersActions(host: EditorHost, clip: Clip, playheadUs: Long): Layer
     return LayersActions(
         onDone = host::closeBoard,
         onTab = {
-            val effect = (host.board as? EditorBoard.Layers)?.effect == true
-            host.board = EditorBoard.Layers(it, effect)
+            host.board = EditorBoard.Layers(it)
             if (it != LayerTab.Transform) host.cropping = false
         },
         onCrop = { host.cropping = it },

@@ -5,13 +5,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.model.Cut
 
@@ -20,10 +23,12 @@ import tech.idct.clipra.core.model.Cut
  * the playhead, and while paused, the playhead (scrubbing) seeks the player.
  */
 @Composable
-internal fun rememberEditorHost(viewModel: EditorViewModel): EditorHost {
+internal fun rememberEditorHost(viewModel: EditorViewModel, startMode: CosmosMode): EditorHost {
     val context = LocalContext.current
+    // Kept while a tool's screen lies over the editor, and when the app comes back.
+    val mode = rememberSaveable { mutableStateOf(startMode) }
     val host = remember {
-        EditorHost(viewModel, PreviewPlayer(context, viewModel.mediaCache))
+        EditorHost(viewModel, PreviewPlayer(context, viewModel.mediaCache), mode)
     }
     DisposableEffect(host) {
         host.player.onEnded = { host.playing = false }
