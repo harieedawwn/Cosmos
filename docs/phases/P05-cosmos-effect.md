@@ -4,7 +4,7 @@ Touches: feature/editor/**, feature/effects/**, core/model/**, core/designsystem
 Model: Opus 5.6 · medium — the second mode: new timeline, curves and their link to Edit
 Chain: no
 Deploy: no
-Read: docs/spec/product.md#Two modes, one project, docs/DESIGN.md, docs/adr/0002-single-project-model.md, reference/absentmotion-4.4.1/easing.cpp
+Read: docs/spec/product.md#Two modes, one project, docs/DESIGN.md, docs/adr/0002-project-format.md, reference/absentmotion-4.4.1/easing.cpp
 
 # P05 · Chế độ Cosmos Effect
 
