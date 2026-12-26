@@ -153,7 +153,8 @@ private class LayerCompositorProgram(
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-        trace("cosmos:draw") { draw(presentationTimeUs) }
+        val scrubUs = live?.scrubUs
+        trace("cosmos:draw") { draw(scrubUs ?: presentationTimeUs) }
     }
 
     private fun draw(presentationTimeUs: Long) {

@@ -16,6 +16,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
+import tech.idct.clipra.core.engine.preview.PreviewTuning
+import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.model.Cut
 
 /**
@@ -72,8 +74,8 @@ private fun Playback(host: EditorHost) {
     LaunchedEffect(host) {
         snapshotFlow { state.playheadUs to host.playing }.collectLatest { (playhead, playing) ->
             if (playing) return@collectLatest
-            // Coalesce the seeks of a fast scrub.
-            delay(16)
+            // The player keeps up with a fast scrub by itself; seeking it had to wait here.
+            if (!PreviewTuning.isOn(Switch.Redraw)) delay(16)
             player.seekTo(playhead)
         }
     }

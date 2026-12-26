@@ -19,6 +19,7 @@ import tech.idct.clipra.core.engine.media.CutoutMasks
 import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.ProjectMediaResolver
+import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.CompositionFactory
 import tech.idct.clipra.core.engine.render.LayerCompositor
@@ -93,13 +94,32 @@ class PreviewPlayer internal constructor(
     private var hasComposition = false
 
     /** The current composition's gesture values; each rebuild starts without any. */
+    @Volatile
     private var live = LiveEdits()
 
+    /** The positions a finger drags through while paused; the player follows once it is still. */
+    private val scrub = ScrubQueue(
+        draw = { timeUs ->
+            live.scrubUs = timeUs
+            player.experimentalRedrawLastFrame()
+        },
+        settle = {
+            follow()
+            if (!player.playWhenReady) traffic.idle(this)
+        },
+        after = { delayMs, task -> main.postDelayed(task, delayMs) },
+    )
+
+    /** Where the finger is while the player hasn't been sent there yet; null when it has. */
+    private var aheadMs: Long? = null
+    private var frameRate = 30
+    private var durationUs = 0L
     private val traffic = DecoderTraffic.shared
     private val draws = object : LayerCompositor.Listener {
         override fun onFrameDrawn(presentationTimeUs: Long, drawTimeNs: Long) {
             listener?.onFrameDrawn(presentationTimeUs, drawTimeNs)
             PreviewProbe.add(presentationTimeUs)
+            if (live.scrubUs != null) main.post { scrub.onDrawn(presentationTimeUs) }
         }
 
         override fun onPictureMissing(clipId: String) {
@@ -116,7 +136,7 @@ class PreviewPlayer internal constructor(
     /** Called when playback reaches the end, or when the preview gives up after errors. */
     var onEnded: (() -> Unit)? = null
 
-    val positionUs: Long get() = player.currentPosition * 1_000
+    val positionUs: Long get() = (aheadMs ?: player.currentPosition) * 1_000
 
     val isPlaying: Boolean get() = player.playWhenReady
 
@@ -134,6 +154,10 @@ class PreviewPlayer internal constructor(
         // Background work leaves the decoders alone while the new composition opens its own.
         traffic.busy(this)
         if (!wasPlaying) traffic.idle(this)
+        scrub.clear()
+        aheadMs = null
+        frameRate = timeline.frameRate
+        durationUs = timeline.durationUs
         live = LiveEdits()
         splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
         val canvas = canvasClip(timeline.frameRate)
@@ -239,12 +263,15 @@ class PreviewPlayer internal constructor(
         }
         if (!hasComposition) return
         traffic.busy(this)
+        follow()
+        scrub.clear()
+        live.scrubUs = null
         player.playWhenReady = true
     }
 
     fun pause() {
         player.playWhenReady = false
-        traffic.idle(this)
+        if (aheadMs == null) traffic.idle(this)
     }
 
     /** Plays the sound at [volume], 0 to 1: silent while a voiceover is recorded (#41). */
@@ -253,8 +280,26 @@ class PreviewPlayer internal constructor(
         player.volume = volume
     }
 
+    /**
+     * Goes to [positionUs]. While paused the compositor draws that moment on the canvas the
+     * player shows already, which takes only the layers' own decoders; the player itself, whose
+     * seek takes most of a second on a slow phone, follows once the finger is still.
+     */
     fun seekTo(positionUs: Long) {
-        if (hasComposition) player.seekTo(positionUs / 1_000)
+        if (!hasComposition) return
+        val ms = positionUs / 1_000
+        if (player.playWhenReady || !PreviewTuning.isOn(Switch.Redraw)) return player.seekTo(ms)
+        val frameUs = CanvasTimes.shownAt(ms, frameRate, durationUs)
+        if (frameUs == scrub.latestUs) return
+        aheadMs = ms
+        traffic.busy(this)
+        scrub.request(frameUs)
+    }
+
+    /** Sends the player where the finger went. */
+    private fun follow() {
+        aheadMs?.let(player::seekTo)
+        aheadMs = null
     }
 
     /**
@@ -318,6 +363,7 @@ class PreviewPlayer internal constructor(
 
     fun release() {
         released = true
+        scrub.clear()
         traffic.idle(this)
         player.release()
     }

@@ -2,6 +2,13 @@ package tech.idct.clipra.core.engine.preview
 
 /** The numbers behind how scrubbing and playing feel, in one place (docs/spec/smoothness.md). */
 object PreviewTuning {
+    /** A finger still for this long has stopped: the player follows, so that Play starts at once. */
+    const val SETTLE_MS = 300L
+
+    /** A picture asked for that didn't come by then is asked for again. */
+    const val LOST_MS = 250L
+    const val LOST_TIMES = 8
+
     /** Proxies are made again after this much quiet; filmstrips, cheaper, sooner. */
     const val PROXY_QUIET_MS = 2_000L
     const val STRIP_QUIET_MS = 300L
@@ -19,6 +26,9 @@ object PreviewTuning {
 
         /** 540p proxies on small phones, with a key frame every 8 frames. */
         Proxies,
+
+        /** Scrubbing draws on the canvas shown already instead of seeking the player. */
+        Redraw,
     }
 
     @Volatile

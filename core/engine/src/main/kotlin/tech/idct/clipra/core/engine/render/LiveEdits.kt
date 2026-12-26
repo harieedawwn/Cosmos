@@ -15,6 +15,13 @@ import java.util.concurrent.ConcurrentHashMap
  * composition. The UI thread writes them and the compositor's GL thread reads them.
  */
 class LiveEdits {
+    /**
+     * The time the compositor draws in place of the player's own while a finger scrubs, or null:
+     * the player then only repeats its last canvas, which takes no seek.
+     */
+    @Volatile
+    var scrubUs: Long? = null
+
     private val transforms = ConcurrentHashMap<String, Transform>()
     private val opacities = ConcurrentHashMap<String, Float>()
     private val effects = ConcurrentHashMap<String, List<Effect>>()
