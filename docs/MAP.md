@@ -4,7 +4,7 @@
 |---|---|
 | `app/` | entry point, navigation, icon |
 | `core/model/` | the project document, edit commands, undo; pure Kotlin, tested on the JVM |
-| `core/engine/` | decoding, compositor, preview, proxies, export |
+| `core/engine/` | decoding, compositor, preview, proxies, export; `render/transitions/` one file per transition, `color/` auto colour |
 | `core/audio/` | mixing, waveforms, sound effects |
 | `core/data/` | saving projects, settings |
 | `core/testing/` | helpers for unit tests only: file links and full folders on Windows |
