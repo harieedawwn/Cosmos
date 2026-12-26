@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,34 +33,57 @@ import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.component.ModeSwitch
 import tech.idct.clipra.core.designsystem.component.SmallAction
 import tech.idct.clipra.core.designsystem.feel.pressScale
+import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Keyframes
 import tech.idct.clipra.core.model.keyframeTimes
 import tech.idct.clipra.feature.editor.layers.isVisual
+import tech.idct.clipra.feature.editor.mine.LocalMine
+import tech.idct.clipra.feature.editor.mine.holding
 import tech.idct.clipra.feature.editor.track.clockTenths
 import tech.idct.clipra.feature.editor.track.clockTime
 import kotlin.math.abs
 
 /** Back, the two modes, and Export. */
 @Composable
-internal fun EditorHeader(canExport: Boolean, callbacks: EditorCallbacks) {
+internal fun EditorHeader(
+    canExport: Boolean,
+    callbacks: EditorCallbacks,
+    onFind: (() -> Unit)? = null,
+) {
+    val tight = tightHeader()
     ModeHeader(
         mode = ClipraTheme.mode,
         onMode = callbacks.onMode,
         onBack = callbacks.onClose,
         backLabel = stringResource(R.string.editor_close),
         backTag = "close",
+        tight = tight,
     ) {
+        if (onFind != null) {
+            IconAction(
+                icon = ClipraIcons.Search,
+                contentDescription = stringResource(R.string.editor_find),
+                onClick = onFind,
+                modifier = Modifier.testTag("find-open"),
+            )
+        }
         PillButton(
             text = stringResource(R.string.editor_export),
             onClick = callbacks.onExport,
             enabled = canExport,
+            tight = tight,
             modifier = Modifier.testTag("export"),
         )
     }
 }
+
+/** Where larger letters leave the header no room to spare, its buttons are drawn narrower. */
+@Composable
+private fun tightHeader(): Boolean =
+    LocalConfiguration.current.screenWidthDp < 170 + 170 * LocalDensity.current.fontScale
 
 /** The bar both modes share: back at the left, the switch in the middle, [end] at the right. */
 @Composable
@@ -67,26 +93,41 @@ internal fun ModeHeader(
     onBack: () -> Unit,
     backLabel: String,
     backTag: String,
+    tight: Boolean = false,
     end: @Composable () -> Unit,
 ) {
-    Row(
+    Layout(
+        contents = listOf(
+            {
+                IconAction(
+                    icon = ClipraIcons.ChevronLeft,
+                    contentDescription = backLabel,
+                    onClick = onBack,
+                    modifier = Modifier.testTag(backTag),
+                )
+            },
+            { ModeSwitch(mode, onMode, tight = tight) },
+            { Row(verticalAlignment = Alignment.CenterVertically) { end() } },
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(start = 6.dp, end = 12.dp)
+            .padding(start = if (tight) 0.dp else 6.dp, end = if (tight) 6.dp else 12.dp)
             .testTag("header"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.weight(1f)) {
-            IconAction(
-                icon = ClipraIcons.ChevronLeft,
-                contentDescription = backLabel,
-                onClick = onBack,
-                modifier = Modifier.testTag(backTag),
-            )
+    ) { (backs, switches, ends), constraints ->
+        val free = constraints.copy(minWidth = 0, minHeight = 0)
+        val back = backs.single().measure(free)
+        val right = ends.single().measure(free)
+        val room = (constraints.maxWidth - back.width - right.width).coerceAtLeast(0)
+        val switch = switches.single().measure(free.copy(maxWidth = room))
+        val height = maxOf(48.dp.roundToPx(), back.height, right.height, switch.height)
+        layout(constraints.maxWidth, height) {
+            back.placeRelative(0, (height - back.height) / 2)
+            // In the middle of the screen, or as near to it as the buttons leave room.
+            val middle = (constraints.maxWidth - switch.width) / 2
+            val x = minOf(middle, constraints.maxWidth - right.width - switch.width)
+            switch.placeRelative(maxOf(x, back.width), (height - switch.height) / 2)
+            right.placeRelative(constraints.maxWidth - right.width, (height - right.height) / 2)
         }
-        ModeSwitch(mode, onMode)
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { end() }
     }
 }
 
@@ -97,6 +138,7 @@ internal fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    tight: Boolean = false,
 ) {
     val colors = ClipraTheme.colors
     SmallAction(
@@ -112,7 +154,7 @@ internal fun PillButton(
             color = colors.background,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = if (tight) 10.dp else 14.dp),
         )
     }
 }
@@ -126,6 +168,8 @@ internal fun Transport(
     callbacks: EditorCallbacks,
 ) {
     val colors = ClipraTheme.colors
+    val mine = LocalMine.current
+    val haptics = rememberHaptics()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -147,7 +191,18 @@ internal fun Transport(
             label = stringResource(if (playing) R.string.editor_pause else R.string.editor_play),
             color = colors.surfaceRaised,
             drawn = 40.dp,
-            modifier = Modifier.testTag("play"),
+            modifier = Modifier
+                .then(
+                    if (mine.gestures && mine.holdToLoop && state.selectedClipId != null) {
+                        Modifier.holding(Unit) {
+                            haptics.hold()
+                            callbacks.quick.onLoop()
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
+                .testTag("play"),
         ) {
             ClipraIcon(
                 icon = if (playing) ClipraIcons.Pause else ClipraIcons.Play,

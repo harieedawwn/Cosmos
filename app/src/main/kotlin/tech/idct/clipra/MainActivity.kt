@@ -3,16 +3,22 @@ package tech.idct.clipra
 import android.content.Intent
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.compose.runtime.getValue
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import tech.idct.clipra.core.data.mine.MyCosmosStore
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.ProvideWindowLayout
 import tech.idct.clipra.core.engine.export.ExportManager
@@ -43,6 +49,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var exports: ExportManager
 
+    @Inject
+    lateinit var mine: MyCosmosStore
+
     /** The testers' notes; a store release has none. */
     internal val feedback = if (FEEDBACK) FeedbackTool(this) else null
 
@@ -51,7 +60,23 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handle(intent)
         if (FEEDBACK) feedback?.let(lifecycle::addObserver)
+        // The opening screen stays until the user's choices are read: nothing is seen the usual
+        // way first.
+        findViewById<View>(android.R.id.content).run {
+            viewTreeObserver.addOnPreDrawListener(
+                object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        val ready = mine.state.value != null
+                        if (ready) viewTreeObserver.removeOnPreDrawListener(this)
+                        return ready
+                    }
+                },
+            )
+        }
+        lifecycleScope.launch { mine.state.filterNotNull().collect { it.apply() } }
         setContent {
+            val own by mine.state.collectAsStateWithLifecycle()
+            if (own == null) return@setContent
             ClipraTheme {
                 // Phone or tablet layout by the window's size (#68), switched in place.
                 ProvideWindowLayout {

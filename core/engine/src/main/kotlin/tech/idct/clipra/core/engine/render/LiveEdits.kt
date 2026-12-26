@@ -5,6 +5,7 @@ import tech.idct.clipra.core.model.CubeLut
 import tech.idct.clipra.core.model.Cutout
 import tech.idct.clipra.core.model.Effect
 import tech.idct.clipra.core.model.Mask
+import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.Transform
 import java.util.concurrent.ConcurrentHashMap
 
@@ -51,6 +52,15 @@ class LiveEdits {
 
     fun setSplit(clipId: String, split: Float?) {
         if (split == null) splits.remove(clipId) else splits[clipId] = split
+    }
+
+    private val shapes = ConcurrentHashMap<String, ShapeSpec>()
+
+    /** A shape whose size, corners or outline are being changed. */
+    fun shape(clipId: String): ShapeSpec? = shapes[clipId]
+
+    fun setShape(clipId: String, shape: ShapeSpec) {
+        shapes[clipId] = shape
     }
 
     fun transform(clipId: String): Transform? = transforms[clipId]

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import tech.idct.clipra.core.data.mine.MyCosmosStore
 import tech.idct.clipra.core.data.project.ProjectRepository
 import tech.idct.clipra.core.engine.encoder.VideoEncoders
 import tech.idct.clipra.core.model.Background
@@ -44,6 +45,8 @@ internal fun textCard(title: String, background: Background, id: String = random
 class NewProjectViewModel @Inject constructor(
     private val projects: ProjectRepository,
     savedState: SavedStateHandle,
+    /** The ratio and the frame rate the user starts with. */
+    mine: MyCosmosStore = MyCosmosStore.unsaved(),
 ) : ViewModel() {
     private val preset = savedState.get<String>("layout")?.let { name ->
         Layout.entries.firstOrNull { it.name == name }
@@ -51,7 +54,14 @@ class NewProjectViewModel @Inject constructor(
 
     private val textCard = savedState.get<Boolean>("textCard") ?: false
 
-    private val mutableFormat = MutableStateFlow(Format(layout = preset ?: Layout.Single))
+    private val mutableFormat = MutableStateFlow(
+        Format(layout = preset ?: Layout.Single).let {
+            it.copy(
+                ratio = mine.now.ratio ?: it.ratio,
+                frameRate = mine.now.frameRate ?: it.frameRate,
+            )
+        },
+    )
 
     /** The format being chosen; New project starts at 9:16, FHD, 30 fps, Single, Black. */
     val format: StateFlow<Format> = mutableFormat.asStateFlow()

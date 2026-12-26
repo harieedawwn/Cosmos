@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import tech.idct.clipra.core.data.mine.Bar
+import tech.idct.clipra.core.data.mine.MyCosmos
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.petal.Petal
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
@@ -21,9 +23,16 @@ import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 
 /** The held clip, and where on it the split goes. */
-class HeldClip(val project: Project, val clip: Clip, val splitUs: Long)
+class HeldClip(
+    val project: Project,
+    val clip: Clip,
+    val splitUs: Long,
+    val canPaste: Boolean = false,
+) {
+    val context by lazy(LazyThreadSafetyMode.NONE) { ToolContext(project, clip.id, canPaste) }
+}
 
-private class ClipPetal(
+internal class ClipPetal(
     val id: String,
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
@@ -77,15 +86,36 @@ private val MotionPetal = ClipPetal(
     enabled = { clip.isVisual() },
 ) { onPanel(EditorPanel.Motion) }
 
+/** A tool of the bars as a petal: it is there, but off, while it has nothing to do. */
+private fun EditTool.asPetal() = ClipPetal(
+    id,
+    label,
+    icon,
+    enabled = { shown(context) },
+) { run(it.context) }
+
+private val EditPetals: List<ClipPetal> = withTools(ClipPetals, ClipTools)
+private val EffectPetals: List<ClipPetal> =
+    withTools(ClipPetals.dropLast(1) + MotionPetal, EffectTools)
+
+private fun withTools(six: List<ClipPetal>, tools: List<EditTool>): List<ClipPetal> =
+    six + tools.filter { tool -> six.none { it.id == tool.id } }.map { it.asPetal() }
+
+/** Every petal a flower of the mode can have; the first six are the ones it comes with. */
+internal fun petalsOf(effect: Boolean): List<ClipPetal> = if (effect) EffectPetals else EditPetals
+
 /** The petals' labels, by id. */
 @Composable
 internal fun petalNames(): Map<String, String> {
-    val names = (ClipPetals + MotionPetal).map { it.id to stringResource(it.label) } +
+    val names = (EditPetals + EffectPetals).map { it.id to stringResource(it.label) } +
         AddPetals.map { it.id to stringResource(it.label) }
     return remember(names) { names.toMap() }
 }
 
-/** The flower for [clip], held at [heldUs]: the cut is at the playhead when that is on the clip. */
+/**
+ * The flower for [clip], held at [heldUs], as [mine] arranges it: the cut is at the playhead when
+ * that is on the clip.
+ */
 internal fun clipPetals(
     project: Project,
     clip: Clip,
@@ -94,11 +124,14 @@ internal fun clipPetals(
     names: Map<String, String>,
     callbacks: EditorCallbacks,
     effect: Boolean = false,
+    mine: MyCosmos = MyCosmos(),
+    canPaste: Boolean = false,
 ): List<Petal> {
     val inside = playheadUs > clip.startUs && playheadUs < clip.endUs
-    val held = HeldClip(project, clip, if (inside) playheadUs else heldUs)
-    val petals = if (effect) ClipPetals.dropLast(1) + MotionPetal else ClipPetals
-    return petals.map { petal ->
+    val held = HeldClip(project, clip, if (inside) playheadUs else heldUs, canPaste)
+    val byId = petalsOf(effect).associateBy { it.id }
+    val bar = if (effect) Bar.EffectPetals else Bar.EditPetals
+    return mine.arranged(bar).shown.map { byId.getValue(it.id) }.map { petal ->
         Petal(
             id = petal.id,
             label = names.getValue(petal.id),

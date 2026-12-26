@@ -45,6 +45,7 @@ internal fun panelActions(host: EditorHost): PanelActions {
             onCurve = viewModel::setKeyframeCurve,
         ),
         onShape = { clipId, spec -> viewModel.edit(SetShape(clipId, spec)) },
+        onShapeLive = host.player::setLiveShape,
         onBlend = viewModel::setBlend,
         onOpacityLive = host::opacityLive,
         effects = effectActions(host),

@@ -1,6 +1,7 @@
 package tech.idct.clipra.feature.editor
 
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
+import tech.idct.clipra.feature.editor.mine.QuickActions
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.voiceover.VoiceoverActions
@@ -96,6 +97,7 @@ class EditorCallbacks(
     val onLockLayer: (layerId: String, Boolean) -> Unit = { _, _ -> },
     /** The switch at the top: the same project, shown the other way. */
     val onMode: (CosmosMode) -> Unit = {},
+    val quick: QuickActions = QuickActions(),
 )
 
 internal fun EditorMessage.textRes(): Int = when (this) {
@@ -116,4 +118,12 @@ internal fun EditorMessage.textRes(): Int = when (this) {
     EditorMessage.OriginalMissing -> R.string.editor_message_original_missing
     EditorMessage.Relinked -> R.string.editor_message_relinked
     EditorMessage.RelinkWrongKind -> R.string.editor_message_relink_wrong_kind
+    EditorMessage.SelectClip -> R.string.editor_message_select_clip
+    EditorMessage.SelectPicture -> R.string.editor_message_select_picture
+    EditorMessage.SelectSound -> R.string.editor_message_select_sound
+    EditorMessage.SelectVideo -> R.string.editor_message_select_video
+    EditorMessage.SelectMoving -> R.string.editor_message_select_moving
+    EditorMessage.SelectText -> R.string.editor_message_select_text
+    EditorMessage.SelectCaption -> R.string.editor_message_select_caption
+    EditorMessage.CopyFirst -> R.string.editor_message_copy_first
 }

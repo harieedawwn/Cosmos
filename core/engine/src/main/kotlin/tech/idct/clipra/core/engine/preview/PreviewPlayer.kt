@@ -40,6 +40,7 @@ import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.OnScreen
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.VoiceCleanup
@@ -383,6 +384,12 @@ class PreviewPlayer internal constructor(
     /** Like [setLiveTransform], for the opacity slider. */
     fun setLiveOpacity(clipId: String, opacity: Float) {
         live.setOpacity(clipId, opacity)
+        redraw()
+    }
+
+    /** Draws a shape clip as [shape] while a gesture is going, as [setLiveTransform] does. */
+    fun setLiveShape(clipId: String, shape: ShapeSpec) {
+        live.setShape(clipId, shape)
         redraw()
     }
 

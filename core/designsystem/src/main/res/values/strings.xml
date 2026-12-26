@@ -14,4 +14,12 @@
     <string name="designsystem_mode_effect" translatable="false">Effect</string>
     <!-- TalkBack, on a value: "Type Volume" -->
     <string name="designsystem_pad_type">Type %1$s</string>
+    <string name="designsystem_accent_orange">Orange</string>
+    <string name="designsystem_accent_amber">Amber</string>
+    <string name="designsystem_accent_coral">Coral</string>
+    <string name="designsystem_accent_blossom">Blossom</string>
+    <string name="designsystem_accent_violet">Violet</string>
+    <string name="designsystem_accent_orchid">Orchid</string>
+    <string name="designsystem_accent_sky">Sky</string>
+    <string name="designsystem_accent_lilac">Lilac</string>
 </resources>

@@ -2,6 +2,7 @@ package tech.idct.clipra.core.engine.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.util.LruCache
 import tech.idct.clipra.core.model.ShapeKind
@@ -18,9 +19,16 @@ object ShapeDrawer {
         val key = Key(spec, width, height)
         drawn[key]?.let { return it }
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        paint(Canvas(bitmap), spec, spec.drawnIn(width.toFloat(), height.toFloat()))
+        drawInto(bitmap, spec)
         drawn.put(key, bitmap)
         return bitmap
+    }
+
+    /** Draws [spec] over all of [bitmap], which is the whole frame at any size. */
+    fun drawInto(bitmap: Bitmap, spec: ShapeSpec) {
+        bitmap.eraseColor(Color.TRANSPARENT)
+        val at = spec.drawnIn(bitmap.width.toFloat(), bitmap.height.toFloat())
+        paint(Canvas(bitmap), spec, at)
     }
 
     private fun paint(canvas: Canvas, spec: ShapeSpec, at: ShapeSpec.Drawn) {

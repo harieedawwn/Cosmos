@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +42,7 @@ import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.Speed
 import tech.idct.clipra.feature.editor.EditorUiState
 import tech.idct.clipra.feature.editor.R
-import tech.idct.clipra.feature.editor.tools.fadeEnd
+import tech.idct.clipra.feature.editor.tools.moreAtEnd
 import tech.idct.clipra.feature.editor.track.TrackActions
 import tech.idct.clipra.feature.editor.track.TrackPictures
 
@@ -83,6 +87,7 @@ class PanelActions(
     val onPlayPause: () -> Unit = {},
     val motion: MotionActions = MotionActions(),
     val onShape: (clipId: String, ShapeSpec) -> Unit = { _, _ -> },
+    val onShapeLive: (clipId: String, ShapeSpec) -> Unit = { _, _ -> },
     val onBlend: (clipId: String, BlendMode, Float) -> Unit = { _, _, _ -> },
     val onOpacityLive: (clipId: String, Float) -> Unit = { _, _ -> },
     val effects: EffectActions = EffectActions(),
@@ -148,23 +153,29 @@ internal fun PanelTabs(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .fadeEnd(scroll)
+                .moreAtEnd(scroll, colors.textSecondary)
                 .horizontalScroll(scroll),
             horizontalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             tabs.forEach { tab ->
+                val view = remember(tab.id) { BringIntoViewRequester() }
+                LaunchedEffect(tab.selected) { if (tab.selected) view.bringIntoView() }
                 Box(
                     modifier = Modifier
+                        .bringIntoViewRequester(view)
                         .heightIn(min = 44.dp)
-                        .clip(CircleShape)
-                        .background(if (tab.selected) colors.accent else Color.Transparent)
                         .selectable(tab.selected, role = Role.Tab, onClick = tab.onClick)
-                        .padding(horizontal = 9.dp)
                         .testTag("tab:${tab.id}"),
                     contentAlignment = Alignment.Center,
                 ) {
                     val tint = if (tab.selected) colors.onAccent else colors.textPrimary
+                    // Drawn lower than what takes the touch.
                     Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (tab.selected) colors.accent else Color.Transparent)
+                            .heightIn(min = 34.dp)
+                            .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

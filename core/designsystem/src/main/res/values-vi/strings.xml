@@ -11,4 +11,12 @@
     <string name="designsystem_rename_confirm">Đổi tên</string>
     <string name="designsystem_rename_cancel">Hủy</string>
     <string name="designsystem_pad_type">Nhập %1$s</string>
+    <string name="designsystem_accent_orange">Cam</string>
+    <string name="designsystem_accent_amber">Hổ phách</string>
+    <string name="designsystem_accent_coral">San hô</string>
+    <string name="designsystem_accent_blossom">Hồng đào</string>
+    <string name="designsystem_accent_violet">Tím xanh</string>
+    <string name="designsystem_accent_orchid">Tím lan</string>
+    <string name="designsystem_accent_sky">Xanh trời</string>
+    <string name="designsystem_accent_lilac">Tím hồng</string>
 </resources>

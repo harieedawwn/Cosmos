@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withTimeoutOrNull
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.engine.preview.PreviewTuning
@@ -46,6 +47,8 @@ internal fun rememberEditorHost(viewModel: EditorViewModel, startMode: CosmosMod
     Playback(host)
     return host
 }
+
+private const val LOOP_BACK_MS = 1_000L
 
 private fun EditorHost.details(): Map<String, String> = buildMap {
     put("mode", mode.name)
@@ -84,6 +87,16 @@ private fun Playback(host: EditorHost) {
             withFrameNanos { }
             // Stopped during the frame, as by Cut left (#293): the playhead is the editor's now.
             if (!host.playing) break
+            val loop = host.loop
+            if (loop != null && player.positionUs >= loop.last) {
+                player.seekTo(loop.first)
+                viewModel.seek(loop.first)
+                // The player says its old place until it is there.
+                withTimeoutOrNull(LOOP_BACK_MS) {
+                    while (player.positionUs >= loop.last) withFrameNanos { }
+                }
+                continue
+            }
             viewModel.seek(player.positionUs)
         }
     }

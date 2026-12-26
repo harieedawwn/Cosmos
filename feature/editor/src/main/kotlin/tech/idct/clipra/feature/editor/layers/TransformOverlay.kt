@@ -42,6 +42,7 @@ import tech.idct.clipra.core.model.ClipGeometry
 import tech.idct.clipra.core.model.Point
 import tech.idct.clipra.core.model.Size
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.feature.editor.mine.FingerTap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -333,8 +334,14 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.transfor
         var rotation = start.rotation
         var result = start
         var changed = false
+        // Two fingers that come and go undo; what they move meanwhile doesn't count.
+        val tap = FingerTap(viewConfiguration.touchSlop, down.uptimeMillis)
+        var ignored = false
         do {
             val event = awaitPointerEvent()
+            // Resting on the picture turned into something else.
+            ignored = ignored || tap.on(event) > 0 || event.changes.any { it.isConsumed }
+            if (ignored) continue
             val pressed = event.changes.count { it.pressed }
             if (grab == null && pressed >= 2 && mode == OverlayMode.Transform) grab = Grab.Picture
             val position = event.changes.first().position
@@ -380,7 +387,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.transfor
                 onChange(result)
             }
         } while (event.changes.any { it.pressed })
-        if (changed) onCommit(result)
+        if (changed && !ignored) {
+            onCommit(result)
+        } else if (changed) {
+            onChange(start)
+        }
     }
 }
 

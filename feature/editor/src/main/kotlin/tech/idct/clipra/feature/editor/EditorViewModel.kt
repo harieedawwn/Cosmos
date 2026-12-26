@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -27,6 +28,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tech.idct.clipra.core.data.di.ApplicationScope
+import tech.idct.clipra.core.data.mine.MyCosmosStore
 import tech.idct.clipra.core.data.project.OpenProjects
 import tech.idct.clipra.core.data.project.ProjectSession
 import tech.idct.clipra.core.engine.media.Cutouts
@@ -135,6 +137,8 @@ class EditorViewModel @Inject constructor(
     private val decodedSounds: DecodedSounds,
     @param:ApplicationScope private val appScope: CoroutineScope,
     savedState: SavedStateHandle,
+    /** How the user has it. */
+    val mine: MyCosmosStore = MyCosmosStore.unsaved(),
 ) : ViewModel() {
     private val projectId: String? = savedState.get<String>("projectId")
     private var session: ProjectSession? = null
@@ -164,6 +168,11 @@ class EditorViewModel @Inject constructor(
 
     init {
         keepPlace(savedState, mutableState)
+        viewModelScope.launch {
+            mine.state.filterNotNull().collect { own ->
+                mutableState.update { it.copy(snap = own.snapping) }
+            }
+        }
         viewModelScope.launch {
             val opened = projectId?.let { projects.acquire(it) }
             session = opened
@@ -476,7 +485,7 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    fun setSnap(on: Boolean) = mutableState.update { it.copy(snap = on) }
+    fun setSnap(on: Boolean) = mine.change { it.copy(snapping = on) }
 
     fun setRipple(on: Boolean) = mutableState.update { it.copy(ripple = on) }
 
@@ -582,7 +591,8 @@ class EditorViewModel @Inject constructor(
     fun addToTimeline(mediaId: String) {
         val project = state.value.project ?: return
         val asset = project.asset(mediaId) ?: return
-        val clip = mediaClip(project, asset, state.value.playheadUs)
+        val photoUs = mine.now.photoSeconds * 1_000_000L
+        val clip = mediaClip(project, asset, state.value.playheadUs, photoUs)
         val free = project.layers.firstOrNull { layer ->
             !layer.locked && layer.clips.none { it.startUs < clip.endUs && clip.startUs < it.endUs }
         }
@@ -898,7 +908,7 @@ class EditorViewModel @Inject constructor(
                     mainTrackOnly -> Place.Track
                     else -> Place.Free
                 }
-                edit { project -> place(project, asset, now, to) }
+                edit { project -> place(project, asset, now, to, mine.now) }
             }
             // The session has every edit already; the state's project can follow a moment later.
             val sound = session?.project?.hasSound == true

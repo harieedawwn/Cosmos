@@ -8,6 +8,7 @@ import tech.idct.clipra.core.model.cuts
 import tech.idct.clipra.core.model.edit.takesFilters
 import tech.idct.clipra.feature.editor.layers.LayerTab
 import tech.idct.clipra.feature.editor.layers.isVisual
+import tech.idct.clipra.feature.editor.mine.noteUse
 import kotlin.math.abs
 
 /** Opens [tool] for what is selected, or for what is under the playhead. */
@@ -15,6 +16,7 @@ internal fun EditorHost.open(tool: EditorTool) {
     val project = project ?: return
     val now = state.playheadUs
     val selected = selected
+    if (tool in OnClip) noteUse(tool.name)
     when (tool) {
         EditorTool.Layer -> openLayers(LayerTab.Blend, false)
 
@@ -73,6 +75,19 @@ internal fun EditorHost.open(tool: EditorTool) {
         else -> actions.onTool(tool, ToolTarget(project.id, null, now))
     }
 }
+
+/** The screens that change the chosen clip, which a double tap on one like it opens again. */
+private val OnClip = setOf(
+    EditorTool.Text,
+    EditorTool.Filters,
+    EditorTool.Color,
+    EditorTool.Cutout,
+    EditorTool.Masks,
+    EditorTool.Speed,
+    EditorTool.Effects,
+    EditorTool.Animate,
+    EditorTool.Audio,
+)
 
 /** The transition at [cut], as from its marker on the timeline. */
 internal fun EditorHost.openTransition(cut: Cut) {

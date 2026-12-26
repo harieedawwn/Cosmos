@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -129,8 +130,13 @@ fun PrecisionPad(
                 .padGestures(axis) { touch }
                 .testTag("pad"),
         ) {
-            val middle = if (number) Offset(center.x, scaleY(size.height, density)) else center
-            ruler(live ?: current, axis, colors.textPrimary, middle)
+            val low = size.height < LOW_DP * density
+            val middle =
+                if (number && !low) Offset(center.x, scaleY(size.height, density)) else center
+            // In a low pad the number stands beside the marks.
+            clipRect(left = if (number && low) NUMBER_ROOM_DP * density else 0f) {
+                ruler(live ?: current, axis, colors.textPrimary, middle)
+            }
             val half = minOf(size.height - middle.y - 4.dp.toPx(), 42.dp.toPx())
             drawLine(
                 color = colors.accent,
@@ -147,6 +153,15 @@ fun PrecisionPad(
                 onTyped = { typed -> read(typed)?.let(set) },
                 modifier = Modifier.layout { measurable, constraints ->
                     val number = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    if (constraints.maxHeight < LOW_DP * density) {
+                        return@layout layout(constraints.maxWidth, constraints.maxHeight) {
+                            val room = (NUMBER_ROOM_DP * density).roundToInt()
+                            number.place(
+                                ((room - number.width) / 2).coerceAtLeast(0),
+                                (constraints.maxHeight - number.height) / 2,
+                            )
+                        }
+                    }
                     layout(constraints.maxWidth, number.height) {
                         val over = scaleY(constraints.maxHeight.toFloat(), density) -
                             NUMBER_OVER_DP * density
@@ -197,6 +212,10 @@ fun readNumber(typed: String): Float? =
 private val NUMBER = Regex("""-?\d*\.?\d+""")
 
 internal const val PAD_SHADE = 0.34f
+
+/** A pad lower than this has no room for the number over the marks. */
+private const val LOW_DP = 116
+private const val NUMBER_ROOM_DP = 84
 
 /** From the middle of the scale up to the middle of the number. */
 private const val NUMBER_OVER_DP = 88

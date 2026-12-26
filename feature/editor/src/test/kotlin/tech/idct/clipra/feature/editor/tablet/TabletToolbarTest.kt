@@ -145,7 +145,7 @@ class TabletToolbarTest {
 
     @Test
     @Config(qualifiers = "vi-w1280dp-h800dp-land-mdpi")
-    fun inVietnamese() = staysInView("vi-VN", "Clip chỉnh màu")
+    fun inVietnamese() = staysInView("vi-VN", "Lớp màu")
 
     @Test
     @Config(qualifiers = "w840dp-h600dp-land-mdpi")
@@ -153,5 +153,5 @@ class TabletToolbarTest {
 
     @Test
     @Config(qualifiers = "vi-w840dp-h600dp-land-mdpi")
-    fun onTheNarrowestTabletInVietnameseAtLargeText() = staysInView("vi-VN", "Clip chỉnh màu", 1.3f)
+    fun onTheNarrowestTabletInVietnameseAtLargeText() = staysInView("vi-VN", "Lớp màu", 1.3f)
 }

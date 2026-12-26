@@ -95,13 +95,17 @@ class TrackState(
         scroll = (scroll + dp).coerceIn(0f, maxScroll)
     }
 
-    /** Scrolls as little as it takes to show [row] whole. */
-    fun reveal(row: TrackRow) {
+    /** Scrolls as little as it takes to show [row] whole, with a whole one of [rows] on top. */
+    fun reveal(row: TrackRow, rows: List<TrackRow> = emptyList()) {
         val room = size.height - look.ruler
         if (room <= 0f) return
         val lowest = (row.bottom + BOTTOM - room).coerceAtLeast(0f)
         scroll =
             scroll.coerceIn(minOf(lowest, row.top), maxOf(lowest, row.top)).coerceIn(0f, maxScroll)
+        if (scroll > 0f) {
+            val whole = rows.filter { it.top >= scroll && it.top <= row.top }.minOfOrNull { it.top }
+            scroll = (whole ?: scroll).coerceAtMost(maxScroll)
+        }
     }
 
     private companion object {

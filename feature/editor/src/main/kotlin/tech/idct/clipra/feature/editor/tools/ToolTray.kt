@@ -27,31 +27,40 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import tech.idct.clipra.core.data.mine.Bar
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.component.SilkTray
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.feel.pressScale
+import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.feature.editor.EditorCallbacks
 import tech.idct.clipra.feature.editor.R
+import tech.idct.clipra.feature.editor.mine.LocalMine
+import tech.idct.clipra.feature.editor.mine.holding
 import kotlin.math.floor
 
 /**
- * The tools at the bottom: six with nothing chosen, each opening its own row; the clip's tools
- * once one is chosen. The arrow at the left goes back to the six.
+ * The tools at the bottom, as the user arranged them: the main ones with nothing chosen, a group
+ * opening its own row; the clip's tools once one is chosen. The arrow at the left goes back.
+ * Holding the bar arranges it ([onArrange]).
  */
 @Composable
 fun ToolTray(
@@ -60,6 +69,7 @@ fun ToolTray(
     canPaste: Boolean,
     callbacks: EditorCallbacks,
     modifier: Modifier = Modifier,
+    onArrange: (Bar) -> Unit = {},
 ) {
     var group by rememberSaveable { mutableStateOf<String?>(null) }
     val effect = ClipraTheme.mode == CosmosMode.Effect
@@ -73,7 +83,29 @@ fun ToolTray(
     }
     BackHandler(enabled = context.clip != null) { callbacks.timeline.onSelect(null) }
     BackHandler(enabled = context.clip == null && group != null && !effect) { group = null }
-    SilkTray(modifier = modifier.fillMaxWidth()) {
+    val haptics = rememberHaptics()
+    val arrange by rememberUpdatedState {
+        haptics.hold()
+        onArrange(
+            if (effect) {
+                Bar.Effect
+            } else if (context.clip != null) {
+                Bar.Clip
+            } else {
+                Bar.Edit
+            },
+        )
+    }
+    val label = stringResource(R.string.editor_arrange)
+    SilkTray(
+        modifier = modifier
+            .fillMaxWidth()
+            .holding(Unit) { arrange() }
+            .semantics {
+                customActions = listOf(CustomAccessibilityAction(label) { arrange().let { true } })
+            }
+            .testTag("tray"),
+    ) {
         AnimatedContent(
             targetState = open,
             modifier = Modifier.navigationBarsPadding(),
@@ -87,10 +119,10 @@ fun ToolTray(
             label = "tools",
         ) { shown ->
             when (shown) {
-                null -> SixTools { group = it.id }
+                null -> MainTools(context, callbacks) { group = it.id }
 
                 EFFECT -> ToolRow(
-                    tools = EffectTools,
+                    tools = toolsOn(Bar.Effect),
                     context = context,
                     callbacks = callbacks,
                     onBack = null,
@@ -99,7 +131,7 @@ fun ToolTray(
                 )
 
                 CLIP -> ToolRow(
-                    tools = ClipTools,
+                    tools = toolsOn(Bar.Clip),
                     context = context,
                     callbacks = callbacks,
                     onBack = { callbacks.timeline.onSelect(null) },
@@ -122,26 +154,65 @@ private const val CLIP = "clip"
 private const val EFFECT = "effect"
 
 @Composable
-private fun SixTools(onGroup: (ToolGroup) -> Unit) {
-    Row(
+private fun toolsOn(bar: Bar): List<EditTool> {
+    val saved = LocalMine.current.bars[bar]
+    return remember(bar, saved) { arranged(bar, saved).shown.mapNotNull { it.tool } }
+}
+
+/** The bar with nothing chosen: all of it in view while it fits, and a row that scrolls beyond. */
+@Composable
+private fun MainTools(
+    context: ToolContext,
+    callbacks: EditorCallbacks,
+    onGroup: (ToolGroup) -> Unit,
+) {
+    val saved = LocalMine.current.bars[Bar.Edit]
+    val items = remember(saved) { arranged(Bar.Edit, saved).shown }
+    val shown = items.filter { it.tool?.shown?.invoke(context) ?: true }
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = TRAY_HEIGHT.dp)
-            .padding(horizontal = 6.dp)
             .testTag("main-tools"),
     ) {
-        ToolGroups.forEach { group ->
-            ToolButton(
-                label = stringResource(group.label),
-                icon = group.icon,
-                onClick = { onGroup(group) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("group:${group.id}"),
-            )
+        val fits = shown.size <= FEW
+        val scroll = rememberScrollState()
+        val width = toolWidth(maxWidth.value, shown.size)
+        Row(
+            modifier = Modifier
+                .heightIn(min = TRAY_HEIGHT.dp)
+                .then(
+                    if (fits) {
+                        Modifier.padding(horizontal = 6.dp)
+                    } else {
+                        Modifier
+                            .fadeEnd(scroll)
+                            .horizontalScroll(scroll)
+                    },
+                ),
+            // Two or three tools stand together in the middle, not at the ends of the bar.
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            shown.forEach { item ->
+                val run = {
+                    item.group?.let(onGroup)
+                    item.tool?.run?.invoke(callbacks, context)
+                    Unit
+                }
+                ToolButton(
+                    label = stringResource(item.label),
+                    icon = item.icon,
+                    onClick = run,
+                    modifier = Modifier
+                        .then(if (fits) Modifier.weight(1f) else Modifier.width(width.dp))
+                        .testTag(if (item.group != null) "group:${item.id}" else "tool:${item.id}"),
+                )
+            }
         }
     }
 }
+
+/** As many tools share the width of the bar; more of them scroll. */
+private const val FEW = 6
 
 @Composable
 private fun ToolRow(
@@ -197,16 +268,26 @@ private fun ToolRow(
 @Composable
 private fun ToolButton(label: String, icon: Int, onClick: () -> Unit, modifier: Modifier) {
     val source = remember { MutableInteractionSource() }
-    val type = ClipraTheme.typography
-    Column(
-        modifier = modifier
+    ToolFace(
+        label,
+        icon,
+        modifier
             .pressScale(source)
             .clickable(
                 interactionSource = source,
                 indication = ripple(bounded = false, radius = 34.dp),
                 role = Role.Button,
                 onClick = onClick,
-            )
+            ),
+    )
+}
+
+/** What a tool looks like, on the bar and while the bar is arranged. */
+@Composable
+internal fun ToolFace(label: String, icon: Int, modifier: Modifier) {
+    val type = ClipraTheme.typography
+    Column(
+        modifier = modifier
             .heightIn(min = TRAY_HEIGHT.dp)
             .padding(start = 1.dp, top = 8.dp, end = 1.dp, bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

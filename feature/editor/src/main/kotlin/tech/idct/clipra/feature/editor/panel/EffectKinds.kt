@@ -42,7 +42,7 @@ internal val EffectKinds: List<EffectKind> =
 /** Whether [name] has [typed] in it, with or without the marks: "am" finds "Ấm". */
 internal fun nameMatches(name: String, typed: String): Boolean = plain(typed.trim()) in plain(name)
 
-private fun plain(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
+internal fun plain(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
     .replace(MARKS, "")
     .lowercase()
     .replace('đ', 'd')

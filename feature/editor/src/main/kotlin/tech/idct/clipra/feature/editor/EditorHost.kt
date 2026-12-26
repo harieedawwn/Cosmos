@@ -14,6 +14,7 @@ import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.edit.takesEffects
 import tech.idct.clipra.feature.editor.layers.LayerTab
 import tech.idct.clipra.feature.editor.layers.isVisual
+import tech.idct.clipra.feature.editor.mine.noteUse
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 
 /** A screen open over the editor, working on the selected clip. */
@@ -43,7 +44,13 @@ internal class EditorHost(
      * Which mode the project is shown in. Switching changes only what is drawn: the project, the
      * chosen clip, the playhead, the zoom and the undo history are the view model's.
      */
-    var mode by mode
+    private var shownMode by mode
+    var mode: CosmosMode
+        get() = shownMode
+        set(next) {
+            shownMode = next
+            viewModel.mine.change { it.copy(lastEffect = next == CosmosMode.Effect) }
+        }
 
     /** Where the editor leads; set by the route. */
     lateinit var actions: EditorActions
@@ -61,6 +68,12 @@ internal class EditorHost(
     var panel by mutableStateOf<EditorPanel?>(null)
     var layersSheet by mutableStateOf(false)
     var missingSheet by mutableStateOf(false)
+
+    /** The clip whose look is given to the ones tapped next; null when nothing is. */
+    var lookFrom by mutableStateOf<String?>(null)
+
+    /** What plays round and round; null plays on to the end. */
+    var loop: LongRange? = null
 
     // Values a gesture is changing, shown before they are committed as one edit.
     var liveTransform by mutableStateOf<Transform?>(null)
@@ -83,6 +96,7 @@ internal class EditorHost(
             viewModel.seek(0)
             player.seekTo(0)
         }
+        loop = null
         playing = !playing
     }
 
@@ -117,25 +131,23 @@ internal class EditorHost(
     /** Opens [next] for the selected clip, if it has what the panel changes. */
     fun openPanel(next: EditorPanel?) {
         val clip = selected
-        val fits = when (next) {
-            EditorPanel.Volume -> clip != null && project?.hasSound(clip) == true
-
-            EditorPanel.Speed -> clip?.hasSpeed() == true
-
-            EditorPanel.Motion, EditorPanel.Blend ->
-                clip?.isVisual() == true && clip.type != ClipType.Adjustment
-
-            EditorPanel.Shape -> clip?.type == ClipType.Shape
-
-            EditorPanel.Effects, EditorPanel.Color -> clip?.takesEffects() == true
-
-            null -> true
+        if (next != null) {
+            if (clip == null || !fits(next, clip)) return viewModel.say(EditorMessage.NotAvailable)
+            noteUse(next.name)
         }
-        if (!fits) return viewModel.say(EditorMessage.NotAvailable)
         if (next?.onPicture == true && clip != null && !clip.contains(state.playheadUs)) {
             viewModel.seek(clip.startUs)
         }
         panel = next
+    }
+
+    /** Whether [clip] has what [panel] changes. */
+    fun fits(panel: EditorPanel, clip: Clip): Boolean = when (panel) {
+        EditorPanel.Volume -> project?.hasSound(clip) == true
+        EditorPanel.Speed -> clip.hasSpeed()
+        EditorPanel.Motion, EditorPanel.Blend -> clip.isVisual() && clip.type != ClipType.Adjustment
+        EditorPanel.Shape -> clip.type == ClipType.Shape
+        EditorPanel.Effects, EditorPanel.Color -> clip.takesEffects()
     }
 
     fun openStabilize() {

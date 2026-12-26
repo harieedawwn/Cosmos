@@ -39,6 +39,26 @@ object Feel {
     const val SHAKE_TURNS = 4
     const val SHAKE_WITHIN_MS = 1_200L
 
+    /** Two or three fingers that come and go within this time are a tap. */
+    const val FINGERS_TAP_MS = 300L
+
+    /** In the arranging view a tool leaves its place once the finger rests on it this long. */
+    const val PICK_UP_MS = 140L
+
+    /** The line under the preview catches on its usual place from this far, in dp. */
+    const val LINE_SNAP_DP = 10f
+
+    /** The pad slower and faster than usual. */
+    const val PAD_SLOW = 0.6f
+    const val PAD_FAST = 1.6f
+
+    /** Tracks lower and taller than usual, as the user likes them. */
+    const val TRACK_THIN = 0.8f
+    const val TRACK_LARGE = 1.3f
+
+    /** Whether Cosmos touches back at all; the user's choice. */
+    var haptics by mutableStateOf(true)
+
     /** The precision pad's numbers; a state, so the debug sliders change them while it is used. */
     var pad by mutableStateOf(PadFeel())
 }
@@ -58,4 +78,8 @@ data class PadFeel(
     val smoothingMs: Float = 50f,
     /** A value resting on a snap point stays there for this much more finger movement, in dp. */
     val snapReleaseDp: Float = 6f,
-)
+) {
+    /** The same pad, going [times] as far for the same finger. */
+    fun faster(times: Float) =
+        copy(slowGain = slowGain * times, midGain = midGain * times, fastGain = fastGain * times)
+}

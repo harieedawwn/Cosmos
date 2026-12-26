@@ -55,6 +55,7 @@ class SettingsActions(
     val onLicenses: () -> Unit,
     /** Chooses Clipra's language (#337). */
     val onLanguage: (AppLanguage) -> Unit = {},
+    val onMine: () -> Unit = {},
 )
 
 /**
@@ -91,6 +92,12 @@ fun SettingsScreen(
                 .padding(top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            SettingsRow(
+                title = stringResource(R.string.settings_mine),
+                tag = "settings-mine",
+                onClick = actions.onMine,
+            ) { Chevron() }
+
             SectionLabel(R.string.settings_language)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -239,7 +246,7 @@ private fun ExportDefaults(state: SettingsUiState, onChange: (ExportSettings) ->
 
 /** A row on a card: a title, a value on the right and an optional trailing action. */
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     title: String,
     tag: String,
     value: String? = null,
@@ -295,7 +302,7 @@ private fun Chevron() {
 }
 
 @Composable
-private fun SectionLabel(text: Int) {
+internal fun SectionLabel(text: Int) {
     Text(
         text = stringResource(text),
         style = ClipraTheme.typography.sectionLabel,
@@ -305,7 +312,7 @@ private fun SectionLabel(text: Int) {
 }
 
 @Composable
-private fun Label(text: Int) {
+internal fun Label(text: Int) {
     Text(
         text = stringResource(text),
         style = ClipraTheme.typography.label,

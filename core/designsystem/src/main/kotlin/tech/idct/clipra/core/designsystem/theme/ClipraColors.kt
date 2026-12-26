@@ -256,6 +256,6 @@ val PorcelainColors = EditColors.copy(
 /** The palette for [mode], or porcelain's. */
 fun cosmosColors(mode: CosmosMode, porcelain: Boolean): ClipraColors = when {
     porcelain -> PorcelainColors
-    mode == CosmosMode.Effect -> EffectColors
-    else -> EditColors
+    mode == CosmosMode.Effect -> Accents.effectColors
+    else -> Accents.editColors
 }

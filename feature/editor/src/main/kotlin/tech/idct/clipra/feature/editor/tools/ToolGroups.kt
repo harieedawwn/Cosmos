@@ -1,12 +1,16 @@
 package tech.idct.clipra.feature.editor.tools
 
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
+import tech.idct.clipra.feature.editor.EditorMessage
 import tech.idct.clipra.feature.editor.EditorTool
 import tech.idct.clipra.feature.editor.R
 
-private val paste = EditTool("paste", R.string.editor_tool_paste, ClipraIcons.Paste, { canPaste }) {
-    onPaste()
-}
+private val paste =
+    EditTool("paste", R.string.editor_tool_paste, ClipraIcons.Paste, {
+        canPaste
+    }, EditorMessage.CopyFirst) {
+        onPaste()
+    }
 private val transitions =
     EditTool("transitions", R.string.editor_tool_transitions, ClipraIcons.Transition) {
         onTool(EditorTool.Transitions)
@@ -48,7 +52,9 @@ val ToolGroups: List<ToolGroup> = listOf(
             EditTool("add-voiceover", R.string.editor_add_voiceover, ClipraIcons.Microphone) {
                 onVoiceover()
             },
-            EditTool("mix", R.string.editor_tool_mix, ClipraIcons.Audio, { project.hasSound }) {
+            EditTool("mix", R.string.editor_tool_mix, ClipraIcons.Audio, {
+                project.hasSound
+            }, EditorMessage.NeedsSound) {
                 onTool(EditorTool.Audio)
             },
         ),

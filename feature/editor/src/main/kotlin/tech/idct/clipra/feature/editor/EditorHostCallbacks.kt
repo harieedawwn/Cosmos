@@ -6,8 +6,11 @@ import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.cutAfter
 import tech.idct.clipra.core.model.cuts
 import tech.idct.clipra.feature.editor.layers.LayerTab
+import tech.idct.clipra.feature.editor.mine.PasteLook
+import tech.idct.clipra.feature.editor.mine.quickActions
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
+import tech.idct.clipra.feature.editor.track.mainTrack
 import tech.idct.clipra.feature.editor.voiceover.VoiceoverActions
 
 /** What the editor's controls do. They read the state when they are used, not when they are drawn. */
@@ -29,7 +32,14 @@ internal fun editorCallbacks(
         onPickReplacement = pickers.replacement,
         onSplit = {
             tick()
-            viewModel.split()
+            // With nothing chosen, the clip of the main track under the playhead.
+            val now = host.state.playheadUs
+            val under = host.project?.mainTrack?.clips?.firstOrNull { it.contains(now) }
+            when {
+                host.selected != null -> viewModel.split()
+                under != null -> viewModel.splitAt(under.id, now)
+                else -> viewModel.say(EditorMessage.SelectClip)
+            }
         },
         onSplitAt = { id, at ->
             tick()
@@ -42,6 +52,7 @@ internal fun editorCallbacks(
             host.panel = null
             host.mode = it
         },
+        quick = quickActions(host),
         onAddShape = {
             host.whenNotRecording {
                 if (viewModel.addShape(ShapeKind.Rounded)) host.openPanel(EditorPanel.Shape)
@@ -119,7 +130,13 @@ private fun timelineActions(host: EditorHost, pickers: EditorPickers): TimelineA
             }
         },
         onZoom = viewModel::zoom,
-        onSelect = { host.whenNotRecording { viewModel.select(it) } },
+        onSelect = { id ->
+            val from = host.lookFrom
+            when {
+                from == null -> host.whenNotRecording { viewModel.select(id) }
+                id != null && id != from -> viewModel.edit(PasteLook(from, id))
+            }
+        },
         onMove = { id, start, target ->
             host.whenNotRecording { viewModel.move(id, start, target) }
         },

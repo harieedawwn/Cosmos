@@ -30,6 +30,7 @@ import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.feature.editor.mine.QuickActions
 import tech.idct.clipra.feature.editor.timeline.FilmstripLoader
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.timeline.WaveformLoader
@@ -145,13 +146,15 @@ internal object PhoneScene {
         dpPerSecond = 40f,
     )
 
-    fun callbacks(timeline: TimelineActions = timeline()) = EditorCallbacks(
-        onClose = {}, onExport = {}, onTool = {}, onPlayPause = {}, onUndo = {}, onRedo = {},
-        onPickVisual = {}, onPickAudio = {}, onPickReplacement = {}, onSplit = {},
-        onDuplicate = {}, onDelete = {}, onFreeze = {}, onExtract = {}, onLayers = {},
-        onCrop = {}, onDismissMessage = {},
-        timeline = timeline,
-    )
+    fun callbacks(timeline: TimelineActions = timeline(), quick: QuickActions = QuickActions()) =
+        EditorCallbacks(
+            onClose = {}, onExport = {}, onTool = {}, onPlayPause = {}, onUndo = {}, onRedo = {},
+            onPickVisual = {}, onPickAudio = {}, onPickReplacement = {}, onSplit = {},
+            onDuplicate = {}, onDelete = {}, onFreeze = {}, onExtract = {}, onLayers = {},
+            onCrop = {}, onDismissMessage = {},
+            timeline = timeline,
+            quick = quick,
+        )
 
     fun timeline(onSelect: (String?) -> Unit = {}, onSeek: (Long) -> Unit = {}) =
         TimelineActions(onSeek, {}, onSelect, { _, _, _ -> }, { _, _, _ -> }, {})

@@ -20,8 +20,12 @@ fun rememberHaptics(): Haptics {
     val view = LocalView.current
     return remember(view) {
         Haptics(
-            tick = { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
-            hold = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) },
+            tick = {
+                if (Feel.haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            },
+            hold = {
+                if (Feel.haptics) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            },
         )
     }
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import tech.idct.clipra.core.data.db.ClipraDatabase
 import tech.idct.clipra.core.data.db.ProjectIndexDao
+import tech.idct.clipra.core.data.mine.MyCosmosStore
 import tech.idct.clipra.core.data.project.ProjectFiles
 import tech.idct.clipra.core.data.project.WallClock
 import tech.idct.clipra.core.model.Recordings
@@ -31,6 +32,13 @@ object DataModule {
     @Singleton
     fun settingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+
+    @Provides
+    @Singleton
+    fun myCosmos(
+        dataStore: DataStore<Preferences>,
+        @ApplicationScope scope: CoroutineScope,
+    ): MyCosmosStore = MyCosmosStore(dataStore, scope)
 
     @Provides
     @Singleton

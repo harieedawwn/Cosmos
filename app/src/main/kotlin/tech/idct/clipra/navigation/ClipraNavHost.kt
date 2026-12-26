@@ -54,6 +54,7 @@ import tech.idct.clipra.feature.effects.ReframeRoute
 import tech.idct.clipra.feature.effects.TransitionsRoute
 import tech.idct.clipra.feature.effects.effectsScreens
 import tech.idct.clipra.feature.effects.filters.filterName
+import tech.idct.clipra.feature.effects.transitions.transitionName
 import tech.idct.clipra.feature.export.ExportActions
 import tech.idct.clipra.feature.export.ExportDoneRoute
 import tech.idct.clipra.feature.export.ExportProgressRoute
@@ -69,6 +70,7 @@ import tech.idct.clipra.feature.models.ModelsRoute
 import tech.idct.clipra.feature.models.modelsScreens
 import tech.idct.clipra.feature.settings.LicenseRoute
 import tech.idct.clipra.feature.settings.LicensesRoute
+import tech.idct.clipra.feature.settings.MyCosmosRoute
 import tech.idct.clipra.feature.settings.SettingsNavigationActions
 import tech.idct.clipra.feature.settings.SettingsRoute
 import tech.idct.clipra.feature.settings.settingsScreens
@@ -150,16 +152,24 @@ fun ClipraNavHost(
                 onBack = { navController.popBackStack() },
                 // Back from the editor returns to Home, not to New project.
                 onCreated = { id, textClipId ->
-                    navController.navigate(EditorRoute(id)) {
+                    navController.navigate(EditorRoute(id, mode = EditorRoute.EDIT)) {
                         popUpTo<NewProjectRoute> { inclusive = true }
                     }
                     if (textClipId != null) navController.navigate(TextRoute(id, textClipId))
                 },
                 onCreatedToImport = { id ->
-                    navController.navigate(EditorRoute(id, pickMedia = true))
+                    navController.navigate(
+                        EditorRoute(id, pickMedia = true, mode = EditorRoute.EDIT),
+                    )
                 },
                 onCreatedToCaptions = { id ->
-                    navController.navigate(EditorRoute(id, pickMedia = true, autoCaptions = true)) {
+                    val editor = EditorRoute(
+                        id,
+                        pickMedia = true,
+                        autoCaptions = true,
+                        mode = EditorRoute.EDIT,
+                    )
+                    navController.navigate(editor) {
                         popUpTo<NewProjectRoute> { inclusive = true }
                     }
                 },
@@ -171,7 +181,8 @@ fun ClipraNavHost(
                 // The shared items go into the new project (#338); Back from the editor
                 // returns to Home, as for any new project.
                 onCreatedWithShared = { id, shared ->
-                    navController.navigate(EditorRoute(id, shared = shared)) {
+                    val editor = EditorRoute(id, shared = shared, mode = EditorRoute.EDIT)
+                    navController.navigate(editor) {
                         popUpTo<NewProjectRoute> { inclusive = true }
                     }
                 },
@@ -187,6 +198,7 @@ fun ClipraNavHost(
                 },
                 onTool = { tool, target -> navController.navigate(toolRoute(tool, target)) },
                 effectName = { filterName(it) },
+                transitionName = { transitionName(it) },
                 tabletPanels = tabletPanels,
             ),
         )
@@ -260,6 +272,8 @@ fun ClipraNavHost(
         settingsScreens(
             SettingsNavigationActions(
                 onBack = { navController.popBackStack() },
+                onMine = { navController.navigate(MyCosmosRoute) },
+                transitionName = { transitionName(it) },
                 onModels = { navController.navigate(ModelsRoute) },
                 onLicenses = { navController.navigate(LicensesRoute) },
                 onLicense = { component ->
@@ -335,6 +349,7 @@ private val onPorcelain = listOf(
     ExportProgressRoute::class,
     ExportDoneRoute::class,
     SettingsRoute::class,
+    MyCosmosRoute::class,
     LicensesRoute::class,
     LicenseRoute::class,
 )

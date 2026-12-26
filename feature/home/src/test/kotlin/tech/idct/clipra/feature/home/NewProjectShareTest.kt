@@ -21,9 +21,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.data.db.ProjectIndexDao
 import tech.idct.clipra.core.data.db.ProjectIndexEntry
+import tech.idct.clipra.core.data.mine.MyCosmosStore
 import tech.idct.clipra.core.data.project.ProjectFiles
 import tech.idct.clipra.core.data.project.ProjectRepository
 import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.model.AspectRatio
+import tech.idct.clipra.core.model.Format
+import tech.idct.clipra.core.model.FrameRate
 import tech.idct.clipra.core.model.Recordings
 import tech.idct.clipra.core.model.SharedCopies
 import java.io.File
@@ -106,6 +110,27 @@ class NewProjectShareTest {
         assertEquals(1, leaves)
         assertEquals(0, backs)
         assertNull(createdWithShared)
+    }
+
+    /** New projects start with the ratio and the frame rate of the user's choice. */
+    @Test
+    fun aNewProjectStartsAsTheUserLikes() {
+        val repository = ProjectRepository(
+            files = ProjectFiles(folder.newFolder("own")),
+            index = NoIndex,
+            clock = { 0L },
+            io = Dispatchers.IO,
+            copies = SharedCopies(File(folder.root, SharedCopies.FOLDER)),
+            recordings = Recordings(File(folder.root, Recordings.FOLDER)),
+        )
+        val mine = MyCosmosStore.unsaved()
+        val format = { NewProjectViewModel(repository, SavedStateHandle(), mine).format.value }
+        assertEquals(Format(), format())
+        mine.change { it.copy(ratio = AspectRatio.Square1x1, frameRate = FrameRate.Fps60) }
+        assertEquals(
+            Format(ratio = AspectRatio.Square1x1, frameRate = FrameRate.Fps60),
+            format(),
+        )
     }
 
     @Test

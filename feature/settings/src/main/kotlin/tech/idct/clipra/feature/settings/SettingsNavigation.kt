@@ -18,6 +18,10 @@ import tech.idct.clipra.core.designsystem.component.ReadableWidth
 @Serializable
 data object SettingsRoute
 
+/** Cosmos của tôi: how the user has the app. */
+@Serializable
+data object MyCosmosRoute
+
 @Serializable
 data object LicensesRoute
 
@@ -31,11 +35,15 @@ class SettingsNavigationActions(
     val onModels: () -> Unit,
     val onLicenses: () -> Unit,
     val onLicense: (OpenSourceComponent) -> Unit,
+    val onMine: () -> Unit = {},
+    /** A transition's name, as its own screen calls it. */
+    val transitionName: @Composable (type: String) -> String = { it },
 )
 
 /** Registers Settings and the open-source licenses. */
 fun NavGraphBuilder.settingsScreens(actions: SettingsNavigationActions) {
     composable<SettingsRoute> { SettingsDestination(actions) }
+    composable<MyCosmosRoute> { MyCosmosDestination(actions) }
     composable<LicensesRoute> {
         SettingsGround {
             LicensesScreen(onBack = actions.onBack, onLicense = actions.onLicense)
@@ -72,6 +80,7 @@ internal fun SettingsDestination(
                 onClearCache = viewModel::clearCache,
                 onModels = actions.onModels,
                 onLicenses = actions.onLicenses,
+                onMine = actions.onMine,
                 onLanguage = viewModel::setLanguage,
             ),
         )

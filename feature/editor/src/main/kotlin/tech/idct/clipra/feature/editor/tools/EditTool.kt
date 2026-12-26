@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.feature.editor.EditorCallbacks
+import tech.idct.clipra.feature.editor.EditorMessage
 
 /** What the tools are for: the project, and the chosen clip if there is one. */
 class ToolContext(val project: Project, clipId: String?, val canPaste: Boolean) {
@@ -23,6 +24,8 @@ class EditTool(
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
     val shown: ToolContext.() -> Boolean = { true },
+    /** What to say when it was found by its name and has nothing to work on. */
+    val needs: EditorMessage = EditorMessage.SelectClip,
     val run: EditorCallbacks.(ToolContext) -> Unit,
 )
 

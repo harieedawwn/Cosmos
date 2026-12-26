@@ -40,6 +40,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
+import tech.idct.clipra.core.data.mine.AddSide
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.SmallAction
@@ -57,6 +58,8 @@ import tech.idct.clipra.core.model.edit.linkedChain
 import tech.idct.clipra.core.model.edit.randomId
 import tech.idct.clipra.feature.editor.EditorUiState
 import tech.idct.clipra.feature.editor.R
+import tech.idct.clipra.feature.editor.mine.LocalMine
+import tech.idct.clipra.feature.editor.mine.scale
 import tech.idct.clipra.feature.editor.panel.look
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.timeline.clipName
@@ -76,6 +79,16 @@ class TrackActions(
     val layers: LayerRowActions = LayerRowActions(),
     /** Adds something; the button is at the end of the main track or under the layers. */
     val onAdd: (root: Offset) -> Unit = { timeline.onAddMedia() },
+    /** Quick hands: null while the user has them off. */
+    val quick: QuickTouch? = null,
+)
+
+/** Two taps in a row, and taps with more fingers than one. */
+class QuickTouch(
+    val onClip: (clipId: String) -> Unit = {},
+    /** Beside the clips, on the side [later] of the playhead; null while that does nothing. */
+    val onBeside: ((later: Boolean) -> Unit)? = null,
+    val onFingers: (Int) -> Unit = {},
 )
 
 class LayerRowActions(
@@ -105,6 +118,8 @@ fun PhoneTimeline(
     adds: Boolean = true,
 ) {
     val project = state.project ?: return
+    val mine = LocalMine.current
+    val scale = if (look == TrackLook.Strip) 1f else mine.trackHeight.scale
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     val measurer = rememberTextMeasurer(cacheSize = 0)
@@ -118,6 +133,7 @@ fun PhoneTimeline(
         words,
         look,
         only,
+        scale,
     ) {
         TrackModel.of(
             project,
@@ -126,6 +142,7 @@ fun PhoneTimeline(
             state.beats,
             look,
             only,
+            scale,
         ) { clip ->
             clipName(project, clip).ifEmpty {
                 words[clip.shape?.kind]
@@ -149,10 +166,11 @@ fun PhoneTimeline(
         TrackPainter(colors, type, measurer, pictures, missing, original, gutter)
     }
     SideEffect { track.rowsHeight = model.height }
-    LaunchedEffect(model, track.size, state.selectedClipId) {
-        // The main track is in view when the editor opens; a chosen clip stays in view.
+    LaunchedEffect(model, track, state.selectedClipId) {
+        // The main track is in view when the editor opens; a chosen clip stays in view, also
+        // while the line over the timeline moves.
         val row = model.clip(state.selectedClipId)?.let { model.rows[it.row] } ?: model.main
-        row?.let(track::reveal)
+        snapshotFlow { track.size }.collect { row?.let { track.reveal(it, model.rows) } }
     }
     LoadPictures(model, track, pictures)
     val touch = rememberTouch(model, state, track, actions)
@@ -170,7 +188,12 @@ fun PhoneTimeline(
         Spacer(
             Modifier
                 .fillMaxSize()
-                .drawBehind { with(painter) { draw(model, track, choice) } }
+                .drawBehind {
+                    // A panel can leave a strip too low to show a track: better nothing in it.
+                    if (look == TrackLook.Strip || size.height >= LEAST_DP * density) {
+                        with(painter) { draw(model, track, choice) }
+                    }
+                }
                 .pointerInput(track) { trackGestures(track) { touch() } }
                 .testTag("tracks"),
         )
@@ -180,11 +203,12 @@ fun PhoneTimeline(
         }
         if (look == TrackLook.Strip || !adds) return@Box
         val main = model.main.takeIf { look == TrackLook.Tracks }
+        val left = mine.addSide == AddSide.Left
         AddMedia(
             onClick = { actions.onAdd(track.corner + it) },
             label = if (main != null) R.string.editor_add_media else R.string.editor_add,
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(if (left) Alignment.TopStart else Alignment.TopEnd)
                 .offset {
                     val middle = when {
                         look == TrackLook.Layers -> track.size.height - ADD / 2 - 4
@@ -192,13 +216,17 @@ fun PhoneTimeline(
                         else -> track.y(main.top + main.height / 2)
                     }
                     val top = (middle - ADD / 2) * density
-                    IntOffset(-(12 * density).roundToInt(), top.roundToInt())
+                    val side = (12 * density).roundToInt()
+                    IntOffset(if (left) side else -side, top.roundToInt())
                 },
         )
     }
 }
 
 private const val ADD = 48f
+
+/** The ruler and most of a track, in dp. */
+private const val LEAST_DP = 56
 
 /** How far the clip is from [timeUs]; 0 when it plays then. */
 private fun TrackClip.away(timeUs: Long): Long =
@@ -266,6 +294,7 @@ private fun rememberTouch(
 
             override val model get() = currentModel
             override val selectedId get() = currentState.selectedClipId
+            override val quick get() = current.quick
 
             override fun tap(hit: TrackHit) = when (hit) {
                 is TrackHit.OnClip -> current.timeline.onSelect(hit.clip.id)
@@ -340,7 +369,11 @@ private fun rememberTouch(
             override fun grab(drag: TrackDrag) {
                 haptics.tick()
                 val beats = currentState.beats.values.flatten()
-                targets = Snapping.targets(model.project, track.playheadUs(), drag.clip.id, beats)
+                targets = if (currentState.snap) {
+                    Snapping.targets(model.project, track.playheadUs(), drag.clip.id, beats)
+                } else {
+                    emptyList()
+                }
                 track.drag = drag
             }
 

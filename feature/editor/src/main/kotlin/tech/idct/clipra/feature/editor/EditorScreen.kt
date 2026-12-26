@@ -26,8 +26,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -40,19 +43,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import tech.idct.clipra.core.data.mine.Bar
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.petal.PetalMenu
 import tech.idct.clipra.core.designsystem.petal.PetalMenuState
+import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Format
+import tech.idct.clipra.feature.editor.arrange.ArrangePanel
+import tech.idct.clipra.feature.editor.find.FindPanel
+import tech.idct.clipra.feature.editor.find.Names
+import tech.idct.clipra.feature.editor.find.commands
+import tech.idct.clipra.feature.editor.frame.EditorFrame
+import tech.idct.clipra.feature.editor.frame.FrameLine
+import tech.idct.clipra.feature.editor.mine.LocalMine
+import tech.idct.clipra.feature.editor.mine.fingerTaps
+import tech.idct.clipra.feature.editor.mine.holding
 import tech.idct.clipra.feature.editor.panel.ClipPanel
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.panel.PanelActions
+import tech.idct.clipra.feature.editor.tools.ToolContext
 import tech.idct.clipra.feature.editor.tools.ToolTray
 import tech.idct.clipra.feature.editor.tools.clipPetals
 import tech.idct.clipra.feature.editor.tools.petalNames
@@ -88,18 +104,33 @@ fun EditorScreen(
     pictures: TrackPictures = remember { TrackPictures(null, null) },
     panel: EditorPanel? = null,
     panelActions: PanelActions = PanelActions(onClose = {}),
+    names: Names = Names(),
+    /** The look of a clip is being given to the ones tapped. */
+    givingLook: Boolean = false,
 ) {
     val colors = ClipraTheme.colors
     val project = state.project ?: return
     val haptics = rememberHaptics()
     val petals = remember(haptics) { PetalMenuState(haptics.tick) }
+    val line = remember { FrameLine() }
+    var arranging by rememberSaveable { mutableStateOf<Bar?>(null) }
+    var finding by rememberSaveable { mutableStateOf(false) }
+    val effect = ClipraTheme.mode == CosmosMode.Effect
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
             .testTag("screen:Editor"),
     ) {
-        Column(
+        EditorFrame(
+            line = line,
+            sideways = isSideways(),
+            onShare = { hold, share ->
+                callbacks.quick.onChange {
+                    val others = it.shares - hold
+                    it.copy(shares = if (share == null) others else others + (hold to share))
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(
@@ -107,24 +138,57 @@ fun EditorScreen(
                         WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                     ),
                 ),
-        ) {
-            EditorHeader(canExport = project.durationUs > 0, callbacks = callbacks)
-            PreviewArea(project.format, preview, previewOverlay, Modifier.previewHeight())
-            // This panel has the playhead and play in its own strip.
-            if (panel != EditorPanel.Motion || state.selectedClipId == null) {
-                Transport(state, playing, playheadUs, callbacks)
-            }
-            Bench(
-                state,
-                playing,
-                playheadUs,
-                dpPerSecond,
-                callbacks,
-                pictures,
-                petals,
-                panel,
-                panelActions,
-                Modifier.weight(1f),
+            header = {
+                EditorHeader(project.durationUs > 0, callbacks, onFind = { finding = true })
+            },
+            preview = {
+                PreviewArea(
+                    project.format,
+                    preview,
+                    previewOverlay,
+                    Modifier.quickHands(callbacks),
+                )
+            },
+            transport = {
+                // This panel has the playhead and play in its own strip.
+                if (panel != EditorPanel.Motion || state.selectedClipId == null) {
+                    Transport(state, playing, playheadUs, callbacks)
+                }
+            },
+            bench = {
+                val bar = arranging?.takeIf {
+                    (it == Bar.Effect || it == Bar.EffectPetals) == effect
+                }
+                if (bar != null) {
+                    ArrangePanel(bar, callbacks.quick.onChange, onClose = { arranging = null })
+                } else {
+                    Bench(
+                        state,
+                        playing,
+                        playheadUs,
+                        dpPerSecond,
+                        callbacks,
+                        pictures,
+                        petals,
+                        panel,
+                        panelActions,
+                        givingLook,
+                        onArrange = { arranging = it },
+                        Modifier.fillMaxSize(),
+                    )
+                }
+            },
+        )
+        BackHandler(enabled = petals.isOpen, onBack = petals::close)
+        PetalMenu(petals, Modifier.fillMaxSize())
+        if (finding) {
+            val context = ToolContext(project, state.selectedClipId, state.canPaste)
+            FindPanel(
+                commands(context, effect, names, callbacks) {
+                    arranging = if (effect) Bar.Effect else Bar.Edit
+                },
+                callbacks.quick.onChange,
+                onClose = { finding = false },
             )
         }
         Messages(
@@ -135,20 +199,29 @@ fun EditorScreen(
                 .navigationBarsPadding()
                 .padding(bottom = 80.dp),
         )
-        BackHandler(enabled = petals.isOpen, onBack = petals::close)
-        PetalMenu(petals, Modifier.fillMaxSize())
     }
 }
 
-/** The preview's part of the height the header and the transport leave. */
-private const val PREVIEW_SHARE = 0.48f
+/** A phone on its side: the tracks get the height, and the preview stands beside them. */
+@Composable
+private fun isSideways(): Boolean = LocalConfiguration.current.let {
+    it.screenWidthDp >= 560 && it.screenHeightDp < 480
+}
 
-/** The same height with every panel, also one that puts its own strip where the transport is. */
-private fun Modifier.previewHeight(): Modifier = layout { measurable, constraints ->
-    val height = ((constraints.maxHeight - 48.dp.roundToPx()) * PREVIEW_SHARE).toInt()
-        .coerceAtLeast(0)
-    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-    layout(placeable.width, height) { placeable.place(0, 0) }
+/** Resting on the preview shows it as it was shot; two fingers undo, three do it again. */
+@Composable
+private fun Modifier.quickHands(callbacks: EditorCallbacks): Modifier {
+    if (!LocalMine.current.gestures) return this
+    val haptics = rememberHaptics()
+    return this
+        .fingerTaps(callbacks) { fingers ->
+            haptics.tick()
+            if (fingers == 2) callbacks.onUndo() else callbacks.onRedo()
+        }
+        .holding(callbacks, Feel.HOLD_MS, onEnd = { callbacks.quick.onOriginal(false) }) {
+            haptics.hold()
+            callbacks.quick.onOriginal(true)
+        }
 }
 
 /** What went wrong, or what to do next, for a moment over the timeline. */

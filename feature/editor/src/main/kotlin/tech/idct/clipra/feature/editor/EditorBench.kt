@@ -18,13 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import tech.idct.clipra.core.data.mine.Bar
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.petal.PetalMenuState
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.feature.editor.mine.LocalMine
+import tech.idct.clipra.feature.editor.mine.LookBar
 import tech.idct.clipra.feature.editor.panel.ClipPanel
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.panel.PanelActions
@@ -35,6 +40,7 @@ import tech.idct.clipra.feature.editor.tools.clipPetals
 import tech.idct.clipra.feature.editor.tools.petalNames
 import tech.idct.clipra.feature.editor.track.LayerRowActions
 import tech.idct.clipra.feature.editor.track.PhoneTimeline
+import tech.idct.clipra.feature.editor.track.QuickTouch
 import tech.idct.clipra.feature.editor.track.TrackActions
 import tech.idct.clipra.feature.editor.track.TrackLook
 import tech.idct.clipra.feature.editor.track.TrackPictures
@@ -56,6 +62,8 @@ internal fun Bench(
     petals: PetalMenuState,
     panel: EditorPanel?,
     panelActions: PanelActions,
+    givingLook: Boolean,
+    onArrange: (Bar) -> Unit,
     modifier: Modifier,
 ) {
     val project = state.project ?: return
@@ -114,11 +122,20 @@ internal fun Bench(
                     VoiceoverPanel(voiceover, callbacks.voiceover)
                 }
 
+                givingLook -> LookBar(callbacks.quick)
+
                 else -> ToolTray(
                     project,
                     state.selectedClipId,
                     state.canPaste,
                     callbacks,
+                    // As high whatever room there is, so moving the line composes nothing here.
+                    Modifier.layout { measurable, constraints ->
+                        val free = constraints.copy(maxHeight = Constraints.Infinity)
+                        val tray = measurable.measure(free)
+                        layout(tray.width, tray.height) { tray.place(0, 0) }
+                    },
+                    onArrange,
                 )
             }
         }
@@ -139,7 +156,9 @@ private fun rememberTrackActions(
     val seconds = stringResource(R.string.editor_seconds_long)
     val add = stringResource(R.string.editor_add)
     val effect = ClipraTheme.mode == CosmosMode.Effect
-    return remember(callbacks, petals, names, seconds, add, effect) {
+    val mine by rememberUpdatedState(LocalMine.current)
+    val quick = rememberQuickTouch(callbacks)
+    return remember(callbacks, petals, names, seconds, add, effect, quick) {
         TrackActions(
             timeline = callbacks.timeline,
             onHold = hold@{ clipId, timeUs, root ->
@@ -158,6 +177,8 @@ private fun rememberTrackActions(
                         names,
                         callbacks,
                         effect,
+                        mine,
+                        current.canPaste,
                     ),
                 )
             },
@@ -181,6 +202,20 @@ private fun rememberTrackActions(
                     callbacks.timeline.onAddMedia()
                 }
             },
+            quick = quick,
+        )
+    }
+}
+
+@Composable
+private fun rememberQuickTouch(callbacks: EditorCallbacks): QuickTouch? {
+    val mine = LocalMine.current
+    return remember(callbacks, mine.gestures, mine.jumpToCut) {
+        if (!mine.gestures) return@remember null
+        QuickTouch(
+            onClip = callbacks.quick.onLastPanel,
+            onBeside = callbacks.quick.onJump.takeIf { mine.jumpToCut },
+            onFingers = { if (it == 2) callbacks.onUndo() else callbacks.onRedo() },
         )
     }
 }

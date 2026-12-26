@@ -55,7 +55,7 @@ import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.feel.isTalkBackOn
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
-import tech.idct.clipra.core.designsystem.theme.EffectColors
+import tech.idct.clipra.core.designsystem.theme.cosmosColors
 
 /**
  * The layer the petal menu opens in: put it last in the box it may cover. While [state] is
@@ -155,13 +155,13 @@ private fun PetalLeaf(petal: Petal, index: Int, chosen: Boolean, opening: () -> 
     val colors = ClipraTheme.colors
     val violet = petal.color == CosmosMode.Effect
     val fill = when {
-        chosen && violet -> EffectColors.accent
+        chosen && violet -> cosmosColors(CosmosMode.Effect, porcelain = false).accent
         chosen -> colors.accent
         violet -> VioletPetal
         else -> PetalColor
     }
     val content = when {
-        chosen && violet -> EffectColors.onAccent
+        chosen && violet -> cosmosColors(CosmosMode.Effect, porcelain = false).onAccent
         chosen -> colors.onAccent
         petal.enabled -> colors.textPrimary
         else -> colors.textPrimary.copy(alpha = 0.32f)

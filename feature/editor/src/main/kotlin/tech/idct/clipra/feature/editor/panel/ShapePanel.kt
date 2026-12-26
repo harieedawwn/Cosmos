@@ -160,6 +160,7 @@ internal fun ShapePanel(clip: Clip, actions: PanelActions, modifier: Modifier) {
             text = { if (value.axis.step < 1) "${tenths(it)} %" else "${it.roundToInt()} %" },
             onCommit = { set(value.set(spec, it / 100)) },
             modifier = body,
+            onChange = { actions.onShapeLive(clip.id, value.set(spec, it / 100)) },
         )
 
         is ShapeValue.Paint -> {

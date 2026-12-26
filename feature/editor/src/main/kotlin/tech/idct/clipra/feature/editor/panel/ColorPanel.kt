@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,7 +67,7 @@ internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
     var tab by rememberSaveable { mutableStateOf(ColorTab.Adjust) }
     val auto = PanelTab(
         "auto",
-        autoLabel(),
+        stringResource(R.string.editor_color_auto),
         icon = ClipraIcons.Sparkle,
     ) {
         actions.color.onAuto(clip.id)
@@ -111,15 +110,8 @@ internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
     }
 }
 
-/** On two lines on a narrow phone, so all the tabs are in view. */
-@Composable
-private fun autoLabel(): String {
-    val label = stringResource(R.string.editor_color_auto)
-    return if (LocalConfiguration.current.screenWidthDp < 390) label.replace(' ', '\n') else label
-}
-
 /** Two rows of buttons and a pad. */
-private val BODY = 244.dp
+private val BODY = 228.dp
 
 @Composable
 private fun AdjustPart(
@@ -132,8 +124,8 @@ private fun AdjustPart(
     val kind = ColorKinds.first { it.id == open }
     BoxWithConstraints(Modifier.padding(top = 6.dp)) {
         val scroll = rememberScrollState()
-        // Five and the start of a sixth, which says that there are more.
-        val width = maxWidth / 5.3f
+        // Some and the start of one more, which says that there are more.
+        val width = maxWidth / (if (maxWidth < 340.dp) 4.6f else 5.3f)
         Row(
             Modifier
                 .fadeEnd(scroll)

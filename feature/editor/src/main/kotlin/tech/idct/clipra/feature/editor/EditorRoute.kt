@@ -2,6 +2,7 @@ package tech.idct.clipra.feature.editor
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -31,11 +32,14 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.transformAt
+import tech.idct.clipra.feature.editor.find.Names
 import tech.idct.clipra.feature.editor.layers.MotionPath
 import tech.idct.clipra.feature.editor.layers.TransformOverlay
 import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.layers.rememberDrawnPart
 import tech.idct.clipra.feature.editor.layers.sourceSize
+import tech.idct.clipra.feature.editor.mine.LocalMine
+import tech.idct.clipra.feature.editor.mine.startMode
 import tech.idct.clipra.feature.editor.panel.PanelActions
 import tech.idct.clipra.feature.editor.tablet.InspectorActions
 import tech.idct.clipra.feature.editor.tablet.TabletEditorActions
@@ -58,12 +62,13 @@ internal fun EditorRoute(
     findMissing: Boolean = false,
     onFindMissingShown: () -> Unit = {},
     shared: List<String> = emptyList(),
-    startMode: CosmosMode = CosmosMode.Edit,
+    startMode: CosmosMode? = null,
     viewModel: EditorViewModel = hiltViewModel(),
 ) {
     // The playhead and the zoom change many times a second while playing, scrubbing or pinching.
     // Nothing here is composed for them: what shows them reads them itself.
     val now = viewModel.state.collectAsStateWithLifecycle()
+    val mine by viewModel.mine.state.collectAsStateWithLifecycle()
     val state by remember(now) {
         derivedStateOf { now.value.copy(playheadUs = 0, dpPerSecond = 1f) }
     }
@@ -71,7 +76,9 @@ internal fun EditorRoute(
     // panel below register their own Back later, so while one is open, Back closes it first.
     BackHandler { viewModel.close(actions.onClose) }
     val pickers = rememberEditorPickers(viewModel, pickMedia, autoCaptions, shared)
-    val host = rememberEditorHost(viewModel, startMode)
+    // Nothing is laid out before it is known how: a moment, while the project is read as well.
+    val own = mine ?: return
+    val host = rememberEditorHost(viewModel, startMode ?: own.startMode)
     host.actions = actions
     host.newText = stringResource(R.string.editor_new_text)
     // Rename project (#421), over the phone's and the tablet's editor alike.
@@ -129,7 +136,9 @@ internal fun EditorRoute(
         }
     }
     if (selected == null) host.panel = null
-    EditorWindow(now, state, project, selected, host, pickers) { renaming = true }
+    CompositionLocalProvider(LocalMine provides own) {
+        EditorWindow(now, state, project, selected, host, pickers) { renaming = true }
+    }
     EditorSheets(state, project, host, pickers)
     if (renaming) {
         RenameProjectDialog(
@@ -205,6 +214,10 @@ private fun EditorWindow(
             pictures = pictures,
             panel = host.panel,
             panelActions = remember(host) { panelActions(host) },
+            names = remember(host.actions) {
+                Names(host.actions.effectName, host.actions.transitionName)
+            },
+            givingLook = host.lookFrom != null,
         )
     }
 }

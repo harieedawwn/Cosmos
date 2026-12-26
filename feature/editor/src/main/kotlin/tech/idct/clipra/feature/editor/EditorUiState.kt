@@ -99,4 +99,14 @@ enum class EditorMessage {
 
     /** The file picked for missing media is another kind of media (a photo for a video). */
     RelinkWrongKind,
+
+    /** A command found by its name needs something chosen first. */
+    SelectClip,
+    SelectPicture,
+    SelectSound,
+    SelectVideo,
+    SelectMoving,
+    SelectText,
+    SelectCaption,
+    CopyFirst,
 }

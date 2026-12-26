@@ -152,6 +152,75 @@ class EditorModesTest {
         editor.awaitState { it.project != after.project }
     }
 
+    /** The look goes to a tapped clip, or to every clip, in one step each. */
+    @Test
+    fun aLookIsGivenInOneUndoStep() {
+        val editor = editor()
+        editor.awaitState { true }
+        val host = host(editor, CosmosMode.Edit)
+        val callbacks = editorCallbacks(host, noPickers, {}, {})
+        val ids = List(3) {
+            editor.addText("Chữ $it")!!.also { id ->
+                editor.awaitState { state -> state.project!!.findClip(id) != null }
+            }
+        }
+        val looks = { state: EditorUiState ->
+            ids.map { id -> state.project!!.findClip(id)!!.second.effects.map { it.type } }
+        }
+        editor.select(ids[0])
+        editor.awaitState { it.selectedClipId == ids[0] }
+        callbacks.quick.onEffect("blur")
+        val blurred = listOf("blur")
+        val none = emptyList<String>()
+        editor.awaitState { looks(it) == listOf(blurred, none, none) }
+
+        callbacks.quick.onCopyLook()
+        assertNull(host.panel)
+        callbacks.timeline.onSelect(ids[1])
+        editor.awaitState { looks(it) == listOf(blurred, blurred, none) }
+        // The clip it comes from stays chosen, and a tap beside the clips gives nothing.
+        callbacks.timeline.onSelect(null)
+        assertEquals(ids[0], editor.state.value.selectedClipId)
+        editor.undo()
+        editor.awaitState { looks(it) == listOf(blurred, none, none) }
+
+        callbacks.quick.onLookForAll()
+        assertNull(host.lookFrom)
+        editor.awaitState { looks(it) == listOf(blurred, blurred, blurred) }
+        editor.undo()
+        editor.awaitState { looks(it) == listOf(blurred, none, none) }
+    }
+
+    @Test
+    fun aDoubleTapOpensWhatTheKindWasLastChangedWith() {
+        val editor = editor()
+        editor.awaitState { true }
+        val host = host(editor, CosmosMode.Edit)
+        val quick = editorCallbacks(host, noPickers, {}, {}).quick
+        val id = editor.addText("Sáng nay")!!
+        editor.awaitState { it.project!!.findClip(id) != null }
+        editor.select(id)
+        editor.awaitState { it.selectedClipId == id }
+        host.openPanel(EditorPanel.Blend)
+        host.panel = null
+        quick.onLastPanel(id)
+        assertEquals(EditorPanel.Blend, host.panel)
+        // The mode is remembered too, for who opens projects in the last one.
+        host.mode = CosmosMode.Effect
+        assertTrue(editor.mine.now.lastEffect)
+    }
+
+    @Test
+    fun snappingIsTheUsersEverywhere() {
+        val editor = editor()
+        editor.awaitState { it.snap }
+        editor.mine.change { it.copy(snapping = false) }
+        editor.awaitState { !it.snap }
+        editor.setSnap(true)
+        assertTrue(editor.mine.now.snapping)
+        editor.awaitState { it.snap }
+    }
+
     @Test
     fun aShapeIsAddedChosenAndChanged() {
         val editor = editor()

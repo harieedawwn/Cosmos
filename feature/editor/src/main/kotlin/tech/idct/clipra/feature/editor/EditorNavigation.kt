@@ -19,7 +19,7 @@ import tech.idct.clipra.feature.editor.tablet.TabletPanels
  * the Missing media sheet opens once, when media is missing: a project imported from a file
  * (#339), whose media is on another device until it is found here. [shared] are the links
  * another app shared to Clipra (#338), imported once as the editor opens. [mode] is the mode it
- * opens in: "edit" or "effect" ([modeOf]); the switch at the top changes it from there.
+ * opens in: "edit", "effect" or as the user set it ([modeOf]); the switch at the top changes it from there.
  */
 @Serializable
 data class EditorRoute(
@@ -28,14 +28,21 @@ data class EditorRoute(
     val autoCaptions: Boolean = false,
     val findMissing: Boolean = false,
     val shared: List<String> = emptyList(),
-    val mode: String = EDIT,
+    val mode: String = MINE,
 ) {
     companion object {
         const val EDIT = "edit"
         const val EFFECT = "effect"
 
-        internal fun modeOf(mode: String): CosmosMode =
-            if (mode == EFFECT) CosmosMode.Effect else CosmosMode.Edit
+        /** As the user likes to open projects. */
+        const val MINE = "mine"
+
+        /** Null leaves it to the user's settings. */
+        internal fun modeOf(mode: String): CosmosMode? = when (mode) {
+            EFFECT -> CosmosMode.Effect
+            EDIT -> CosmosMode.Edit
+            else -> null
+        }
     }
 }
 
@@ -66,6 +73,7 @@ class EditorActions(
     val onTool: (EditorTool, ToolTarget) -> Unit,
     /** An effect's name for the tablet inspector (#69), as the Effects screens call it. */
     val effectName: @Composable (type: String) -> String = { it },
+    val transitionName: @Composable (type: String) -> String = { it },
     /** The feature panels the tablet editor hosts (#70). */
     val tabletPanels: TabletPanels = TabletPanels(),
 )

@@ -90,6 +90,8 @@ class TrackModel(
             beats: Map<String, List<Long>> = emptyMap(),
             look: TrackLook = TrackLook.Tracks,
             only: String? = null,
+            /** How much taller or lower than usual the rows are. */
+            scale: Float = 1f,
             names: (Clip) -> String = { it.text?.text.orEmpty() },
         ): TrackModel {
             val main = project.mainTrack
@@ -122,7 +124,14 @@ class TrackModel(
                         latestUs = room.last,
                     )
                 }
-                val row = TrackRow(kind, layer, number, top, clips, look.height ?: kind.height)
+                val row = TrackRow(
+                    kind,
+                    layer,
+                    number,
+                    top,
+                    clips,
+                    (look.height ?: kind.height) * scale,
+                )
                 rows += row
                 top = row.bottom + ROW_GAP
             }

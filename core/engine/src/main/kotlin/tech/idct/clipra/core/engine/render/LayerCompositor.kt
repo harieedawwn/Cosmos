@@ -111,6 +111,7 @@ private class LayerCompositorProgram(
     private val rings = HashMap<String, FrameRing<Target>>()
     private val bitmapTextures = HashMap<String, Int>()
     private val drawnSizes = HashMap<String, Pair<Int, Int>>()
+    private val liveShapes = LiveShapes()
 
     private val frameDrawer = VideoFrameDrawer()
     private val bitmapProgram = GlProgram(Shaders.VERTEX, Shaders.CLIP_2D)
@@ -277,6 +278,7 @@ private class LayerCompositorProgram(
         frameDrawer.release()
         bitmapTextures.values.forEach { GlUtil.deleteTexture(it) }
         bitmapTextures.clear()
+        liveShapes.release()
         (canvas + clipTarget).filterNotNull().forEach { it.delete() }
         transitionTargets?.forEach { it.delete() }
         transitionTargets = null
@@ -1231,6 +1233,10 @@ private class LayerCompositorProgram(
     private class FrameCopy(val target: Target, var frames: Long = -1)
 
     private fun imageFrame(clip: RenderClip, bitmap: Bitmap): ClipFrame {
+        live?.shape(clip.id)?.let { shape ->
+            val drawn = liveShapes.texture(clip.id, shape, bitmap.width, bitmap.height)
+            return ClipFrame(drawn, flipY, bitmap.width, bitmap.height)
+        }
         val texture = bitmapTextures.getOrPut(clip.id) { upload(bitmap) }
         return ClipFrame(texture, flipY, bitmap.width, bitmap.height)
     }

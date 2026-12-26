@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import tech.idct.clipra.core.designsystem.feel.Feel
+import tech.idct.clipra.feature.editor.mine.FingerTap
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -28,6 +29,7 @@ import kotlin.math.hypot
 interface TrackTouch {
     val model: TrackModel
     val selectedId: String?
+    val quick: QuickTouch? get() = null
 
     fun tap(hit: TrackHit)
 
@@ -67,15 +69,29 @@ interface TrackTouch {
 suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> TrackTouch) =
     coroutineScope {
         var fling: Job? = null
+        var last: Tap? = null
         awaitEachGesture {
             val down = awaitFirstDown()
             fling?.cancel()
             down.consume()
             val on = touch()
             val at = down.position / density
+            val slop = viewConfiguration.touchSlop * 3 / density
             val hit = on.model.hit(at.x, at.y, state, on.selectedId)
             when (val start = awaitStart(down, hit, state)) {
-                Start.Tap -> on.tap(hit)
+                Start.Tap -> {
+                    val tap = Tap(hit.anyClip()?.id, at, down.uptimeMillis)
+                    val twice = on.quick != null && last?.let { tap.follows(it, slop) } == true
+                    // The first of the two did what a tap does; the second does the rest.
+                    if (twice && tap.on != null) {
+                        on.quick?.onClip?.invoke(tap.on)
+                    } else if (twice && hit == TrackHit.Nothing && on.quick?.onBeside != null) {
+                        on.quick?.onBeside?.invoke(at.x > state.middle)
+                    } else {
+                        on.tap(hit)
+                    }
+                    last = tap.takeUnless { twice }
+                }
 
                 Start.Lost -> Unit
 
@@ -88,7 +104,7 @@ suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> Trac
                     }
                 }
 
-                Start.Pinch -> pinch(state, on)
+                Start.Pinch -> pinch(state, on, down.uptimeMillis)
 
                 is Start.Drag -> {
                     val grab = when (hit) {
@@ -112,6 +128,15 @@ suspend fun PointerInputScope.trackGestures(state: TrackState, touch: () -> Trac
             }
         }
     }
+
+/** A tap [on] a clip or beside them all. */
+private class Tap(val on: String?, val at: Offset, val ms: Long) {
+    fun follows(first: Tap, near: Float) =
+        on == first.on && ms - first.ms < TWICE_MS && (at - first.at).getDistance() < near
+}
+
+/** The clip a tap is on, also on its handles and its grip. */
+private fun TrackHit.anyClip(): TrackClip? = if (this is TrackHit.Trim) clip else clip()
 
 private sealed interface Start {
     data object Tap : Start
@@ -259,14 +284,25 @@ private suspend fun AwaitPointerEventScope.scrollRows(id: PointerId, state: Trac
 }
 
 /** Two fingers: closer or further apart zooms around the playhead, together they scrub. */
-private suspend fun AwaitPointerEventScope.pinch(state: TrackState, on: TrackTouch) {
+private suspend fun AwaitPointerEventScope.pinch(
+    state: TrackState,
+    on: TrackTouch,
+    /** When the first finger came down; null when it did something already, so it is no tap. */
+    fromMs: Long? = null,
+) {
+    val tap = fromMs?.takeIf { on.quick != null }
+        ?.let { FingerTap(viewConfiguration.touchSlop, it) }
     while (true) {
         val event = awaitPointerEvent()
+        val fingers = tap?.on(event) ?: 0
+        if (fingers > 0) on.quick?.onFingers?.invoke(fingers)
         if (event.changes.none { it.pressed }) {
             event.changes.forEach { it.consume() }
             return
         }
-        if (event.changes.count { it.pressed && it.previousPressed } > 1) {
+        // Until it is sure to be no tap the clips stay still.
+        val still = tap != null && !tap.over
+        if (!still && event.changes.count { it.pressed && it.previousPressed } > 1) {
             val before = event.calculateCentroidSize(useCurrent = false)
             val after = event.calculateCentroidSize(useCurrent = true)
             if (before > 0f && after > 0f && before != after) on.zoom(after / before)
@@ -361,6 +397,8 @@ private fun edgeRun(x: Float, width: Float): Float = when {
     else -> 0f
 }
 
+/** Two taps closer than this are a double tap. */
+private const val TWICE_MS = 300L
 private const val MIN_FLING = 60f
 private const val FRAME_MS = 16L
 private const val EDGE = 40f

@@ -36,7 +36,13 @@ import tech.idct.clipra.core.designsystem.theme.cosmosColors
 
 /** Edit | Effect, always at the top of the editor. The accent slides across to the other mode. */
 @Composable
-fun ModeSwitch(mode: CosmosMode, onMode: (CosmosMode) -> Unit, modifier: Modifier = Modifier) {
+fun ModeSwitch(
+    mode: CosmosMode,
+    onMode: (CosmosMode) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Narrower halves, where the bar it is on has no room to spare. */
+    tight: Boolean = false,
+) {
     val colors = cosmosColors(mode, porcelain = false)
     val slide = animateFloatAsState(
         targetValue = mode.ordinal.toFloat(),
@@ -94,7 +100,7 @@ fun ModeSwitch(mode: CosmosMode, onMode: (CosmosMode) -> Unit, modifier: Modifie
                             role = Role.Tab,
                             onClick = { if (!selected) onMode(option) },
                         )
-                        .padding(horizontal = 14.dp)
+                        .padding(horizontal = if (tight) 8.dp else 14.dp)
                         .testTag("mode:${option.name}"),
                     contentAlignment = Alignment.Center,
                 ) {
