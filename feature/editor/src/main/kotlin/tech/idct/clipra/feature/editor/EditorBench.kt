@@ -129,7 +129,13 @@ internal fun Bench(
                         actions,
                     ),
                     panelActions,
-                    if (shown.panel.whole) Modifier.fillMaxHeight() else Modifier.leavesTracks(shown.panel),
+                    if (shown.panel.whole) {
+                        Modifier.fillMaxHeight()
+                    } else {
+                        Modifier.leavesTracks(
+                            shown.panel,
+                        )
+                    },
                 )
 
                 voiceover != null -> Box(Modifier.navigationBarsPadding()) {
@@ -157,7 +163,7 @@ internal fun Bench(
 }
 
 /** The timeline's ruler and main track stay in reach over a panel, whose pad gives way for them. */
-private fun Modifier.leavesTracks(panel: EditorPanel): Modifier = layout { measurable, constraints ->
+private fun Modifier.leavesTracks(panel: EditorPanel) = layout { measurable, constraints ->
     // Colour has a row of buttons over its pad, so it leaves the ruler and the clips' upper edge.
     val tracks = if (panel == EditorPanel.Color) TRACKS_LOW else TRACKS_HIGH
     val high = if (constraints.hasBoundedHeight) {
