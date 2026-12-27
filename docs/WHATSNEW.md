@@ -1,6 +1,6 @@
 # Có gì mới
 
-## 0.1.4
+## 0.1.4 · 2026-12-27
 - Kéo timeline bám tay hơn: hình luôn lấy vị trí mới nhất, dừng tay là thấy đúng khung nhanh gần gấp đôi khi có nhiều lớp.
 - Mở dự án nhanh hơn, khoảng 0,6 giây là có hình.
 - Timeline và đồng hồ trượt đều hơn khi kéo.
