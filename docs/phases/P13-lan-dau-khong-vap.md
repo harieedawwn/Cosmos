@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-27T06:41Z
+Status: DONE
 Needs: P10, P11
 Touches: feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/keys/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/layers/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/tools/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorBench.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPanelActions.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorViewModel.kt, feature/editor/src/test/**, feature/editor/src/main/res/**, feature/effects/**, feature/text/**
 Model: Opus 5.6 · low — small known things in the editor that touch tests prove
@@ -22,13 +22,17 @@ The small stumbles the last two phases wrote down are gone, so a first try with 
 - P02 has the phone, the timeline (`track/**`), `EditorPlayback.kt` and `EditorViewModel.seek`. Leave those. Use the emulator when a picture is needed.
 
 ## Done when
-- [ ] a test by touches for each of the first five
-- [ ] the flaky test passes 10 times in a row, with its cause in the notes
-- [ ] a line per change the user can feel in `docs/WHATSNEW.md`, under the newest number without a date
-- [ ] `scripts/check.sh` passes, `docs/notes/P13.md` is filled in
+- [x] a test by touches for each of the first five
+- [x] the flaky test passes 10 times in a row, with its cause in the notes
+- [x] a line per change the user can feel in `docs/WHATSNEW.md`, under the newest number without a date
+- [x] `scripts/check.sh` passes, `docs/notes/P13.md` is filled in
 
 ## Not now
 - the ready-made clip motions (zoom, slide, shake): the user decides
 - tablet, new tools
 
 ## Log
+- Năm chỗ vấp đã hết, mỗi chỗ có test chạm: `FirstTryTest`, `ColorKeyframesByTouchTest`, `TransformTouchTest`, `KeyframesByTouchTest.aTitleThatFadesInFollowsTheFinger`, `TextScreenTest.outlineAndShadowHaveAColour`.
+- Test chập chờn: Windows từ chối xóa file đang mở. Sửa bằng `deleteOnceFree()`, qua 60 lượt liền khi máy bận.
+- `app/build.gradle.kts` đã sạch từ P11, không có gì để commit.
+- `scripts/check.sh` đạt. Đã thử thêm hình, chữ, viền màu và kéo trên máy ảo.

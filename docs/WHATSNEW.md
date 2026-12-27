@@ -1,5 +1,12 @@
 # Có gì mới
 
+## 0.1.4
+- Chữ, hình hay ảnh vừa thêm được chọn sẵn, đặt keyframe được ngay.
+- Màn Màu có nút keyframe, kèm nút tới keyframe trước và sau.
+- Chạm nhẹ lên hình không còn làm clip xê dịch, kéo thì đi êm từ đầu.
+- Chữ có mờ dần vào hoặc ra đi theo ngón tay khi kéo.
+- Viền và bóng của chữ chọn được màu.
+
 ## 0.1.3 · 2026-12-27
 - Keyframe chạy ngay từ lần đầu: nút ghi rõ đang khóa gì, thêm keyframe cho màu và âm lượng, có nút tới keyframe trước và sau.
 - Kéo rồi thả về chỗ cũ không còn làm clip đứng im.
