@@ -184,6 +184,8 @@ data class RenderClip(
      * cards (pictures too), captions, adjustment clips and sound don't.
      */
     val fills: Boolean = false,
+    /** The project's clip it draws, which its pieces keep: what a gesture's values go by. */
+    val clipId: String = id,
 ) {
     val endUs: Long get() = startUs + durationUs
 

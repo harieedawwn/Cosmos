@@ -12,7 +12,7 @@ import tech.idct.clipra.core.model.Transform
 
 /** The clip's transform and opacity from its animation (#33), over its keyframed transform. */
 internal fun RenderClip.drawnMotionAt(timeUs: Long, live: LiveEdits?): Animations.Motion =
-    motionAt(timeUs, live?.transform(id) ?: transformAt(timeUs))
+    motionAt(timeUs, live?.transform(clipId) ?: transformAt(timeUs))
 
 /**
  * The opacity the clip draws with at [timeUs]: its keyframes, its animation and its dissolve in.
@@ -23,7 +23,7 @@ internal fun RenderClip.drawnOpacityAt(
     live: LiveEdits?,
     motion: Animations.Motion = drawnMotionAt(timeUs, live),
 ): Float {
-    val keyed = live?.opacity(id) ?: keyedOpacityAt(timeUs)
+    val keyed = live?.opacity(clipId) ?: keyedOpacityAt(timeUs)
     return opacityAt(timeUs, keyed * motion.opacity)
 }
 
@@ -33,16 +33,16 @@ internal fun RenderClip.drawnOpacityAt(
  */
 internal fun RenderClip.drawnCutout(live: LiveEdits?): Cutout? {
     val cut = cutout ?: return null
-    val settings = live?.cutout(id) ?: cut.settings
+    val settings = live?.cutout(clipId) ?: cut.settings
     return settings.takeIf { it.key != null || cut.masks != null }
 }
 
 /** The grade the clip draws with, or null when it changes nothing. */
 internal fun RenderClip.drawnGrade(timeUs: Long, live: LiveEdits?): ColorGrade? =
-    (live?.color(id)?.grade ?: gradeAt(timeUs))?.takeIf { !it.isNeutral }
+    (live?.color(clipId)?.grade ?: gradeAt(timeUs))?.takeIf { !it.isNeutral }
 
 internal fun RenderClip.drawnMask(timeUs: Long, live: LiveEdits?): Mask? =
-    live?.mask(id) ?: maskAt(timeUs)
+    live?.mask(clipId) ?: maskAt(timeUs)
 
 /** What the compositor draws one clip with at one moment. */
 data class DrawnValues(
@@ -55,7 +55,7 @@ data class DrawnValues(
 /** The values [clipId] is drawn with at [timeUs]; null while it isn't on screen. For checks. */
 fun RenderTimeline.drawn(clipId: String, timeUs: Long, live: LiveEdits? = null): DrawnValues? {
     val clip = layers.flatMap { it.clips }
-        .firstOrNull { it.id.substringBefore('#') == clipId && it.isActiveAt(timeUs) }
+        .firstOrNull { it.clipId == clipId && it.isActiveAt(timeUs) }
         ?: return null
     val motion = clip.drawnMotionAt(timeUs, live)
     return DrawnValues(

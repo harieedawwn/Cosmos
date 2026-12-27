@@ -284,8 +284,18 @@ private class LayerCompositorProgram(
         val covering = covering(clip, timeUs)
         // The grade (#28) comes first; the Color board shows its own while a slider moves.
         val grading = clip.drawnGrade(timeUs, live)?.let {
-            val liveColor = live?.color(clip.id)
-            Grading(it, if (liveColor != null) liveColor.lut else clip.lut, live?.split(clip.id))
+            val liveColor = live?.color(clip.clipId)
+            Grading(
+                it,
+                if (liveColor !=
+                    null
+                ) {
+                    liveColor.lut
+                } else {
+                    clip.lut
+                },
+                live?.split(clip.clipId),
+            )
         }
         // What follows the picture (the person's masks, the camera's path) follows the frame
         // shown: a video's frames rarely fall on the project's own, as with 30.06 fps phone
@@ -458,13 +468,23 @@ private class LayerCompositorProgram(
      * so a fade in or out eases the look in and out. A mask hides as on any clip.
      */
     private fun drawAdjustment(clip: RenderClip, timeUs: Long) {
-        val keyed = live?.opacity(clip.id) ?: clip.keyedOpacityAt(timeUs)
+        val keyed = live?.opacity(clip.clipId) ?: clip.keyedOpacityAt(timeUs)
         val opacity = clip.opacityAt(timeUs, keyed)
         if (opacity <= 0f) return
         val covering = covering(clip, timeUs)
         val grading = clip.drawnGrade(timeUs, live)?.let {
-            val liveColor = live?.color(clip.id)
-            Grading(it, if (liveColor != null) liveColor.lut else clip.lut, live?.split(clip.id))
+            val liveColor = live?.color(clip.clipId)
+            Grading(
+                it,
+                if (liveColor !=
+                    null
+                ) {
+                    liveColor.lut
+                } else {
+                    clip.lut
+                },
+                live?.split(clip.clipId),
+            )
         }
         if (covering == null && grading == null) return
         val below = canvas[current]!!
@@ -599,7 +619,7 @@ private class LayerCompositorProgram(
 
     private fun covering(clip: RenderClip, timeUs: Long): Covering? {
         val mask = clip.drawnMask(timeUs, live) ?: return null
-        val cover = Covers.drawn(live?.effects(clip.id) ?: clip.effectsAt(timeUs), mask)
+        val cover = Covers.drawn(live?.effects(clip.clipId) ?: clip.effectsAt(timeUs), mask)
         return cover?.let { Covering(it, mask) }
     }
 
@@ -935,7 +955,7 @@ private class LayerCompositorProgram(
         }
 
     private fun imageFrame(clip: RenderClip, bitmap: Bitmap): ClipFrame {
-        live?.shape(clip.id)?.let { shape ->
+        live?.shape(clip.clipId)?.let { shape ->
             val drawn = liveShapes.texture(clip.id, shape, bitmap.width, bitmap.height)
             return ClipFrame(drawn, flipY, bitmap.width, bitmap.height)
         }
