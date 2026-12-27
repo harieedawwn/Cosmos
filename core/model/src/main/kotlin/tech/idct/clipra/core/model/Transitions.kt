@@ -1,72 +1,15 @@
 package tech.idct.clipra.core.model
 
 /**
- * Every transition, by id, in three groups. A transition sits on a cut, centred on it: the
+ * Every transition, by id: Mờ dần and Qua màn đen. A transition sits on a cut, centred on it: the
  * outgoing clip plays on past the cut and the incoming one starts early, each for half the
  * duration.
  */
 object Transitions {
-    val basic = listOf(
-        "dissolve",
-        "fade-black",
-        "fade-white",
-        "wipe-left",
-        "wipe-down",
-        "clock",
-        "iris",
-        "split",
-        "circle-open",
-        "wipe-diagonal",
-        "open-vertical",
-        "radial",
-        "diamond",
-        "slices",
-        "blinds",
-    )
+    const val DISSOLVE = "dissolve"
+    const val FADE_BLACK = "fade-black"
 
-    val motion = listOf(
-        "slide-left",
-        "slide-up",
-        "push",
-        "zoom-in",
-        "zoom-out",
-        "whip-pan",
-        "spin",
-        "shake",
-        "cube",
-        "push-up",
-        "stretch",
-        "squeeze",
-        "zoom-through",
-        "punch-in",
-        "pull-back",
-        "cross-warp",
-        "warp-wipe",
-    )
-
-    val stylized = listOf(
-        "glitch",
-        "flash",
-        "blur",
-        "pixelate",
-        "light-leak",
-        "film-burn",
-        "ink",
-        "dreamy",
-        "spin-flash",
-        "morph",
-        "ripple",
-        "water-drop",
-        "wind",
-        "cloud",
-        "hexagon",
-        "overexposure",
-        "film-dissolve",
-        "burn-through",
-        "fly-eye",
-    )
-
-    val all = basic + motion + stylized
+    val all = listOf(DISSOLVE, FADE_BLACK)
 
     const val DEFAULT_DURATION_US = 600_000L
     const val MIN_DURATION_US = 100_000L

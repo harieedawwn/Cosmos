@@ -28,6 +28,8 @@ data class EditorUiState(
      */
     val captionsNext: Boolean = false,
     val message: EditorMessage? = null,
+    /** What [message] is about, for one that names it, such as "HEVC 10-bit". */
+    val messageAbout: String = "",
     /** Beat markers (#40): each clip's beats on the timeline, for clips that show them. */
     val beats: Map<String, List<Long>> = emptyMap(),
     /** The voiceover panel (#41), while it is open. */
@@ -75,6 +77,9 @@ enum class EditorMessage {
     CantSplitHere,
     NotAvailable,
     ImportFailed,
+
+    /** The file is fine; this phone has no decoder for its kind of video. */
+    NoDecoder,
     NeedsPicture,
     NeedsCut,
     NeedsSound,

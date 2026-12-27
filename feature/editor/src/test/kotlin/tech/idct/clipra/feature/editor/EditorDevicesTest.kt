@@ -119,12 +119,6 @@ class EditorDevicesTest(private val device: Device) {
     }
 
     @Test
-    fun effects() {
-        show(effect.copy(selectedClipId = "rose"), CosmosMode.Effect, EditorPanel.Effects)
-        save("effects")
-    }
-
-    @Test
     fun color() {
         show(PhoneScene.state.copy(selectedClipId = "middle"), panel = EditorPanel.Color)
         save("color")

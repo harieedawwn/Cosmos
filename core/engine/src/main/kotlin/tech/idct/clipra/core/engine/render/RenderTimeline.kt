@@ -88,8 +88,6 @@ data class RenderLayer(
 /**
  * A transition from clip [fromClipId] to [toClipId] over [startUs] to [startUs] +
  * [durationUs]: the outgoing clip plays on past its end and the incoming one starts early.
- * [region] (fractions of the frame, from the top-left) keeps it to part of the frame; null is
- * the whole frame.
  */
 data class RenderTransition(
     val fromClipId: String,
@@ -98,10 +96,7 @@ data class RenderTransition(
     val durationUs: Long,
     val type: String,
     val easing: Easing = Easing.EaseInOut,
-    val region: Region? = null,
 ) {
-    data class Region(val left: Float, val top: Float, val width: Float, val height: Float)
-
     fun isActiveAt(timeUs: Long): Boolean = timeUs in startUs until startUs + durationUs
 
     /** How far along it is at [timeUs], 0 to 1, eased. */

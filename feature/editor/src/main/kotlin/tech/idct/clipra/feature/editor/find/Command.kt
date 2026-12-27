@@ -1,18 +1,20 @@
 package tech.idct.clipra.feature.editor.find
 
 import tech.idct.clipra.core.data.mine.MyCosmos
-import tech.idct.clipra.feature.editor.panel.plain
 
 /** Something Tìm lệnh can find and do. */
 internal class Command(
     val id: String,
     val name: String,
-    /** What it is: a tool, an effect, a filter, a transition. */
+    /** What it is, such as a tool. */
     val kind: String,
     val icon: Int,
+    /** The tools it stands with, such as Transitions, whose name finds it too. */
+    group: String = "",
     val run: () -> Unit,
 ) {
     private val plainName = plain(name)
+    private val plainGroup = plain(group)
 
     /** Its id is its English name, for who looks for "blur" in a Vietnamese app. */
     private val plainId = id.substringAfter(':').replace('-', ' ').lowercase()
@@ -23,6 +25,7 @@ internal class Command(
         " $typed" in plainName -> 1
         typed in plainName -> 2
         plainId.startsWith(typed) || " $typed" in plainId -> 3
+        plainGroup.startsWith(typed) || " $typed" in plainGroup -> 4
         else -> null
     }
 }

@@ -21,13 +21,11 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
-import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.core.model.transformAt
 import tech.idct.clipra.feature.editor.layers.MotionPath
 import tech.idct.clipra.feature.editor.layers.TransformOverlay
 import tech.idct.clipra.feature.editor.layers.rememberDrawnPart
 import tech.idct.clipra.feature.editor.panel.EditorPanel
-import tech.idct.clipra.feature.editor.panel.EffectActions
 import tech.idct.clipra.feature.editor.panel.PanelActions
 import java.util.Locale
 
@@ -60,15 +58,7 @@ class PhoneEditorLookTest(private val width: Int, private val fontScale: Float) 
                     preview = { PhoneScene.Preview() },
                     pictures = pictures,
                     panel = panel,
-                    panelActions = PanelActions(
-                        onClose = {},
-                        effects = EffectActions(
-                            name = { filterNames[it] ?: it },
-                            pictures = { _, _, _ ->
-                                Filters.all.associateWith { PhoneScene.effectPicture }
-                            },
-                        ),
-                    ),
+                    panelActions = PanelActions(onClose = {}),
                     previewOverlay = { if (mode == CosmosMode.Effect) Handles(state) },
                 )
             }
@@ -173,12 +163,6 @@ class PhoneEditorLookTest(private val width: Int, private val fontScale: Float) 
     }
 
     @Test
-    fun effects() {
-        show(effect.copy(selectedClipId = "rose"), EditorPanel.Effects, CosmosMode.Effect)
-        save("effects")
-    }
-
-    @Test
     fun blend() {
         show(effect.copy(selectedClipId = "daisy"), EditorPanel.Blend, CosmosMode.Effect)
         save("blend")
@@ -192,8 +176,6 @@ class PhoneEditorLookTest(private val width: Int, private val fontScale: Float) 
     }
 
     companion object {
-        private val filterNames = mapOf("mosaic" to "Ô vuông", "blur" to "Mờ", "glitch" to "Nhiễu")
-
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}dp {1}")
         fun sizes(): List<Array<Any>> = listOf(

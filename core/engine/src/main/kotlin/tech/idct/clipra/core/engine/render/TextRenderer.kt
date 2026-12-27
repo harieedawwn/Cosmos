@@ -10,7 +10,6 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import tech.idct.clipra.core.fonts.R
-import tech.idct.clipra.core.model.Animations
 import tech.idct.clipra.core.model.TextAlign
 import tech.idct.clipra.core.model.TextFonts
 import tech.idct.clipra.core.model.TextSpec
@@ -28,14 +27,14 @@ object TextRenderer {
     /** The families Clipra ships (OFL), by the names text clips use. */
     val families = TextFonts.all
 
-    /** [spec] drawn at [width] × [height], its letters at [motion] of their animation (#33). */
+    /** [spec] drawn at [width] × [height], its words at [shown], 0 to 1, of their fade. */
     fun render(
         context: Context,
         spec: TextSpec,
         card: Boolean,
         width: Int,
         height: Int,
-        motion: Animations.TextMotion? = null,
+        shown: Float = 1f,
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -46,16 +45,12 @@ object TextRenderer {
         val layout = layout(spec, paint, wrap)
         canvas.translate((width - wrap) / 2f, (height - layout.height) / 2f)
         val effect = TextEffectPainter(layout, paint, spec, card)
-        if (motion == null) {
+        if (shown >= 1f) {
             effect.draw(canvas)
-        } else {
-            TextMotionPainter(
-                layout,
-                paint.textSize,
-                width,
-                height,
-                effect::draw,
-            ).draw(canvas, motion)
+        } else if (shown > 0f) {
+            val layer = canvas.saveLayerAlpha(null, (shown * 255).toInt())
+            effect.draw(canvas)
+            canvas.restoreToCount(layer)
         }
         return bitmap
     }

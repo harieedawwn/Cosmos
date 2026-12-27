@@ -7,12 +7,15 @@ import org.junit.Test
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ColorGrade
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.Cutout
 import tech.idct.clipra.core.model.Layer
+import tech.idct.clipra.core.model.Mask
+import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 
-/** Adjustment clips (#23): added over every layer, graded and filtered, never cut out. */
+/** Adjustment clips (#23): added over every layer, graded, never cut out. */
 class AdjustmentTest {
     private val sec = 1_000_000L
 
@@ -47,13 +50,13 @@ class AdjustmentTest {
     }
 
     @Test
-    fun itTakesAGradeAndFiltersButNoCutout() {
+    fun itTakesAGradeAndAMaskButNoCutout() {
         val added = AddAdjustment(adjustment(0), "new").apply(project)
         val graded = SetColor("fx", ColorGrade(saturation = -100f)).apply(added)
         assertEquals(-100f, graded.findClip("fx")!!.second.color!!.saturation)
-        val filtered = SetFilter("fx", "warm", 0.8f).apply(graded)
-        assertTrue(filtered.findClip("fx")!!.second.effects.any { it.type == "warm" })
-        assertThrows(EditRejected::class.java) { SetCutout("fx", Cutout()).apply(filtered) }
+        val masked = SetMask("fx", Mask(MaskShape.Oval), Covers.BLUR).apply(graded)
+        assertTrue(masked.findClip("fx")!!.second.effects.any { it.type == Covers.BLUR })
+        assertThrows(EditRejected::class.java) { SetCutout("fx", Cutout()).apply(masked) }
     }
 
     @Test

@@ -32,7 +32,6 @@
     <string name="editor_tool_audio">Audio</string>
     <string name="editor_tool_text">Text</string>
     <string name="editor_tool_layers">All layers</string>
-    <string name="editor_tool_filters">Filters</string>
     <string name="editor_tool_transitions">Transitions</string>
     <string name="editor_tool_captions">Captions</string>
     <string name="editor_tool_transcript">Transcript</string>
@@ -51,8 +50,6 @@
     <string name="editor_tool_freeze">Freeze</string>
     <string name="editor_tool_speed">Speed</string>
     <string name="editor_tool_stabilize">Stabilize</string>
-    <string name="editor_tool_effects">Effects</string>
-    <string name="editor_timeline_fx">FX %1$d</string>
     <string name="editor_tool_reverse">Reverse</string>
     <string name="editor_tool_extract">Extract</string>
     <string name="editor_tool_replace">Replace</string>
@@ -64,6 +61,7 @@
     <string name="editor_message_out_of_range">Can\'t do that here</string>
     <string name="editor_message_not_available">That didn\'t work</string>
     <string name="editor_message_import_failed">Couldn\'t read that file</string>
+    <string name="editor_message_no_decoder">This phone can\'t play %1$s video</string>
     <string name="editor_message_needs_picture">Add a video or photo first</string>
     <string name="editor_message_needs_cut">Put two clips side by side to add a transition</string>
     <string name="editor_layers_title">Layers</string>
@@ -184,13 +182,6 @@
     <string name="editor_animation_ken_burns">Ken Burns</string>
     <string name="editor_animation_shake">Shake</string>
     <string name="editor_animation_pulse">Pulse</string>
-    <string name="editor_animation_typewriter">Typewriter</string>
-    <string name="editor_animation_fade_up">Fade up</string>
-    <string name="editor_animation_pop">Pop</string>
-    <string name="editor_animation_slide">Slide</string>
-    <string name="editor_animation_bounce">Bounce</string>
-    <string name="editor_animation_wave">Wave</string>
-    <string name="editor_animation_glitch">Glitch in</string>
     <string name="editor_add_voiceover">Record voiceover</string>
     <string name="editor_clip_voiceover">Voiceover</string>
     <string name="editor_voiceover_title">Voiceover</string>
@@ -234,8 +225,6 @@
     <string name="editor_tablet_tab_audio">Audio</string>
     <string name="editor_tablet_tab_speed">Speed</string>
     <string name="editor_tablet_tab_animate">Animate</string>
-    <string name="editor_tablet_clip_effects">Effects on this clip</string>
-    <string name="editor_tablet_add_effect">Add an effect</string>
     <string name="editor_tablet_grade">Grade this clip</string>
     <string name="editor_tablet_auto">Auto</string>
     <string name="editor_tablet_reset">Reset</string>
@@ -245,11 +234,6 @@
     <string name="editor_tablet_temperature">Temperature</string>
     <string name="editor_tablet_lut">LUT</string>
     <string name="editor_tablet_lut_none">None</string>
-    <string name="editor_tablet_lut_teal_orange">Teal and orange</string>
-    <string name="editor_tablet_lut_warm_film">Warm film</string>
-    <string name="editor_tablet_lut_cool_night">Cool night</string>
-    <string name="editor_tablet_lut_silver_mono">Silver mono</string>
-    <string name="editor_tablet_lut_faded">Faded</string>
     <plurals name="editor_tablet_paste_grade">
         <item quantity="one">Paste grade to %d clip</item>
         <item quantity="other">Paste grade to %d clips</item>
@@ -328,7 +312,6 @@
     <string name="editor_layer_row">%1$s, layer L%2$d</string>
     <string name="editor_tool_motion">Motion</string>
     <string name="editor_tool_shape">Shape</string>
-    <string name="editor_tool_effect">Effect</string>
     <string name="editor_tool_hide">Hide</string>
     <string name="editor_tool_show">Show</string>
     <string name="editor_tool_lock">Lock</string>
@@ -359,7 +342,6 @@
     <string name="editor_panel_opacity">Opacity</string>
     <string name="editor_color_auto">Auto</string>
     <string name="editor_color_adjust">Adjust</string>
-    <string name="editor_color_filter">Filter</string>
     <string name="editor_color_hsl">HSL</string>
     <string name="editor_color_curves">Curves</string>
     <string name="editor_color_light">Light</string>
@@ -381,15 +363,6 @@
     <string name="editor_hue_purples">Purples</string>
     <string name="editor_hue_magentas">Magentas</string>
     <string name="editor_tone_point">Curve point %d</string>
-    <string name="editor_effect_search">Search effects</string>
-    <string name="editor_effect_strength">Strength</string>
-    <string name="editor_effect_block">Block size</string>
-    <string name="editor_effect_none">No effect with that name</string>
-    <string name="editor_effect_list">All effects</string>
-    <string name="editor_effect_remove">Remove effect</string>
-    <string name="editor_effect_on">Turn on</string>
-    <string name="editor_effect_off">Turn off</string>
-    <string name="editor_filter_off">None</string>
     <string name="editor_message_silent_video">That video has no sound</string>
     <string name="editor_tool_copy_look">Copy look</string>
     <string name="editor_look_tap">Tap clips to give them this look</string>
@@ -419,7 +392,9 @@
     <string name="editor_find">Find a command</string>
     <string name="editor_find_none">No command by that name</string>
     <string name="editor_find_tool">Tool</string>
-    <string name="editor_find_effect">Effect</string>
-    <string name="editor_find_filter">Filter</string>
-    <string name="editor_find_transition">Transition</string>
+    <string name="editor_transition_dissolve">Dissolve</string>
+    <string name="editor_transition_fade_black">Through black</string>
+    <string name="editor_transition_none">Plain cut</string>
+    <string name="editor_transition_length">Length</string>
+    <string name="editor_tablet_lut_pick">LUT file…</string>
 </resources>

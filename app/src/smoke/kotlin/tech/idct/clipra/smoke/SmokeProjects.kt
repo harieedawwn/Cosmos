@@ -19,10 +19,13 @@ import tech.idct.clipra.core.engine.media.ProxyWorker
 import tech.idct.clipra.core.engine.preview.ProjectWarmUp
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.Effect
 import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.Layer
+import tech.idct.clipra.core.model.Mask
+import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
@@ -118,14 +121,14 @@ class SmokeProjects @Inject constructor(
         return save("$NAME 1 layer", media, listOf(Layer("L1", clips = clips)))
     }
 
-    /** The three clips over each other for 42 s, with two effects: the targets' heavy case. */
+    /** The three clips over each other for 42 s, with two masks: the targets' heavy case. */
     suspend fun stacked(media: List<MediaAsset>): Project {
         val places = listOf(
             Transform(),
             Transform(x = 0.2f, y = -0.25f, scale = 0.5f),
             Transform(x = -0.25f, y = 0.3f, scale = 0.35f),
         )
-        val effects = listOf(listOf(Effect("vignette")), listOf(Effect("blur")), emptyList())
+        val covers = listOf(Covers.MOSAIC, Covers.BLUR, null)
         val layers = media.mapIndexed { i, asset ->
             val lengthUs = minOf(STACK_US, asset.durationUs)
             val clip = Clip(
@@ -135,7 +138,8 @@ class SmokeProjects @Inject constructor(
                 lengthUs,
                 MediaRef(asset.id, 0, lengthUs),
                 transform = Keyframed(places[i]),
-                effects = effects[i],
+                effects = listOfNotNull(covers[i]?.let { Effect(it, 1f) }),
+                mask = covers[i]?.let { Mask(MaskShape.Oval, feather = 0.05f, effect = it) },
             )
             Layer("L${i + 1}", clips = listOf(clip))
         }

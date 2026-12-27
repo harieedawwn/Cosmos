@@ -51,9 +51,8 @@ import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.engine.render.MediaResolver
 import tech.idct.clipra.core.engine.render.ProjectRender
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.Curve
-import tech.idct.clipra.core.model.Effect
-import tech.idct.clipra.core.model.EffectValues
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.Project
@@ -63,7 +62,6 @@ import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.SharedCopies
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.Transform
-import tech.idct.clipra.core.model.at
 import tech.idct.clipra.core.models.ModelStore
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.panel.turnedInto
@@ -121,11 +119,9 @@ class EditorModesTest {
         panel.motion.onKeyframe(id)
         panel.motion.onTransform(id, Transform(x = 0.1f, rotation = 20f))
         panel.motion.onCurve(id, 500_000, Curve.Bounce)
-        panel.effects.onAdd(id, "blur")
-        panel.effects.onKeyframe(id, 0)
-        panel.effects.onValues(id, 0, EffectValues(0.2f))
+        panel.color.onGrade(id, ColorGrade(contrast = 20f))
         val made = editor.awaitState {
-            it.project!!.findClip(id)!!.second.effects.singleOrNull()?.strengthAt(2_000_000) == 0.2f
+            it.project!!.findClip(id)!!.second.color?.contrast == 20f
         }
         editor.zoom(1.5f)
         val before = editor.awaitState { it.dpPerSecond != made.dpPerSecond }
@@ -165,30 +161,30 @@ class EditorModesTest {
             }
         }
         val looks = { state: EditorUiState ->
-            ids.map { id -> state.project!!.findClip(id)!!.second.effects.map { it.type } }
+            ids.map { id -> state.project!!.findClip(id)!!.second.color?.contrast }
         }
         editor.select(ids[0])
         editor.awaitState { it.selectedClipId == ids[0] }
-        callbacks.quick.onEffect("blur")
-        val blurred = listOf("blur")
-        val none = emptyList<String>()
-        editor.awaitState { looks(it) == listOf(blurred, none, none) }
+        panelActions(host).color.onGrade(ids[0], ColorGrade(contrast = 20f))
+        val graded = 20f
+        val none = null
+        editor.awaitState { looks(it) == listOf(graded, none, none) }
 
         callbacks.quick.onCopyLook()
         assertNull(host.panel)
         callbacks.timeline.onSelect(ids[1])
-        editor.awaitState { looks(it) == listOf(blurred, blurred, none) }
+        editor.awaitState { looks(it) == listOf(graded, graded, none) }
         // The clip it comes from stays chosen, and a tap beside the clips gives nothing.
         callbacks.timeline.onSelect(null)
         assertEquals(ids[0], editor.state.value.selectedClipId)
         editor.undo()
-        editor.awaitState { looks(it) == listOf(blurred, none, none) }
+        editor.awaitState { looks(it) == listOf(graded, none, none) }
 
         callbacks.quick.onLookForAll()
         assertNull(host.lookFrom)
-        editor.awaitState { looks(it) == listOf(blurred, blurred, blurred) }
+        editor.awaitState { looks(it) == listOf(graded, graded, graded) }
         editor.undo()
-        editor.awaitState { looks(it) == listOf(blurred, none, none) }
+        editor.awaitState { looks(it) == listOf(graded, none, none) }
     }
 
     @Test
@@ -242,25 +238,6 @@ class EditorModesTest {
     }
 
     @Test
-    fun aLookTakesThePlaceOfTheOneBeforeAndLeavesOtherEffects() {
-        val editor = editor()
-        editor.awaitState { true }
-        val panel = panelActions(host(editor, CosmosMode.Effect))
-        val id = editor.addText("Sáng nay")!!
-        editor.awaitState { it.project!!.findClip(id) != null }
-
-        panel.color.onLook(id, "warm", 0.8f)
-        panel.effects.onAdd(id, "blur")
-        panel.color.onLook(id, "noir", 0.5f)
-        val types = { state: EditorUiState ->
-            state.project!!.findClip(id)!!.second.effects.map { it.type }
-        }
-        editor.awaitState { types(it) == listOf("noir", "blur") }
-        panel.color.onLook(id, null, 0.5f)
-        editor.awaitState { types(it) == listOf("blur") }
-    }
-
-    @Test
     fun theSoundOfAnOutsideVideoComesWithoutItsPicture() {
         val editor = editor()
         editor.awaitState { true }
@@ -291,8 +268,6 @@ class EditorModesTest {
         assertEquals(EditorMessage.SilentVideo, state.message)
         assertTrue(state.project!!.layers.all { it.clips.isEmpty() })
     }
-
-    private fun Effect.strengthAt(timeUs: Long) = at(timeUs).strength
 
     private fun host(editor: EditorViewModel, mode: CosmosMode) =
         EditorHost(editor, PreviewPlayer(context, cache), mutableStateOf(mode))

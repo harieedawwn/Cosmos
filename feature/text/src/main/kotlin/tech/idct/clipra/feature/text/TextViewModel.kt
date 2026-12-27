@@ -18,24 +18,18 @@ import kotlinx.coroutines.launch
 import tech.idct.clipra.core.data.di.ApplicationScope
 import tech.idct.clipra.core.data.project.OpenProjects
 import tech.idct.clipra.core.data.project.ProjectSession
-import tech.idct.clipra.core.data.settings.TextTemplateRepository
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.model.Animation
-import tech.idct.clipra.core.model.Background
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
-import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.TextColors
+import tech.idct.clipra.core.model.TextFonts
 import tech.idct.clipra.core.model.TextSpec
-import tech.idct.clipra.core.model.TextTemplate
-import tech.idct.clipra.core.model.TextTemplates
-import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.edit.AddText
-import tech.idct.clipra.core.model.edit.ApplyTextTemplate
 import tech.idct.clipra.core.model.edit.SetAnimation
 import tech.idct.clipra.core.model.edit.SetText
 import tech.idct.clipra.core.model.edit.randomId
-import java.util.UUID
 import javax.inject.Inject
 
 /** What the Text screen shows: the text clip being edited. */
@@ -48,7 +42,6 @@ data class TextUiState(
 @HiltViewModel
 class TextViewModel @Inject constructor(
     private val projects: OpenProjects,
-    private val templateStore: TextTemplateRepository,
     val mediaCache: MediaCache,
     @param:ApplicationScope private val appScope: CoroutineScope,
     savedState: SavedStateHandle,
@@ -65,16 +58,6 @@ class TextViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(TextUiState())
 
     val state: StateFlow<TextUiState> = mutableState.asStateFlow()
-
-    /**
-     * The built-ins (#34), in the project's background colour (#335), then the ones the user
-     * saved, newest first.
-     */
-    val templates: StateFlow<List<TextTemplate>> = combine(
-        templateStore.saved,
-        state.map { it.project?.format?.background ?: Background.Black }.distinctUntilChanged(),
-    ) { saved, background -> TextTemplates.builtInOn(background) + saved }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), TextTemplates.builtIn)
 
     init {
         viewModelScope.launch {
@@ -103,21 +86,23 @@ class TextViewModel @Inject constructor(
     }
 
     /**
-     * Adds [words] at [atUs] for three seconds, in [template]'s look (a card when it has a card
-     * colour, otherwise over the video), on the first free layer above; returns its id, or null
-     * when it couldn't be added.
+     * Adds [words] at [atUs] for three seconds over the video, on the first free layer above, as
+     * the editor's own new text looks; returns its id, or null when it couldn't be added.
      */
-    fun addText(words: String, template: TextTemplate, atUs: Long): String? {
+    fun addText(words: String, atUs: Long): String? {
         val session = session ?: return null
-        val spec = template.spec.copy(text = words)
-        val card = spec.background != null
         val clip = Clip(
             id = randomId(),
-            type = if (card) ClipType.TextCard else ClipType.Text,
+            type = ClipType.Text,
             startUs = atUs.coerceAtLeast(0),
             durationUs = NEW_TEXT_US,
-            text = spec,
-            transform = Keyframed(Transform(y = if (card) 0f else template.y ?: 0f)),
+            text = TextSpec(
+                text = words,
+                font = TextFonts.BRICOLAGE,
+                weight = 800,
+                size = 0.08f,
+                color = TextColors.WHITE,
+            ),
         )
         if (session.edit(AddText(clip)) != null) return null
         select(clip.id)
@@ -144,25 +129,6 @@ class TextViewModel @Inject constructor(
     fun setAnimation(animation: Animation) {
         val clip = state.value.clip ?: return
         if (clip.animation != animation) session?.edit(SetAnimation(clip.id, animation))
-    }
-
-    /** Gives the clip [template]'s look, keeping its words (#34). */
-    fun applyTemplate(template: TextTemplate) {
-        val clip = state.value.clip ?: return
-        session?.edit(ApplyTextTemplate(clip.id, template))
-    }
-
-    /** Keeps the clip's look as a template for every project (#34). */
-    fun saveTemplate() {
-        // From the session, which already has the words typed just before.
-        val clip = clipId.value?.let { session?.state?.value?.project?.findClip(it)?.second }
-            ?: return
-        val template = TextTemplates.of(clip, UUID.randomUUID().toString()) ?: return
-        appScope.launch { templateStore.save(template) }
-    }
-
-    fun deleteTemplate(id: String) {
-        appScope.launch { templateStore.delete(id) }
     }
 
     override fun onCleared() {

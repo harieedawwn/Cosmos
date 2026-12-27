@@ -49,7 +49,6 @@ import tech.idct.clipra.core.model.AspectRatio
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ColorGrade
-import tech.idct.clipra.core.model.Effect
 import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.MediaAsset
@@ -116,9 +115,7 @@ class TabletEditorScreenTest {
             Layer(
                 "L3",
                 clips = listOf(
-                    clip("sunset", ClipType.Video, 0.0, 9.2, "sunset").copy(
-                        effects = listOf(Effect("cinematic"), Effect("mosaic")),
-                    ),
+                    clip("sunset", ClipType.Video, 0.0, 9.2, "sunset"),
                     clip("tram", ClipType.Video, 9.2, 4.0, "tram"),
                     clip("sintra", ClipType.Video, 18.0, 7.0, "sintra"),
                 ),
@@ -179,7 +176,6 @@ class TabletEditorScreenTest {
             onNormalize = { _, on -> calls += "normalize:$on" },
             onSpeed = { _, _ -> },
             onAnimation = { _, _ -> },
-            effectName = { type -> type.replaceFirstChar { it.uppercase() } },
         ),
     )
 
@@ -222,7 +218,6 @@ class TabletEditorScreenTest {
         compose.onNodeWithText("Lisbon weekend").assertExists()
         compose.onNodeWithText("16:9 · 4K").assertExists()
         compose.onNodeWithTag("inspector:clip").assertExists()
-        compose.onNodeWithText("Cinematic").assertExists()
         compose.onNodeWithTag("layer-header:L3").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
 
@@ -330,9 +325,9 @@ class TabletEditorScreenTest {
         compose.onNodeWithText("+18").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
 
-        compose.onNodeWithText("Warm film").performScrollTo().performClick()
+        compose.onNodeWithText("LUT file…").performScrollTo().performClick()
         compose.onNodeWithTag("color-auto").performScrollTo().performClick()
-        assertEquals(listOf("color:builtin:warm_film", "auto"), calls)
+        assertEquals(listOf("tool:Color", "auto"), calls)
     }
 
     @Test

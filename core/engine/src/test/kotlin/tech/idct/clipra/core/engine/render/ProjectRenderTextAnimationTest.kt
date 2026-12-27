@@ -54,7 +54,7 @@ class ProjectRenderTextAnimationTest {
     @Test
     fun textComesInAndGoesOutAPiecePerFrameOverTheLengthsSet() {
         val clips = clipsOf(
-            Animation(enter = "typewriter", exit = "fade", enterUs = 2_000_000, exitUs = 1_000_000),
+            Animation(enter = "fade", exit = "fade", enterUs = 2_000_000, exitUs = 1_000_000),
         )
         // 2 s in and 1 s out at 25 fps, the still text between.
         assertEquals(50, clips.count { it.id.startsWith("title#in") })
@@ -69,7 +69,7 @@ class ProjectRenderTextAnimationTest {
 
     @Test
     fun withNoLengthSetTextAnimatesForTheDefaultLength() {
-        val clips = clipsOf(Animation(enter = "typewriter", exit = "fade"))
+        val clips = clipsOf(Animation(enter = "fade", exit = "fade"))
         // 0.6 s each way at 25 fps.
         assertEquals(15, clips.count { it.id.startsWith("title#in") })
         assertEquals(15, clips.count { it.id.startsWith("title#out") })

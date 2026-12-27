@@ -147,7 +147,7 @@ internal class EditorHost(
         EditorPanel.Speed -> clip.hasSpeed()
         EditorPanel.Motion, EditorPanel.Blend -> clip.isVisual() && clip.type != ClipType.Adjustment
         EditorPanel.Shape -> clip.type == ClipType.Shape
-        EditorPanel.Effects, EditorPanel.Color -> clip.takesEffects()
+        EditorPanel.Color -> clip.takesEffects()
     }
 
     fun openStabilize() {

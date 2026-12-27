@@ -81,7 +81,8 @@ class FeedbackStoreTest {
     @Test
     fun aNoteTakenToTheComputerAndAHalfOneGo() {
         File(aNote(feedbackFolder(app), "đã lấy"), FeedbackStore.PULLED).createNewFile()
-        File(feedbackFolder(app), ".half").mkdirs()
+        File(feedbackFolder(app), "half").mkdirs()
+        File(feedbackFolder(app), "half/line.txt").writeText("half")
 
         installFeedback(app, on = true)!!.join()
 
@@ -150,8 +151,8 @@ class FeedbackStoreTest {
         val sample = File("build/feedback-sample").apply { deleteRecursively() }
         aNote(sample, "Nút này bé quá")
         aNote(sample, "")
-        File(sample, ".half").mkdirs()
+        File(sample, "20260101-000000-abcd").mkdirs()
 
-        assertEquals(2, sample.listFiles { file -> !file.name.startsWith(".") }!!.size)
+        assertEquals(2, sample.listFiles { note -> File(note, FeedbackStore.TEXT).isFile }!!.size)
     }
 }

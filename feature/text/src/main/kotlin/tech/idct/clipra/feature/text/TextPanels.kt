@@ -42,13 +42,10 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.TextSpec
-import tech.idct.clipra.core.model.TextTemplate
-import tech.idct.clipra.core.model.TextTemplates
 
 /**
- * The Text library in the tablet editor (#70, TabletText board): Add text, the templates and the
- * text effects, beside the editor's preview and timeline. They change the selected text clip;
- * with none selected, a template adds new text in its look at the playhead.
+ * The Text library in the tablet editor (#70, TabletText board): Add text at the playhead, and
+ * the styles of the selected text, beside the editor's preview and timeline.
  */
 @Composable
 fun TextLibraryPanel(
@@ -60,28 +57,12 @@ fun TextLibraryPanel(
 ) {
     LaunchedEffect(clipId) { viewModel.select(clipId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val templates by viewModel.templates.collectAsStateWithLifecycle()
-    val samples = templateSamples()
     val newWords = stringResource(R.string.text_new_words)
     val spec = state.clip?.text
     TextLibrary(
         spec = spec,
-        templates = templates,
         actions = TextLibraryActions(
-            onAdd = {
-                val start = TextTemplates.builtIn.first { it.id == "title" }
-                viewModel.addText(newWords, start, playheadUs)?.let(onSelect)
-            },
-            onTemplate = { template ->
-                if (spec != null) {
-                    viewModel.applyTemplate(template)
-                } else {
-                    val words = samples[template.id] ?: template.spec.text
-                    viewModel.addText(words, template, playheadUs)?.let(onSelect)
-                }
-            },
-            onSave = if (spec != null) viewModel::saveTemplate else null,
-            onDelete = viewModel::deleteTemplate,
+            onAdd = { viewModel.addText(newWords, playheadUs)?.let(onSelect) },
             onEffect = { effect -> spec?.let { viewModel.setSpec(it.copy(effect = effect)) } },
         ),
         modifier = modifier,
@@ -89,21 +70,12 @@ fun TextLibraryPanel(
 }
 
 /** What the Text library can do (#70). */
-class TextLibraryActions(
-    val onAdd: () -> Unit,
-    /** A template, given to the selected text or as new text when none is selected. */
-    val onTemplate: (TextTemplate) -> Unit,
-    /** Save as template; null when there is no look to save. */
-    val onSave: (() -> Unit)?,
-    val onDelete: (String) -> Unit,
-    val onEffect: (String?) -> Unit,
-)
+class TextLibraryActions(val onAdd: () -> Unit, val onEffect: (String?) -> Unit)
 
-/** The Text library: Add text, the templates, and the effects of the selected text, [spec]. */
+/** The Text library: Add text, and the styles of the selected text, [spec]. */
 @Composable
 internal fun TextLibrary(
     spec: TextSpec?,
-    templates: List<TextTemplate>,
     actions: TextLibraryActions,
     modifier: Modifier = Modifier,
 ) {
@@ -125,13 +97,6 @@ internal fun TextLibrary(
             )
             AddTextButton(actions.onAdd)
         }
-        TemplateGrid(
-            spec = spec,
-            templates = templates,
-            onTemplate = actions.onTemplate,
-            onSave = actions.onSave,
-            onDelete = actions.onDelete,
-        )
         if (spec != null) {
             EffectGrid(spec, onEffect = actions.onEffect)
         } else {

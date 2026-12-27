@@ -15,10 +15,9 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Golden images for the 24 transitions (#26) at 25, 50 and 75%, from the design's sunset to its
+ * Golden images for the transitions (#26) at 25, 50 and 75%, from the design's sunset to its
  * tram picture. Each frame must match the reviewed golden in assets/golden/transitions.
- * Transitions with random parts draw another pattern on every GPU, so they must only look like
- * their golden: the same colours in each part of the frame (#200). Record new goldens with the
+ * Record new goldens with the
  * instrumentation argument `recordGoldens true` (written to the test app's
  * files/golden-transitions, to pull with `run-as`).
  */
@@ -48,16 +47,10 @@ class TransitionGoldenTest {
                     failures += "$name (no golden)"
                     continue
                 }
-                val randomness = RANDOM[type]
-                val failure = if (randomness != null) {
-                    val likeness = Offscreen.likeness(golden, rendered)
-                    Log.i(TAG, "$name: colours $likeness levels off")
-                    if (likeness.within(randomness.limit)) null else "$name ($likeness)"
-                } else {
-                    val matched = Offscreen.match(golden, rendered, TOLERANCE)
-                    Log.i(TAG, "$name: ${"%.4f".format(matched)} of pixels match")
+                val matched = Offscreen.match(golden, rendered, TOLERANCE)
+                Log.i(TAG, "$name: ${"%.4f".format(matched)} of pixels match")
+                val failure =
                     if (matched >= SHARE) null else "$name (${"%.4f".format(matched)})"
-                }
                 if (failure != null) {
                     save(context.cacheDir, "$name-actual", rendered)
                     failures += failure
@@ -73,7 +66,7 @@ class TransitionGoldenTest {
         val to = GoldenScenes.tram(WIDTH, HEIGHT)
         val plainFrom = Offscreen.render(context, timeline(from, to, null), 400_000)
         val plainTo = Offscreen.render(context, timeline(from, to, null), 1_600_000)
-        for (type in listOf("dissolve", "push", "iris", "cube", "ink")) {
+        for (type in Transitions.all) {
             val start = Offscreen.render(context, timeline(from, to, type), 500_000)
             val end = Offscreen.render(context, timeline(from, to, type), 1_499_999)
             assertTrue("$type starts", Offscreen.match(plainFrom, start, 12) > 0.97)
@@ -126,16 +119,5 @@ class TransitionGoldenTest {
         // GPUs differ a little in rounding.
         const val TOLERANCE = 8
         const val SHARE = 0.98
-
-        // Shake, Glitch, Film burn and Ink take random offsets and edges, in a pattern that
-        // depends on the GPU. Whip pan is not random, but at this width the edges of 4 of its
-        // light streaks fall exactly on pixel centres, so rounding draws them or leaves them out.
-        val RANDOM = mapOf(
-            "whip-pan" to Randomness.Fine,
-            "shake" to Randomness.Coarse,
-            "glitch" to Randomness.Coarse,
-            "film-burn" to Randomness.Coarse,
-            "ink" to Randomness.Coarse,
-        )
     }
 }

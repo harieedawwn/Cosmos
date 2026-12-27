@@ -38,7 +38,7 @@ class RelinkMediaTest {
             "habitat.mp3",
         )
 
-    // L1: tram split at 6.5 s, the second part with the Hero ramp and a filter. L2: the same
+    // L1: tram split at 6.5 s, the second part with the Hero ramp and an effect. L2: the same
     // tram again, reversed at half speed, and a photo. L3 (locked): music.
     private val project = Project(
         id = "p",
@@ -56,7 +56,7 @@ class RelinkMediaTest {
                         SpeedCurve.timelineDuration(Speed(ramp = "hero"), 3_500_000),
                         MediaRef("tram", 6_500_000, 10 * sec),
                         speed = Speed(ramp = "hero"),
-                        effects = listOf(Effect("vivid")),
+                        effects = listOf(Effect("blur")),
                     ),
                 ),
             ),
@@ -148,7 +148,7 @@ class RelinkMediaTest {
         assertEquals(MediaRef("tram-hd", 6_500_000, 10 * sec), second.source)
         assertEquals(project.clip("tram-b").durationUs, second.durationUs)
         assertEquals(Speed(ramp = "hero"), second.speed)
-        assertEquals(listOf(Effect("vivid")), second.effects)
+        assertEquals(listOf(Effect("blur")), second.effects)
         assertEquals(Speed(rate = 0.5, reverse = true), edited.clip("tram-slow").speed)
         assertEquals(MediaRef("tram-hd", 1 * sec, 3 * sec), edited.clip("tram-slow").source)
     }

@@ -10,7 +10,6 @@ import tech.idct.clipra.feature.editor.voiceover.VoiceoverActions
 enum class EditorTool {
     Audio,
     Text,
-    Filters,
     Transitions,
     Captions,
 
@@ -25,9 +24,6 @@ enum class EditorTool {
 
     /** The Speed board (#22) for the selected clip. */
     Speed,
-
-    /** The effect stack (#29) of the selected clip. */
-    Effects,
 
     /** The Animate board (#33) of the selected clip. */
     Animate,
@@ -106,6 +102,7 @@ internal fun EditorMessage.textRes(): Int = when (this) {
     EditorMessage.CantSplitHere -> R.string.editor_message_out_of_range
     EditorMessage.NotAvailable -> R.string.editor_message_not_available
     EditorMessage.ImportFailed -> R.string.editor_message_import_failed
+    EditorMessage.NoDecoder -> R.string.editor_message_no_decoder
     EditorMessage.NeedsPicture -> R.string.editor_message_needs_picture
     EditorMessage.NeedsCut -> R.string.editor_message_needs_cut
     EditorMessage.NeedsSound -> R.string.editor_message_needs_sound

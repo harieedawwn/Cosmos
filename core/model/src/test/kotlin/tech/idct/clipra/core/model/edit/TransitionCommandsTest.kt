@@ -75,13 +75,19 @@ class TransitionCommandsTest {
         val cut = dissolve.cutAfter("a")!!
         assertEquals("dissolve", dissolve.transitionOn(cut)?.type)
 
-        val spin = SetTransition("L1", 4 * sec, "spin", 800_000, Easing.Linear).apply(dissolve)
-        assertEquals(1, spin.transitions.size)
-        assertEquals("t1", spin.transitions.single().id)
-        assertEquals("spin", spin.transitions.single().type)
-        assertEquals(Easing.Linear, spin.transitions.single().easing)
+        val black = SetTransition(
+            "L1",
+            4 * sec,
+            "fade-black",
+            800_000,
+            Easing.Linear,
+        ).apply(dissolve)
+        assertEquals(1, black.transitions.size)
+        assertEquals("t1", black.transitions.single().id)
+        assertEquals("fade-black", black.transitions.single().type)
+        assertEquals(Easing.Linear, black.transitions.single().easing)
 
-        val none = SetTransition("L1", 4 * sec, null).apply(spin)
+        val none = SetTransition("L1", 4 * sec, null).apply(black)
         assertEquals(emptyList<Any>(), none.transitions)
     }
 
@@ -103,7 +109,7 @@ class TransitionCommandsTest {
 
     @Test
     fun applyToAllSkipsLockedLayers() {
-        val edited = ApplyTransitionToAll("flash").apply(project)
+        val edited = ApplyTransitionToAll("fade-black").apply(project)
         assertEquals(listOf("L1"), edited.transitions.map { it.layerId })
         val cleared = ApplyTransitionToAll(null).apply(edited)
         assertEquals(emptyList<Any>(), cleared.transitions)
@@ -131,7 +137,7 @@ class TransitionCommandsTest {
         assertTrue(Transitions.ease(Easing.EaseInOut, 0.1f) > 0.02f)
         assertEquals(0.75f, Transitions.ease(Easing.EaseOut, 0.5f))
         assertEquals(1f, Transitions.ease(Easing.EaseOut, 2f))
-        assertEquals(51, Transitions.all.toSet().size)
+        assertEquals(listOf("dissolve", "fade-black"), Transitions.all)
     }
 
     // After every edit the undo history keeps transitions on their cuts (#218).
@@ -142,7 +148,7 @@ class TransitionCommandsTest {
     @Test
     fun movingAClipOffACutRemovesItsTransition() {
         val history = EditHistory(project)
-        history.apply(SetTransition("L1", 4 * sec, "glitch", 2 * sec, newId = ids("t1")))
+        history.apply(SetTransition("L1", 4 * sec, "fade-black", 2 * sec, newId = ids("t1")))
         history.apply(MoveClip("b", 4 * sec, LayerTarget.NewOnTop("L4")))
         assertEquals(emptyList<Any>(), history.project.transitions)
         // Undo brings back the whole project, the transition with it.
@@ -152,7 +158,7 @@ class TransitionCommandsTest {
 
     @Test
     fun theReportedCaseLeavesNoTransitionOnOtherClips() {
-        // A video, a photo and a video on L1: Glitch on the first cut, Film burn on the second.
+        // A video, a photo and a video on L1: a transition on each cut.
         val start = project.copy(
             layers = listOf(
                 Layer(
@@ -166,8 +172,8 @@ class TransitionCommandsTest {
             ),
         )
         val history = EditHistory(start)
-        history.apply(SetTransition("L1", 4 * sec, "glitch", newId = ids("t1")))
-        history.apply(SetTransition("L1", 7 * sec, "film-burn", 1_300_000, newId = ids("t2")))
+        history.apply(SetTransition("L1", 4 * sec, "fade-black", newId = ids("t1")))
+        history.apply(SetTransition("L1", 7 * sec, "fade-black", 1_300_000, newId = ids("t2")))
         // The photo goes up a layer: both cuts are gone, and their transitions with them.
         history.apply(MoveClip("photo", 4 * sec, LayerTarget.NewOnTop("L2")))
         assertEquals(emptyList<Any>(), history.project.transitions)
@@ -182,7 +188,7 @@ class TransitionCommandsTest {
     @Test
     fun aClipSplitAtAnOldCutGetsNoTransition() {
         val history = EditHistory(project)
-        history.apply(SetTransition("L1", 4 * sec, "glitch", 2 * sec))
+        history.apply(SetTransition("L1", 4 * sec, "fade-black", 2 * sec))
         history.apply(MoveClip("b", 4 * sec, LayerTarget.NewOnTop("L4")))
         history.apply(TrimClip("a", Edge.End, 6 * sec))
         history.apply(SplitClip("a", 4 * sec, newId = ids("a2")))
@@ -193,7 +199,7 @@ class TransitionCommandsTest {
     @Test
     fun aShortClipSnappedToAnOldCutGetsNoTransition() {
         val history = EditHistory(project)
-        history.apply(SetTransition("L1", 4 * sec, "glitch", 2 * sec))
+        history.apply(SetTransition("L1", 4 * sec, "fade-black", 2 * sec))
         history.apply(MoveClip("b", 4 * sec, LayerTarget.NewOnTop("L4")))
         history.apply(AddClip(clip("x", 4 * sec, 300_000), LayerTarget.Existing("L1")))
         val cut = history.project.cutAfter("a")!!
@@ -206,7 +212,7 @@ class TransitionCommandsTest {
     fun aTransitionSavedOffItsCutIsDroppedAtTheNextEdit() {
         // Saved by an older version after its cut was gone: b ends at 5 s, c starts at 6 s.
         val saved = project.copy(
-            transitions = listOf(Transition("old", "L1", 5 * sec, "film-burn", 1_300_000)),
+            transitions = listOf(Transition("old", "L1", 5 * sec, "fade-black", 1_300_000)),
         )
         val history = EditHistory(saved)
         history.apply(MoveClip("c", 5 * sec))
@@ -230,7 +236,7 @@ class TransitionCommandsTest {
             ),
         )
         val history = EditHistory(start)
-        history.apply(ApplyTransitionToAll("flash"))
+        history.apply(ApplyTransitionToAll("fade-black"))
         assertEquals(2, history.project.transitions.size)
         history.apply(DeleteClip("b"))
         assertEquals("c", history.project.cutAfter("a")!!.to.id)
@@ -264,7 +270,7 @@ class TransitionCommandsTest {
             ),
         )
         val history = EditHistory(start)
-        history.apply(SetTransition("L1", 5 * sec, "spin", newId = ids("t1")))
+        history.apply(SetTransition("L1", 5 * sec, "fade-black", newId = ids("t1")))
         // A ripple delete before the cut moves it 1 s earlier.
         history.apply(DeleteClip("x"))
         assertEquals("t1", history.project.transitionAfter("a")?.id)
@@ -318,7 +324,10 @@ class TransitionCommandsTest {
         // One undo step that makes the cut b | c and puts a transition on it.
         val history = EditHistory(project)
         history.apply(
-            AllOf(MoveClip("c", 5 * sec), SetTransition("L1", 5 * sec, "flash", newId = ids("t2"))),
+            AllOf(
+                MoveClip("c", 5 * sec),
+                SetTransition("L1", 5 * sec, "fade-black", newId = ids("t2")),
+            ),
         )
         assertEquals("t2", history.project.transitionAfter("b")?.id)
     }
@@ -339,9 +348,9 @@ class TransitionCommandsTest {
             ),
         )
         val history = EditHistory(start)
-        history.apply(SetTransition("L1", 5 * sec, "spin", newId = ids("t1")))
+        history.apply(SetTransition("L1", 5 * sec, "fade-black", newId = ids("t1")))
         history.apply(
-            AllOf(DeleteClip("x"), SetTransition("L1", 4 * sec, "flash", newId = ids("t2"))),
+            AllOf(DeleteClip("x"), SetTransition("L1", 4 * sec, "fade-black", newId = ids("t2"))),
         )
         assertEquals(listOf("t2"), history.project.transitions.map { it.id })
     }

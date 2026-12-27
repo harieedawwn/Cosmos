@@ -71,9 +71,6 @@ class EditorActions(
     /** Export, with where the playhead is: the cover's frame (#59). */
     val onExport: (projectId: String, playheadUs: Long) -> Unit,
     val onTool: (EditorTool, ToolTarget) -> Unit,
-    /** An effect's name for the tablet inspector (#69), as the Effects screens call it. */
-    val effectName: @Composable (type: String) -> String = { it },
-    val transitionName: @Composable (type: String) -> String = { it },
     /** The feature panels the tablet editor hosts (#70). */
     val tabletPanels: TabletPanels = TabletPanels(),
 )

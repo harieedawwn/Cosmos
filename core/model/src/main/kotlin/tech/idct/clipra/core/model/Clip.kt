@@ -133,8 +133,8 @@ enum class BlendMode {
 }
 
 /**
- * A filter or stylized effect by id ("vivid", "mosaic"), with its strength and parameters. A
- * clip's effects apply in order (#29); a disabled one stays in the stack but draws nothing.
+ * What the clip's mask hides with, by its id in `Covers` ("mosaic", "blur"), with its strength
+ * and parameters. A disabled one draws nothing.
  */
 @Serializable
 data class Effect(
@@ -147,7 +147,7 @@ data class Effect(
 )
 
 /**
- * Limits one of the clip's effects to a region of its picture (#27): inside a rectangle or an
+ * Hides a region of the clip's picture (#27) with one of `Covers`: inside a rectangle or an
  * oval, or outside it when inverted. It lives in the picture's own space, so it moves with the
  * clip.
  */
@@ -168,7 +168,7 @@ data class Mask(
     val height: Float = 0.3f,
     /** Turned clockwise, in degrees. */
     val rotation: Float = 0f,
-    /** The effect type the mask limits; null limits the clip's filter. */
+    /** What it hides with, from `Covers`; null for the clip's own. */
     val effect: String? = null,
 )
 
@@ -176,7 +176,7 @@ data class Mask(
 enum class MaskShape { None, Rectangle, Oval }
 
 /**
- * A clip's colour grade (#28), applied before its filters (`ColorMath` says how). Every
+ * A clip's colour grade (#28), applied before its mask (`ColorMath` says how). Every
  * adjustment runs from -100 to +100, 0 leaving the picture alone, on the same scale the Color
  * board and the tablet's Color tab show.
  */
@@ -190,7 +190,7 @@ data class ColorGrade(
     val vignette: Float = 0f,
     /** Shifts for colours in each hue range (HSL). */
     val hsl: Map<HueRange, HslShift> = emptyMap(),
-    /** A built-in LUT (`Luts.builtInNames`) or an imported `.cube` file, by id; null for none. */
+    /** An imported `.cube` file, by id (`Luts`); null for none. */
     val lut: String? = null,
     /** How much of the LUT shows, 0 to 1. */
     val lutStrength: Float = 1f,
@@ -321,20 +321,12 @@ data class TextSpec(
     val effect: String? = null,
 )
 
-/** The text effects of spec section 10 (#32), in the order the Text board shows them. */
+/** Outline, shadow and background of the words (#32), in the order the Text board shows them. */
 object TextEffects {
     val all = listOf(
         "outline",
         "shadow",
-        "glow",
-        "neon",
         "box",
-        "gradient",
-        "extrude",
-        "glitch",
-        "hollow",
-        "retro",
-        "marker",
     )
 }
 

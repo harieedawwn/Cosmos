@@ -38,6 +38,8 @@ import tech.idct.clipra.core.model.Fit
 import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.Keyframed
 import tech.idct.clipra.core.model.Layer
+import tech.idct.clipra.core.model.Mask
+import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
@@ -53,7 +55,7 @@ import kotlin.math.roundToInt
 /**
  * The export and preview budgets of docs/architecture.md, section 11 (#77): a 42 s project of
  * three video layers at 1080p30 exported from the originals, and previewed from proxies with two
- * effects. Numbers go to logcat under the tag Budget, with a decimal point in every locale for
+ * masks. Numbers go to logcat under the tag Budget, with a decimal point in every locale for
  * scripts/perf/budgets.py (#198). The limits are checked only with the instrumentation argument
  * `budgets=check`, on real phones; the emulator shows that the measurement works, not how fast a
  * phone is.
@@ -158,7 +160,7 @@ class BudgetTest {
             preview(project).also {
                 Log.i(
                     TAG,
-                    "preview ${size.width}x${size.height}, 3 layers, 2 effects, run $run of " +
+                    "preview ${size.width}x${size.height}, 3 layers, 2 masks, run $run of " +
                         "$PREVIEW_RUNS: %.1f fps shown, %.2fx real time; "
                             .format(Locale.ROOT, it.fps, it.pace) +
                         "%.1f canvases drawn a second, a draw %.1f ms on average, %.1f ms P90"
@@ -170,7 +172,7 @@ class BudgetTest {
         val pace = runs.minOf { it.pace }
         Log.i(
             TAG,
-            "preview ${size.width}x${size.height}, 3 layers, 2 effects, lowest of ${runs.size} " +
+            "preview ${size.width}x${size.height}, 3 layers, 2 masks, lowest of ${runs.size} " +
                 "runs: %.1f fps shown, %.2fx real time".format(Locale.ROOT, fps, pace),
         )
         if (check) {
@@ -542,8 +544,8 @@ class BudgetTest {
             name = "Budget",
             media = listOf(bottom, middle, top).distinctBy { it.id },
             layers = listOf(
-                layer("L1", bottom, Transform(), Speed(), Effect("vignette")),
-                layer("L2", middle, pip, Speed(reverse = reversed), Effect("blur")),
+                layer("L1", bottom, Transform(), Speed(), "mosaic"),
+                layer("L2", middle, pip, Speed(reverse = reversed), "blur"),
                 layer("L3", top, Transform(x = -0.25f, y = 0.3f, scale = 0.35f), Speed()),
             ),
         )
@@ -555,7 +557,7 @@ class BudgetTest {
         asset: MediaAsset,
         transform: Transform,
         speed: Speed,
-        vararg effects: Effect,
+        cover: String? = null,
     ): Layer {
         val clips = ArrayList<Clip>()
         var atUs = 0L
@@ -569,7 +571,8 @@ class BudgetTest {
                 MediaRef(asset.id, 0, lengthUs),
                 speed = speed,
                 transform = Keyframed(transform),
-                effects = effects.toList(),
+                effects = listOfNotNull(cover?.let { Effect(it, 1f) }),
+                mask = cover?.let { Mask(MaskShape.Oval, feather = 0.05f, effect = it) },
             )
             atUs += lengthUs
         }

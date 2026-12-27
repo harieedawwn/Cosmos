@@ -54,7 +54,7 @@ class AnimateActions(val onDone: () -> Unit, val onAnimation: (Animation) -> Uni
 
 /**
  * The Animate board (#33, the tablet's Animate tab): how the clip comes in, goes out and moves
- * in a loop; text comes in and goes out letter by letter. Each pick is one edit, shown in the
+ * in a loop; text fades in and out. Each pick is one edit, shown in the
  * preview.
  */
 @Composable
@@ -321,12 +321,5 @@ internal fun animationName(id: String?): Int = when (id) {
     "ken_burns" -> R.string.editor_animation_ken_burns
     "shake" -> R.string.editor_animation_shake
     "pulse" -> R.string.editor_animation_pulse
-    "typewriter" -> R.string.editor_animation_typewriter
-    "fade_up" -> R.string.editor_animation_fade_up
-    "pop" -> R.string.editor_animation_pop
-    "slide" -> R.string.editor_animation_slide
-    "bounce" -> R.string.editor_animation_bounce
-    "wave" -> R.string.editor_animation_wave
-    "glitch" -> R.string.editor_animation_glitch
     else -> R.string.editor_animation_none
 }

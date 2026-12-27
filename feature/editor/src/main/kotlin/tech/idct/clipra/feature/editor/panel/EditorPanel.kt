@@ -56,7 +56,6 @@ enum class EditorPanel(val whole: Boolean = false, val onPicture: Boolean = fals
     Motion(whole = true, onPicture = true),
     Shape(onPicture = true),
     Blend(onPicture = true),
-    Effects(whole = true, onPicture = true),
     Color(onPicture = true),
 }
 
@@ -90,7 +89,6 @@ class PanelActions(
     val onShapeLive: (clipId: String, ShapeSpec) -> Unit = { _, _ -> },
     val onBlend: (clipId: String, BlendMode, Float) -> Unit = { _, _, _ -> },
     val onOpacityLive: (clipId: String, Float) -> Unit = { _, _ -> },
-    val effects: EffectActions = EffectActions(),
     val color: ColorActions = ColorActions(),
 )
 
@@ -119,7 +117,6 @@ fun ClipPanel(
                 EditorPanel.Speed -> SpeedPanel(clip, actions, fill)
                 EditorPanel.Shape -> ShapePanel(clip, actions, fill)
                 EditorPanel.Blend -> BlendPanel(scene, actions, fill)
-                EditorPanel.Effects -> EffectsPanel(scene, actions, fill)
                 EditorPanel.Color -> ColorPanel(scene, actions)
                 EditorPanel.Motion -> Unit
             }

@@ -42,10 +42,8 @@ internal fun EditorHost.open(tool: EditorTool) {
             openStabilize()
         }
 
-        EditorTool.Filters,
         EditorTool.Masks,
         EditorTool.Color,
-        EditorTool.Effects,
         EditorTool.Cutout,
         -> openPictureTool(tool, project, now)
 
@@ -79,12 +77,10 @@ internal fun EditorHost.open(tool: EditorTool) {
 /** The screens that change the chosen clip, which a double tap on one like it opens again. */
 private val OnClip = setOf(
     EditorTool.Text,
-    EditorTool.Filters,
     EditorTool.Color,
     EditorTool.Cutout,
     EditorTool.Masks,
     EditorTool.Speed,
-    EditorTool.Effects,
     EditorTool.Animate,
     EditorTool.Audio,
 )

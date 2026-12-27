@@ -20,7 +20,6 @@ import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.HslShift
 import tech.idct.clipra.core.model.HueRange
 import tech.idct.clipra.core.model.Layer
-import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
@@ -33,8 +32,8 @@ import kotlin.math.pow
 
 /**
  * Colour (#28) on the GPU, through the compositor that preview and export share: every patch
- * of a test card comes out as `ColorMath` grades it, for the adjustments, the HSL ranges, a
- * built-in look and an imported standard 33-point `.cube` file.
+ * of a test card comes out as `ColorMath` grades it, for the adjustments, the HSL ranges and
+ * an imported standard 33-point `.cube` file.
  */
 @RunWith(AndroidJUnit4::class)
 class ColorGoldenTest {
@@ -77,11 +76,6 @@ class ColorGoldenTest {
             ),
             tolerance = 3,
         )
-    }
-
-    @Test
-    fun aBuiltInLookRenders() {
-        check(ColorGrade(lut = Luts.builtInId("teal_orange")), tolerance = 4)
     }
 
     @Test
@@ -138,7 +132,7 @@ class ColorGoldenTest {
             override fun text(spec: TextSpec, card: Boolean, width: Int, height: Int): Bitmap? =
                 null
 
-            override fun lut(id: String): CubeLut? = Luts.builtIn(id) ?: library?.lut(id)
+            override fun lut(id: String): CubeLut? = library?.lut(id)
         }
         val timeline = ProjectRender.timeline(project, resolver, width = WIDTH, height = HEIGHT)
         assertTrue("the LUT resolves", grade.lut == null || timeline.layers[0].clips[0].lut != null)

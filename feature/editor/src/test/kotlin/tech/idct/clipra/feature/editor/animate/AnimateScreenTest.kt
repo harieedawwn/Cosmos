@@ -144,17 +144,17 @@ class AnimateScreenTest {
     }
 
     @Test
-    fun textHasItsOwnAnimationsAndNoLoop() {
+    fun textFadesAndHasNoLoop() {
         val card = Clip(
             "title",
             ClipType.TextCard,
             0,
             3_000_000,
             text = TextSpec("Day two"),
-            animation = Animation(enter = "typewriter"),
+            animation = Animation(enter = "fade"),
         )
         show(card)
-        compose.onNodeWithTag("animate-in:typewriter").assertIsSelected()
+        compose.onNodeWithTag("animate-in:fade").assertIsSelected()
         compose.onNodeWithTag("animate-loop").assertDoesNotExist()
     }
 

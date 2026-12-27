@@ -9,7 +9,9 @@ plugins {
 // clipraVersion=1.2.3, which gives versionName 1.2.3 and versionCode 10203, so every release goes
 // up. Other builds take it from version.txt, raised by 0.0.1 for every APK the user gets.
 val clipraVersion = providers.gradleProperty("clipraVersion").orNull?.trim()
-    ?: providers.fileContents(rootProject.layout.projectDirectory.file("version.txt")).asText.get().trim()
+    ?: providers.fileContents(
+        rootProject.layout.projectDirectory.file("version.txt"),
+    ).asText.get().trim()
 val (versionMajor, versionMinor, versionPatch) =
     Regex("""(\d{1,3})\.(\d{1,2})\.(\d{1,2})""").matchEntire(clipraVersion)
         ?.destructured?.toList()?.map(String::toInt)

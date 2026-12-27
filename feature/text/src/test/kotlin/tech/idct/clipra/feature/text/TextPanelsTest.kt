@@ -34,13 +34,15 @@ import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.Project
-import tech.idct.clipra.core.model.TextTemplates
+import tech.idct.clipra.core.model.TextColors
+import tech.idct.clipra.core.model.TextFonts
+import tech.idct.clipra.core.model.TextSpec
 import java.util.Locale
 
 /**
  * The Text panels of the tablet editor (#70, design/screens/tablet/TabletText.png): the library
  * on the left (300 dp, as the media bin) and the inspector on the right (320 dp), for "Day two"
- * on a black card with the Retro effect, typed in and coming in by Typewriter.
+ * on a black card with a shadow, typed in and fading in.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-mdpi")
@@ -48,8 +50,15 @@ class TextPanelsTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val card = TextTemplates.builtIn.first { it.id == "card" }.spec
-        .copy(text = "DAY TWO", effect = "retro")
+    private val card = TextSpec(
+        "DAY TWO",
+        font = TextFonts.BRICOLAGE,
+        weight = 800,
+        size = 0.09f,
+        color = TextColors.WHITE,
+        background = TextColors.BLACK,
+        effect = "shadow",
+    )
 
     private val clip = Clip(
         "day-two",
@@ -57,7 +66,7 @@ class TextPanelsTest {
         12_000_000,
         3_000_000,
         text = card,
-        animation = Animation(enter = "typewriter", exit = "fade"),
+        animation = Animation(enter = "fade", exit = "fade"),
     )
 
     private val project = Project(
@@ -71,9 +80,6 @@ class TextPanelsTest {
 
     private val library = TextLibraryActions(
         onAdd = { picked += "add" },
-        onTemplate = { picked += it.id },
-        onSave = { picked += "save" },
-        onDelete = { picked += "delete:$it" },
         onEffect = { picked += it },
     )
 
@@ -87,18 +93,7 @@ class TextPanelsTest {
                 ) {
                     TextLibrary(
                         spec = selected?.text,
-                        templates = TextTemplates.builtIn,
-                        actions = if (selected == null) {
-                            TextLibraryActions(
-                                library.onAdd,
-                                library.onTemplate,
-                                null,
-                                library.onDelete,
-                                library.onEffect,
-                            )
-                        } else {
-                            library
-                        },
+                        actions = library,
                         modifier = Modifier
                             .width(300.dp)
                             .fillMaxHeight(),
@@ -160,26 +155,23 @@ class TextPanelsTest {
     fun tabletText() {
         Locale.setDefault(Locale.US)
         show(clip)
-        compose.onNodeWithTag("template:card").assertIsSelected()
+        compose.onNodeWithTag("effect:shadow").assertIsSelected()
         compose.onNodeWithText("L3 · 3.0 s").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
 
-        compose.onNodeWithTag("template:title").performClick()
+        compose.onNodeWithTag("effect:outline").performClick()
         compose.onNodeWithTag("add-text").performClick()
-        assertEquals(listOf<Any?>("title", "add"), picked)
+        assertEquals(listOf<Any?>("outline", "add"), picked)
     }
 
-    /** With no text selected, a template makes new text and there is no look to save. */
     @Test
     fun nothingSelected() {
         Locale.setDefault(Locale.US)
         show(null)
-        compose.onNodeWithTag("save-template").assertDoesNotExist()
-        compose.onNodeWithTag("template:lower_third").performClick()
-        assertEquals(listOf<Any?>("lower_third"), picked)
-        compose.onNodeWithText(
-            "Select a text clip to change its look, or tap a template to add text in it.",
-        ).assertExists()
+        compose.onNodeWithTag("text-effects").assertDoesNotExist()
+        compose.onNodeWithText("Select text to change its style.").assertExists()
+        compose.onNodeWithTag("add-text").performClick()
+        assertEquals(listOf<Any?>("add"), picked)
     }
 
     /** The Vietnamese board, to see every label fits (#76). */

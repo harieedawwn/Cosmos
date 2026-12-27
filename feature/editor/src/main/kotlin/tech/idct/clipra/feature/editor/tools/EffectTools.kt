@@ -54,15 +54,6 @@ val EffectTools: List<EditTool> = listOf(
         panelFor(it, EditorPanel.Blend)
     },
     EditTool(
-        "effect",
-        R.string.editor_tool_effect,
-        ClipraIcons.Sparkle,
-        {
-            fits { it.takesEffects() }
-        },
-        EditorMessage.SelectPicture,
-    ) { panelFor(it, EditorPanel.Effects) },
-    EditTool(
         "color",
         R.string.editor_tool_color,
         ClipraIcons.ThreeColors,

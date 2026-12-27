@@ -42,7 +42,6 @@ import tech.idct.clipra.core.designsystem.pad.PadAxis
 import tech.idct.clipra.core.designsystem.pad.PrecisionPad
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ColorGrade
-import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.core.model.HslShift
 import tech.idct.clipra.core.model.HueRange
 import tech.idct.clipra.feature.editor.R
@@ -54,13 +53,11 @@ class ColorActions(
     val onLive: (clipId: String, ColorGrade) -> Unit = { _, _ -> },
     /** Balances the picture at the playhead by itself. */
     val onAuto: (clipId: String) -> Unit = {},
-    /** Gives the clip the look [type] at a strength, or none. */
-    val onLook: (clipId: String, type: String?, Float) -> Unit = { _, _, _ -> },
 )
 
-private enum class ColorTab { Adjust, Filter, Hsl, Curves }
+private enum class ColorTab { Adjust, Hsl, Curves }
 
-/** The clip's colours: by itself, by hand, with a look, by hue and by brightness. */
+/** The clip's colours: by itself, by hand, by hue and by brightness. */
 @Composable
 internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
     val clip = scene.clip
@@ -77,7 +74,6 @@ internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
         listOf(auto) + ColorTab.entries.map { entry ->
             val label = when (entry) {
                 ColorTab.Adjust -> R.string.editor_color_adjust
-                ColorTab.Filter -> R.string.editor_color_filter
                 ColorTab.Hsl -> R.string.editor_color_hsl
                 ColorTab.Curves -> R.string.editor_color_curves
             }
@@ -93,8 +89,6 @@ internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
         val modifier = Modifier.weight(1f)
         when (tab) {
             ColorTab.Adjust -> AdjustPart(grade, live, commit, modifier)
-
-            ColorTab.Filter -> LooksPart(scene, actions, modifier)
 
             ColorTab.Hsl -> HslPart(grade, live, commit, modifier)
 
@@ -200,58 +194,6 @@ private fun KindButton(kind: ColorKind, on: Boolean, modifier: Modifier, onClick
         )
     }
 }
-
-/** The looks as pictures of the clip, and how much of the chosen one shows. */
-@Composable
-private fun LooksPart(scene: PanelScene, actions: PanelActions, modifier: Modifier) {
-    val clip = scene.clip
-    val pictures = actions.effects.pictures(scene.project, clip, scene::clipTimeUs)
-    val look = clip.look
-    val strength = look?.strength ?: Filters.DEFAULT_STRENGTH
-    LazyRow(
-        modifier = Modifier
-            .padding(top = 8.dp)
-            .testTag("looks"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(listOf("") + Filters.looks, key = { it }) { type ->
-            val none = type.isEmpty()
-            EffectTile(
-                name = if (none) {
-                    stringResource(R.string.editor_filter_off)
-                } else {
-                    actions.effects.name(type)
-                },
-                picture = pictures[type],
-                selected = look?.type.orEmpty() == type,
-                type = type.ifEmpty { "none" },
-                modifier = Modifier.width(72.dp),
-            ) { actions.color.onLook(clip.id, type.ifEmpty { null }, strength) }
-        }
-    }
-    if (look == null) return
-    PrecisionPad(
-        label = stringResource(R.string.editor_effect_strength),
-        value = strength * 100,
-        axis = STRENGTH,
-        text = { "${it.roundToInt()} %" },
-        onCommit = { actions.color.onLook(clip.id, look.type, it / 100) },
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        onChange = { moved ->
-            val live = clip.effects.map {
-                if (it.type == look.type) it.copy(strength = moved / 100) else it
-            }
-            actions.effects.onLive(clip.id, live)
-        },
-    )
-}
-
-/** The clip's look: the first of its effects that is one. */
-internal val Clip.look get() = effects.firstOrNull { it.type in Filters.looks }
-
-private val STRENGTH = PadAxis(0f..100f, 80f, unit = 0.5f, snaps = listOf(50f), step = 1f)
 
 @Composable
 private fun HslPart(

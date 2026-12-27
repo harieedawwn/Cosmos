@@ -58,7 +58,6 @@ import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Format
 import tech.idct.clipra.feature.editor.arrange.ArrangePanel
 import tech.idct.clipra.feature.editor.find.FindPanel
-import tech.idct.clipra.feature.editor.find.Names
 import tech.idct.clipra.feature.editor.find.commands
 import tech.idct.clipra.feature.editor.frame.EditorFrame
 import tech.idct.clipra.feature.editor.frame.FrameLine
@@ -104,7 +103,6 @@ fun EditorScreen(
     pictures: TrackPictures = remember { TrackPictures(null, null) },
     panel: EditorPanel? = null,
     panelActions: PanelActions = PanelActions(onClose = {}),
-    names: Names = Names(),
     /** The look of a clip is being given to the ones tapped. */
     givingLook: Boolean = false,
 ) {
@@ -184,7 +182,7 @@ fun EditorScreen(
         if (finding) {
             val context = ToolContext(project, state.selectedClipId, state.canPaste)
             FindPanel(
-                commands(context, effect, names, callbacks) {
+                commands(context, effect, callbacks) {
                     arranging = if (effect) Bar.Effect else Bar.Edit
                 },
                 callbacks.quick.onChange,
@@ -193,6 +191,7 @@ fun EditorScreen(
         }
         Messages(
             state.message,
+            state.messageAbout,
             callbacks.onDismissMessage,
             Modifier
                 .align(Alignment.BottomCenter)
@@ -226,9 +225,14 @@ private fun Modifier.quickHands(callbacks: EditorCallbacks): Modifier {
 
 /** What went wrong, or what to do next, for a moment over the timeline. */
 @Composable
-private fun Messages(message: EditorMessage?, onDismiss: () -> Unit, modifier: Modifier) {
+private fun Messages(
+    message: EditorMessage?,
+    about: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier,
+) {
     val snackbar = remember { SnackbarHostState() }
-    val text = message?.let { stringResource(it.textRes()) }
+    val text = message?.let { stringResource(it.textRes(), about) }
     LaunchedEffect(text) {
         if (text != null) {
             snackbar.showSnackbar(text)

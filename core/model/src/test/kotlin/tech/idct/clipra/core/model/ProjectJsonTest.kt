@@ -56,7 +56,7 @@ class ProjectJsonTest {
                             listOf(Keyframe(0, 0f), Keyframe(400_000, 1f, Easing.Linear)),
                         ),
                         blend = BlendMode.Screen,
-                        effects = listOf(Effect("warm", 0.8f)),
+                        effects = listOf(Effect("blur", 0.8f)),
                         audio = AudioSettings(volume = 1.2f, loudnessTarget = -14),
                     ),
                 ),

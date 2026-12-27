@@ -2,12 +2,8 @@ package tech.idct.clipra.core.engine.render
 
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
-import android.graphics.Shader
 import android.text.StaticLayout
 import android.text.TextPaint
 import tech.idct.clipra.core.model.TextColors
@@ -17,7 +13,7 @@ import kotlin.math.max
 /**
  * Draws a laid-out text in its effect (#32), as the design's CSS draws it (Text board): text
  * shadows, the last listed first, as copies of the letters moved and blurred; strokes over the
- * letters; boxes and marker bands behind each line; a gradient across the text. Sizes are in
+ * letters; a box behind each line. Sizes are in
  * ems of the text (the design's pixels at its 30 px preview), so an effect scales with it.
  */
 internal class TextEffectPainter(
@@ -44,69 +40,11 @@ internal class TextEffectPainter(
                 fill(canvas, text)
             }
 
-            "glow" -> {
-                shadow(canvas, 0f, 0f, 16f, 0xB3FFD23F.toInt())
-                shadow(canvas, 0f, 0f, 6f, 0xF2FFD23F.toInt())
-                fill(canvas, WHITE)
-            }
-
-            "neon" -> {
-                shadow(canvas, 0f, 0f, 22f, 0xFFB000FF.toInt())
-                shadow(canvas, 0f, 0f, 10f, PINK)
-                shadow(canvas, 0f, 0f, 3f, PINK)
-                fill(canvas, 0xFFFFE9F7.toInt())
-            }
-
             "box" -> {
                 // White on a yellow card, where yellow would vanish.
                 val box = if (card && spec.background == TextColors.YELLOW) WHITE else YELLOW
-                lines(canvas, box, padding = 0.18f * DESIGN_EM, radius = 4f, fromTop = 0f)
+                lines(canvas, box, padding = 0.18f * DESIGN_EM, radius = 4f)
                 fill(canvas, INK)
-            }
-
-            "gradient" -> gradient(canvas)
-
-            "extrude" -> {
-                shadow(canvas, 5f, 6f, 8f, 0x80000000.toInt())
-                shadow(canvas, 4f, 4f, 0f, 0xFF846300.toInt())
-                shadow(canvas, 3f, 3f, 0f, 0xFF9C7600.toInt())
-                shadow(canvas, 2f, 2f, 0f, 0xFFB38800.toInt())
-                shadow(canvas, 1f, 1f, 0f, 0xFFC99A00.toInt())
-                fill(canvas, YELLOW)
-            }
-
-            "glitch" -> {
-                shadow(canvas, 2f, 0f, 0f, 0xFFFF2D55.toInt())
-                shadow(canvas, -2f, 0f, 0f, 0xFF00E5FF.toInt())
-                fill(canvas, text)
-            }
-
-            "hollow" -> {
-                // A stroke twice as wide with the letters cut out of it, on a layer of its own
-                // so the card shows through.
-                val layer = canvas.saveLayer(null, null)
-                stroke(canvas, text, 3f)
-                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
-                fill(canvas, text)
-                paint.xfermode = null
-                canvas.restoreToCount(layer)
-            }
-
-            "retro" -> {
-                shadow(canvas, 6f, 6f, 0f, 0xFF3D5AFE.toInt())
-                shadow(canvas, 3f, 3f, 0f, ORANGE)
-                fill(canvas, YELLOW)
-            }
-
-            "marker" -> {
-                lines(
-                    canvas,
-                    0xD9FF5A36.toInt(),
-                    padding = 0.1f * DESIGN_EM,
-                    radius = 0f,
-                    fromTop = 0.58f,
-                )
-                fill(canvas, text)
             }
 
             else -> fill(canvas, text)
@@ -150,8 +88,8 @@ internal class TextEffectPainter(
         paint.maskFilter = null
     }
 
-    /** Behind each line: a box from [fromTop] of its height down, [padding] wider each side. */
-    private fun lines(canvas: Canvas, color: Int, padding: Float, radius: Float, fromTop: Float) {
+    /** Behind each line: a box, [padding] wider each side. */
+    private fun lines(canvas: Canvas, color: Int, padding: Float, radius: Float) {
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
         val pad = px(padding)
         val corner = px(radius)
@@ -160,23 +98,12 @@ internal class TextEffectPainter(
             val bottom = layout.getLineBottom(line).toFloat()
             val rect = RectF(
                 layout.getLineLeft(line) - pad,
-                top + (bottom - top) * fromTop,
+                top,
                 layout.getLineRight(line) + pad,
                 bottom,
             )
             canvas.drawRoundRect(rect, corner, corner, fillPaint)
         }
-    }
-
-    /** The letters filled with the design's yellow-to-orange, across the text. */
-    private fun gradient(canvas: Canvas) {
-        val left = (0 until layout.lineCount).minOf { layout.getLineLeft(it) }
-        val right = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
-        paint.style = Paint.Style.FILL
-        paint.color = WHITE
-        paint.shader = LinearGradient(left, 0f, right, 0f, YELLOW, ORANGE, Shader.TileMode.CLAMP)
-        layout.draw(canvas)
-        paint.shader = null
     }
 
     private companion object {
@@ -186,7 +113,6 @@ internal class TextEffectPainter(
         const val WHITE = 0xFFFFFFFF.toInt()
         const val YELLOW = 0xFFFFD23F.toInt()
         const val ORANGE = 0xFFFF5A36.toInt()
-        const val PINK = 0xFFFF4FD8.toInt()
         const val INK = 0xFF141210.toInt()
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,7 +14,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -34,8 +32,6 @@ import tech.idct.clipra.core.model.TextAlign
 import tech.idct.clipra.core.model.TextColors
 import tech.idct.clipra.core.model.TextFonts
 import tech.idct.clipra.core.model.TextSpec
-import tech.idct.clipra.core.model.TextTemplate
-import tech.idct.clipra.core.model.TextTemplates
 import java.util.Locale
 
 /** The Text board: "Day two" on a black card (design/screens/phone/Text.png). */
@@ -110,25 +106,25 @@ class TextScreenTest {
         assertEquals(TextAlign.End, specs.last().align)
     }
 
-    /** None and the 11 text effects (#32), drawn by the clip's renderer; Retro as in the design. */
+    /** None, outline, shadow and background (#32), drawn by the clip's renderer. */
     @Test
     fun textEffects() {
-        show(card.copy(text = "Day two", effect = "retro"))
-        compose.onNodeWithTag("effect:retro").performScrollTo().assertIsSelected()
+        show(card.copy(text = "Day two", effect = "shadow"))
+        compose.onNodeWithTag("effect:shadow").performScrollTo().assertIsSelected()
         compose.onNodeWithTag("text-effects").captureRoboImage(roborazziOptions = options)
-        compose.onNodeWithTag("effect:neon").performClick()
-        assertEquals("neon", specs.last().effect)
+        compose.onNodeWithTag("effect:outline").performClick()
+        assertEquals("outline", specs.last().effect)
         compose.onNodeWithTag("effect:none").performClick()
         assertEquals(null, specs.last().effect)
     }
 
-    /** Animation in and out (#33): Typewriter as in the design. */
+    /** Animation in and out (#33). */
     @Test
     fun textAnimations() {
         val animated = mutableListOf<Animation>()
         val spec = card.copy(text = "Day two")
         val project = project(spec).let { p ->
-            val clip = p.layers[2].clips[0].copy(animation = Animation(enter = "typewriter"))
+            val clip = p.layers[2].clips[0].copy(animation = Animation(enter = "fade"))
             p.copy(layers = p.layers.take(2) + p.layers[2].copy(clips = listOf(clip)))
         }
         compose.setContent {
@@ -146,7 +142,7 @@ class TextScreenTest {
                 )
             }
         }
-        compose.onNodeWithTag("text-in:typewriter").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("text-in:fade").performScrollTo().assertIsSelected()
         // The Length of In (#332): 0.6 s until one is picked; none for Out while it is None.
         compose.onNodeWithTag("text-in-length").performScrollTo().assertTextContains("0.6 s")
         compose.onNodeWithTag("text-out-length").assertDoesNotExist()
@@ -156,9 +152,9 @@ class TextScreenTest {
         compose.onNodeWithTag("text-in-length:5000000").assertDoesNotExist()
         compose.onNodeWithTag("text-in-length:1500000")
             .performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(Animation(enter = "typewriter", enterUs = 1_500_000), animated.last())
+        assertEquals(Animation(enter = "fade", enterUs = 1_500_000), animated.last())
         compose.onNodeWithTag("text-out:fade").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(Animation(enter = "typewriter", exit = "fade"), animated.last())
+        assertEquals(Animation(enter = "fade", exit = "fade"), animated.last())
         compose.onNodeWithTag("text-in:none").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(Animation(), animated.last())
     }
@@ -196,7 +192,7 @@ class TextScreenTest {
     fun textOutLengthIsItsOwn() {
         val animated = mutableListOf<Animation>()
         showAnimated(
-            Animation(enter = "typewriter", exit = "fade", enterUs = 1_200_000),
+            Animation(enter = "fade", exit = "fade", enterUs = 1_200_000),
             onAnimation = { animated += it },
         )
         compose.onNodeWithTag("text-in-length").performScrollTo().assertTextContains("1.2 s")
@@ -208,7 +204,7 @@ class TextScreenTest {
         compose.onNodeWithTag("text-out-length:1000000")
             .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(
-            Animation(enter = "typewriter", exit = "fade", enterUs = 1_200_000, exitUs = 1_000_000),
+            Animation(enter = "fade", exit = "fade", enterUs = 1_200_000, exitUs = 1_000_000),
             animated.last(),
         )
     }
@@ -216,7 +212,7 @@ class TextScreenTest {
     /** When nothing fits, the field opens no menu (#351). */
     @Test
     fun textLengthFieldIsDisabledWhenNothingFits() {
-        showAnimated(Animation(enter = "typewriter", exit = "fade"), durationUs = 150_000)
+        showAnimated(Animation(enter = "fade", exit = "fade"), durationUs = 150_000)
         compose.onNodeWithTag("text-out-length").performScrollTo().assertTextContains("0.08 s")
         compose.onNodeWithTag("text-out-length").assertIsNotEnabled()
     }
@@ -224,53 +220,8 @@ class TextScreenTest {
     /** Two decimals for a length that is not a whole tenth (#351). */
     @Test
     fun textLengthShowsTwoDecimalsWhenNotATenth() {
-        showAnimated(Animation(enter = "typewriter", enterUs = 250_000))
+        showAnimated(Animation(enter = "fade", enterUs = 250_000))
         compose.onNodeWithTag("text-in-length").performScrollTo().assertTextContains("0.25 s")
-    }
-
-    /**
-     * Templates (#34): the board's six, drawn in their looks, and a saved one; a tap applies,
-     * "Save as template" keeps the look, a long press deletes a saved one.
-     */
-    @Test
-    fun textTemplates() {
-        val applied = mutableListOf<TextTemplate>()
-        val deleted = mutableListOf<String>()
-        var saves = 0
-        val saved = TextTemplate("saved:1", card.copy(text = "Sunset", effect = "neon"))
-        // The clip already has Text card's look, with its own words.
-        val spec = TextTemplates.builtIn[0].spec.copy(text = "Day two")
-        val project = project(spec)
-        compose.setContent {
-            ClipraTheme {
-                TextScreen(
-                    state = TextUiState(project, project.layers[2].clips[0], loaded = true),
-                    draft = spec.text,
-                    actions = TextActions(
-                        onBack = {},
-                        onDraft = {},
-                        onSpec = {},
-                        onTemplate = { applied += it },
-                        onSaveTemplate = { saves++ },
-                        onDeleteTemplate = { deleted += it },
-                    ),
-                    preview = {},
-                    templates = TextTemplates.builtIn + saved,
-                )
-            }
-        }
-        compose.onNodeWithTag("template:card").assertIsSelected()
-        compose.onNodeWithTag("save-template").performScrollTo()
-        compose.onNodeWithTag("text-templates").captureRoboImage(roborazziOptions = options)
-        compose.onNodeWithTag("template:lower_third").performClick()
-        assertEquals("lower_third", applied.last().id)
-        compose.onNodeWithTag("save-template").performClick()
-        assertEquals(1, saves)
-        compose.onNodeWithTag("template:saved:1").performTouchInput { longClick() }
-        assertEquals(listOf("saved:1"), deleted)
-        // Built-ins can't be deleted.
-        compose.onNodeWithTag("template:title").performTouchInput { longClick() }
-        assertEquals(listOf("saved:1"), deleted)
     }
 
     /** The design state in Vietnamese, to see that every label fits (#76). */

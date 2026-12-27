@@ -32,13 +32,8 @@ import tech.idct.clipra.core.model.edit.PasteColor
 import tech.idct.clipra.core.model.edit.SetColor
 import javax.inject.Inject
 
-/**
- * A LUT the LUT tab offers: a built-in look (named by its id) or an imported file (by its
- * file name), with the two colours of its swatch.
- */
-data class LutChoice(val id: String, val name: String?, val swatch: List<Int>) {
-    val builtIn: Boolean get() = id.startsWith(Luts.BUILT_IN)
-}
+/** An imported LUT, by its file's name, with the two colours of its swatch. */
+data class LutChoice(val id: String, val name: String, val swatch: List<Int>)
 
 /** What the Color board shows: the clip, its grade and the LUTs to pick from. */
 data class ColorUiState(
@@ -166,11 +161,7 @@ class ColorViewModel @Inject constructor(
 
     private suspend fun loadLuts() {
         val luts = withContext(Dispatchers.IO) {
-            val builtIn = Luts.builtInNames.map { name ->
-                val id = Luts.builtInId(name)
-                LutChoice(id, null, swatch(Luts.builtIn(id)))
-            }
-            builtIn + library.list().map { LutChoice(it.id, it.name, swatch(library.lut(it.id))) }
+            library.list().map { LutChoice(it.id, it.name, swatch(library.lut(it.id))) }
         }
         mutableState.update { it.copy(luts = luts) }
     }

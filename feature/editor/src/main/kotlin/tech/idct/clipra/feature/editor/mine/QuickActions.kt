@@ -16,9 +16,8 @@ class QuickActions(
     val onCopyLook: () -> Unit = {},
     val onLookForAll: () -> Unit = {},
     val onLookDone: () -> Unit = {},
-    /** Gives the chosen clip an effect or a look, or its cut a transition. */
-    val onEffect: (type: String) -> Unit = {},
-    val onTransition: (type: String) -> Unit = {},
+    /** Joins the cut at the chosen clip, or the nearest one, with a transition; null for none. */
+    val onTransition: (type: String?) -> Unit = {},
     /** Says what a command found by its name still needs. */
     val onSay: (EditorMessage) -> Unit = {},
     val onChange: (change: (MyCosmos) -> MyCosmos) -> Unit = {},

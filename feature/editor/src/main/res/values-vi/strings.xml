@@ -31,7 +31,6 @@
     <string name="editor_tool_audio">Âm thanh</string>
     <string name="editor_tool_text">Chữ</string>
     <string name="editor_tool_layers">Các layer</string>
-    <string name="editor_tool_filters">Filter</string>
     <string name="editor_tool_transitions">Chuyển cảnh</string>
     <string name="editor_tool_captions">Phụ đề</string>
     <string name="editor_tool_transcript">Cắt theo lời</string>
@@ -49,8 +48,6 @@
     <string name="editor_tool_freeze">Dừng hình</string>
     <string name="editor_tool_speed">Tốc độ</string>
     <string name="editor_tool_stabilize">Chống rung</string>
-    <string name="editor_tool_effects">Hiệu ứng</string>
-    <string name="editor_timeline_fx">FX %1$d</string>
     <string name="editor_tool_reverse">Đảo ngược</string>
     <string name="editor_tool_extract">Tách tiếng</string>
     <string name="editor_tool_replace">Thay clip</string>
@@ -61,6 +58,7 @@
     <string name="editor_message_out_of_range">Không cắt được ở đây</string>
     <string name="editor_message_not_available">Clip này không dùng được lệnh đó</string>
     <string name="editor_message_import_failed">Không đọc được tệp đó</string>
+    <string name="editor_message_no_decoder">Máy này không đọc được video %1$s</string>
     <string name="editor_message_needs_picture">Hãy thêm video hoặc ảnh trước</string>
     <string name="editor_message_needs_cut">Đặt hai clip sát nhau để thêm chuyển cảnh</string>
     <string name="editor_layers_title">Layer</string>
@@ -174,13 +172,6 @@
     <string name="editor_animation_ken_burns">Ken Burns</string>
     <string name="editor_animation_shake">Rung</string>
     <string name="editor_animation_pulse">Nhịp đập</string>
-    <string name="editor_animation_typewriter">Gõ chữ</string>
-    <string name="editor_animation_fade_up">Hiện lên</string>
-    <string name="editor_animation_pop">Bật ra</string>
-    <string name="editor_animation_slide">Trượt</string>
-    <string name="editor_animation_bounce">Nảy</string>
-    <string name="editor_animation_wave">Sóng</string>
-    <string name="editor_animation_glitch">Glitch</string>
     <string name="editor_add_voiceover">Thu âm</string>
     <string name="editor_clip_voiceover">Lời thu</string>
     <string name="editor_voiceover_title">Thu âm</string>
@@ -222,8 +213,6 @@
     <string name="editor_tablet_tab_audio">Tiếng</string>
     <string name="editor_tablet_tab_speed">Tốc độ</string>
     <string name="editor_tablet_tab_animate">Động</string>
-    <string name="editor_tablet_clip_effects">Hiệu ứng của clip</string>
-    <string name="editor_tablet_add_effect">Thêm hiệu ứng</string>
     <string name="editor_tablet_grade">Chỉnh màu clip này</string>
     <string name="editor_tablet_auto">Tự động</string>
     <string name="editor_tablet_reset">Đặt lại</string>
@@ -233,11 +222,6 @@
     <string name="editor_tablet_temperature">Nhiệt màu</string>
     <string name="editor_tablet_lut">LUT</string>
     <string name="editor_tablet_lut_none">Không</string>
-    <string name="editor_tablet_lut_teal_orange">Teal and orange</string>
-    <string name="editor_tablet_lut_warm_film">Warm film</string>
-    <string name="editor_tablet_lut_cool_night">Cool night</string>
-    <string name="editor_tablet_lut_silver_mono">Silver mono</string>
-    <string name="editor_tablet_lut_faded">Faded</string>
     <plurals name="editor_tablet_paste_grade">
         <item quantity="other">Dán màu cho %d clip</item>
     </plurals>
@@ -309,7 +293,6 @@
     <string name="editor_layer_row">%1$s, layer L%2$d</string>
     <string name="editor_tool_motion">Chuyển động</string>
     <string name="editor_tool_shape">Shape</string>
-    <string name="editor_tool_effect">Effect</string>
     <string name="editor_tool_hide">Ẩn</string>
     <string name="editor_tool_show">Hiện</string>
     <string name="editor_tool_lock">Khóa</string>
@@ -340,7 +323,6 @@
     <string name="editor_panel_opacity">Độ mờ đục</string>
     <string name="editor_color_auto">Tự động</string>
     <string name="editor_color_adjust">Chỉnh</string>
-    <string name="editor_color_filter">Filter</string>
     <string name="editor_color_hsl">HSL</string>
     <string name="editor_color_curves">Curves</string>
     <string name="editor_color_light">Ánh sáng</string>
@@ -362,15 +344,6 @@
     <string name="editor_hue_purples">Tím</string>
     <string name="editor_hue_magentas">Hồng</string>
     <string name="editor_tone_point">Điểm %d của đường cong</string>
-    <string name="editor_effect_search">Tìm effect</string>
-    <string name="editor_effect_strength">Độ mạnh</string>
-    <string name="editor_effect_block">Cỡ ô</string>
-    <string name="editor_effect_none">Không có effect nào tên vậy</string>
-    <string name="editor_effect_list">Tất cả effect</string>
-    <string name="editor_effect_remove">Xóa effect</string>
-    <string name="editor_effect_on">Bật</string>
-    <string name="editor_effect_off">Tắt</string>
-    <string name="editor_filter_off">Không</string>
     <string name="editor_message_silent_video">Video này không có tiếng</string>
     <string name="editor_tool_copy_look">Chép kiểu</string>
     <string name="editor_look_tap">Chạm clip nhận màu và hiệu ứng</string>
@@ -400,7 +373,9 @@
     <string name="editor_find">Tìm lệnh</string>
     <string name="editor_find_none">Không có lệnh nào tên như vậy</string>
     <string name="editor_find_tool">Công cụ</string>
-    <string name="editor_find_effect">Hiệu ứng</string>
-    <string name="editor_find_filter">Filter</string>
-    <string name="editor_find_transition">Chuyển cảnh</string>
+    <string name="editor_transition_dissolve">Mờ dần</string>
+    <string name="editor_transition_fade_black">Qua màn đen</string>
+    <string name="editor_transition_none">Cắt thẳng</string>
+    <string name="editor_transition_length">Độ dài</string>
+    <string name="editor_tablet_lut_pick">File LUT…</string>
 </resources>

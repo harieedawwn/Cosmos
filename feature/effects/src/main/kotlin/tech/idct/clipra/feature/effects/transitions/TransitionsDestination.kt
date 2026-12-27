@@ -12,16 +12,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tech.idct.clipra.core.designsystem.component.VideoSurface
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.model.Transitions
-import tech.idct.clipra.feature.effects.common.TILE_HEIGHT
-import kotlin.math.roundToInt
 
 /**
  * The Transitions screen on the editor's open project: the preview rests on the cut, halfway
@@ -63,21 +58,12 @@ internal fun TransitionsDestination(
         return
     }
 
-    val density = LocalDensity.current
-    val window = LocalWindowInfo.current.containerSize
-    LaunchedEffect(state.project != null) {
-        val height = with(density) { TILE_HEIGHT.roundToPx() }
-        val width = ((window.width - with(density) { 64.dp.roundToPx() }) / 5f).roundToInt()
-        viewModel.loadThumbnails(width.coerceAtLeast(height), height)
-    }
-
     TransitionsScreen(
         state = state,
         durationUs = liveDuration ?: state.transition?.durationUs
             ?: Transitions.DEFAULT_DURATION_US,
         actions = TransitionsActions(
             onBack = onDone,
-            onCategory = viewModel::category,
             onPick = viewModel::pick,
             onDuration = { liveDuration = it },
             onDurationDone = { liveDuration?.let(viewModel::setDuration) },

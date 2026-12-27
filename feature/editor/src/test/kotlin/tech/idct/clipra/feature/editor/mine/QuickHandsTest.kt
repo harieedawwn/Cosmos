@@ -81,7 +81,6 @@ class QuickHandsTest {
             onOriginal = { calls += "original:$it" },
             onLoop = { calls += "loop" },
             onJump = { calls += "jump:$it" },
-            onEffect = { calls += "effect:$it" },
             onTransition = { calls += "transition:$it" },
             onSay = { calls += "say:$it" },
             onChange = { mine = it(mine) },
@@ -362,7 +361,7 @@ class QuickHandsTest {
         compose.onNodeWithTag("find-open").performClick()
         compose.onNodeWithTag("find-field").performTextInput("dissolve")
         compose.waitForIdle()
-        compose.onNodeWithTag("found:transition:dissolve").performClick()
+        compose.onNodeWithTag("found:tool:dissolve").performClick()
         assertEquals("transition:dissolve", calls.last())
     }
 

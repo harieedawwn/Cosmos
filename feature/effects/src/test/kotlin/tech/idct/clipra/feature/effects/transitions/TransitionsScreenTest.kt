@@ -31,7 +31,7 @@ import tech.idct.clipra.core.model.Transitions
 import tech.idct.clipra.core.model.cutAfter
 import java.util.Locale
 
-/** The Transitions board with Whip pan on the cut (design/screens/phone/Transitions.png). */
+/** The Transitions board with a dissolve on the cut. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
 class TransitionsScreenTest {
@@ -41,7 +41,7 @@ class TransitionsScreenTest {
     private fun video(id: String, start: Long) =
         Clip(id, ClipType.Video, start, 4_000_000, MediaRef(id, 0, 4_000_000))
 
-    private val transition = Transition("t", "L1", 4_000_000, "whip-pan", 600_000)
+    private val transition = Transition("t", "L1", 4_000_000, "dissolve", 600_000)
 
     private val project = Project(
         id = "lisbon",
@@ -56,22 +56,10 @@ class TransitionsScreenTest {
         transitions = listOf(transition),
     )
 
-    // Stand-ins for the live thumbnails, which need GL: half sky, half tram.
-    private val thumbnails = (listOf("") + Transitions.all).associateWith {
-        val bitmap = Bitmap.createBitmap(124, 96, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawRect(0f, 0f, 62f, 96f, Paint().apply { color = 0xFF6B4D7A.toInt() })
-        canvas.drawRect(62f, 0f, 124f, 96f, Paint().apply { color = 0xFF2F6FA8.toInt() })
-        bitmap
-    }
-
     private val picked = mutableListOf<String?>()
     private val easings = mutableListOf<Easing>()
 
-    private fun show(
-        category: TransitionCategory = TransitionCategory.All,
-        locale: Locale = Locale.US,
-    ) {
+    private fun show(locale: Locale = Locale.US) {
         Locale.setDefault(locale)
         compose.setContent {
             ClipraTheme {
@@ -81,13 +69,10 @@ class TransitionsScreenTest {
                         cut = project.cutAfter("sunset"),
                         transition = transition,
                         loaded = true,
-                        category = category,
-                        thumbnails = thumbnails,
                     ),
                     durationUs = 600_000,
                     actions = TransitionsActions(
                         onBack = {},
-                        onCategory = {},
                         onPick = { picked += it },
                         onDuration = {},
                         onDurationDone = {},
@@ -106,16 +91,15 @@ class TransitionsScreenTest {
     )
 
     @Test
-    fun allTransitions() {
+    fun theTwoTransitions() {
         show()
         compose.onNodeWithText("sunset.mp4 → tram.mp4").assertExists()
         compose.onNodeWithText("0.6 s · midpoint").assertExists()
-        compose.onNodeWithTag("transition:whip-pan").assertIsSelected()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
 
-        compose.onNodeWithTag("transition:iris").performClick()
-        compose.onNodeWithTag("transition:none").performClick()
-        assertEquals(listOf("iris", null), picked)
+        compose.onNodeWithText("Through black").performClick()
+        compose.onNodeWithText("None").performClick()
+        assertEquals(listOf("fade-black", null), picked)
         compose.onNodeWithText("Linear").performClick()
         assertEquals(listOf(Easing.Linear), easings)
     }
@@ -123,16 +107,8 @@ class TransitionsScreenTest {
     /** The design state in Vietnamese, to see that every label fits (#76). */
     @Test
     @Config(qualifiers = "vi-w390dp-h844dp-xhdpi")
-    fun allTransitionsInVietnamese() {
+    fun theTwoTransitionsInVietnamese() {
         show(locale = Locale.forLanguageTag("vi-VN"))
-        compose.onRoot().captureRoboImage(roborazziOptions = options)
-    }
-
-    @Test
-    fun motion() {
-        show(TransitionCategory.Motion)
-        compose.onNodeWithTag("transition:cube").assertExists()
-        compose.onNodeWithTag("transition:dissolve").assertDoesNotExist()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
     }
 }

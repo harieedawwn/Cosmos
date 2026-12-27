@@ -24,7 +24,6 @@ import tech.idct.clipra.core.engine.preview.PreviewPlayer
 @Composable
 internal fun TextDestination(onDone: () -> Unit, viewModel: TextViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val templates by viewModel.templates.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val player = remember { PreviewPlayer(context, viewModel.mediaCache) }
     DisposableEffect(player) { onDispose { player.release() } }
@@ -58,21 +57,11 @@ internal fun TextDestination(onDone: () -> Unit, viewModel: TextViewModel = hilt
     TextScreen(
         state = state,
         draft = draft,
-        templates = templates,
         actions = TextActions(
             onBack = finish,
             onDraft = { draft = it },
             onSpec = { viewModel.setSpec(it.copy(text = draft)) },
             onAnimation = viewModel::setAnimation,
-            onTemplate = {
-                commitDraft()
-                viewModel.applyTemplate(it)
-            },
-            onSaveTemplate = {
-                commitDraft()
-                viewModel.saveTemplate()
-            },
-            onDeleteTemplate = viewModel::deleteTemplate,
         ),
         preview = {
             VideoSurface(

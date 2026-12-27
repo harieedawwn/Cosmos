@@ -171,12 +171,7 @@ private fun Brand(actions: HomeActions, onImport: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Logo(actions.onFeedback)
-        Text(
-            text = stringResource(R.string.home_brand),
-            style = ClipraTheme.typography.brand,
-            color = ClipraTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f),
-        )
+        BrandName(Modifier.weight(1f))
         MoreMenu(actions, onImport)
     }
 }

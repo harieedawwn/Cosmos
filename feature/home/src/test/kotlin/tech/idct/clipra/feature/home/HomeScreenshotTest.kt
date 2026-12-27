@@ -1,5 +1,6 @@
 package tech.idct.clipra.feature.home
 
+import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,11 +10,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.data.project.ProjectSummary
 import tech.idct.clipra.core.designsystem.ClipraTheme
@@ -123,6 +127,16 @@ class HomeScreenshotTest(private val width: Int, private val fontScale: Float) {
     fun homeWithoutProjects() {
         show { emptyList() }
         save("home_empty")
+    }
+
+    @Test
+    fun theVersionIsUnderTheName() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).versionName =
+            "1.2.3"
+        show { projects }
+        compose.onNodeWithTag("home-version").assertTextEquals("1.2.3")
+        save("home_version")
     }
 
     /** Everything the old home led to is one or two taps away. */

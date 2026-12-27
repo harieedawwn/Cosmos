@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="effects_title_filters">Filters</string>
     <string name="effects_title_transitions">Transitions</string>
     <string name="effects_title_masks">Masks</string>
     <string name="effects_title_color">Color</string>
@@ -8,89 +7,29 @@
     <string name="effects_title_reframe">Auto-reframe</string>
 
     <!-- Filters (#25) -->
-    <plurals name="effects_filters_subtitle">
-        <item quantity="one">%1$s · %2$d filter</item>
-        <item quantity="other">%1$s · %2$d filters</item>
-    </plurals>
     <string name="effects_done">Done</string>
-    <string name="effects_filter_strength">%d%% strength</string>
-    <string name="effects_compare">Hold to compare with the original</string>
-    <string name="effects_category_all">All</string>
-    <string name="effects_category_looks">Looks</string>
-    <string name="effects_category_stylized">Stylized</string>
     <string name="effects_apply_to_all">Apply to all</string>
     <string name="effects_strength">Strength</string>
-    <string name="effects_filter_none">None</string>
-    <string name="effects_filter_vivid">Vivid</string>
-    <string name="effects_filter_warm">Warm</string>
-    <string name="effects_filter_cool">Cool</string>
-    <string name="effects_filter_cinematic">Cinematic</string>
-    <string name="effects_filter_matte">Matte</string>
-    <string name="effects_filter_mono">Mono</string>
-    <string name="effects_filter_noir">Noir</string>
-    <string name="effects_filter_sepia">Sepia</string>
-    <string name="effects_filter_vintage">Vintage</string>
-    <string name="effects_filter_film">Film</string>
-    <string name="effects_filter_night">Night</string>
-    <string name="effects_filter_neon">Neon</string>
-    <string name="effects_filter_pastel">Pastel</string>
-    <string name="effects_filter_mosaic">Mosaic</string>
-    <string name="effects_filter_blur">Blur</string>
-    <string name="effects_filter_glitch">Glitch</string>
-    <string name="effects_filter_vhs">VHS</string>
-    <string name="effects_filter_grain">Grain</string>
-    <string name="effects_filter_vignette">Vignette</string>
-    <string name="effects_filter_rgb_split">RGB split</string>
-    <string name="effects_filter_light_leak">Light leak</string>
-    <string name="effects_filter_halftone">Halftone</string>
-    <string name="effects_filter_duotone">Duotone</string>
-    <string name="effects_filter_soft_glow">Soft glow</string>
 
     <!-- Transitions (#26) -->
     <string name="effects_transition_title">Transition</string>
     <string name="effects_transition_subtitle">%1$s → %2$s</string>
     <string name="effects_transition_meta">%1$s s · midpoint</string>
     <string name="effects_transition_play">Play the transition</string>
-    <string name="effects_category_basic">Basic</string>
-    <string name="effects_category_motion">Motion</string>
     <string name="effects_duration">Duration</string>
     <string name="effects_seconds">%1$s s</string>
     <string name="effects_easing_linear">Linear</string>
     <string name="effects_easing_in_out">Ease in-out</string>
     <string name="effects_easing_out">Ease out</string>
     <string name="effects_transition_dissolve">Dissolve</string>
-    <string name="effects_transition_fade_black">Fade black</string>
-    <string name="effects_transition_fade_white">Fade white</string>
-    <string name="effects_transition_wipe_left">Wipe left</string>
-    <string name="effects_transition_wipe_down">Wipe down</string>
-    <string name="effects_transition_clock">Clock</string>
-    <string name="effects_transition_iris">Iris</string>
-    <string name="effects_transition_split">Split</string>
-    <string name="effects_transition_slide_left">Slide left</string>
-    <string name="effects_transition_slide_up">Slide up</string>
-    <string name="effects_transition_push">Push</string>
-    <string name="effects_transition_zoom_in">Zoom in</string>
-    <string name="effects_transition_zoom_out">Zoom out</string>
-    <string name="effects_transition_whip_pan">Whip pan</string>
-    <string name="effects_transition_spin">Spin</string>
-    <string name="effects_transition_shake">Shake</string>
-    <string name="effects_transition_cube">Cube</string>
-    <string name="effects_transition_glitch">Glitch</string>
-    <string name="effects_transition_flash">Flash</string>
-    <string name="effects_transition_blur">Blur</string>
-    <string name="effects_transition_pixelate">Pixelate</string>
-    <string name="effects_transition_light_leak">Light leak</string>
-    <string name="effects_transition_film_burn">Film burn</string>
-    <string name="effects_transition_ink">Ink</string>
+    <string name="effects_transition_fade_black">Through black</string>
 
     <!-- Masks (#27) -->
     <string name="effects_mask_title">Mask</string>
     <string name="effects_mask_subtitle">%1$s · %2$s</string>
-    <string name="effects_mask_effect">%1$s effect</string>
     <string name="effects_mask_none">None</string>
     <string name="effects_mask_rectangle">Rectangle</string>
     <string name="effects_mask_oval">Oval</string>
-    <string name="effects_mask_applies_to">Applies to</string>
     <string name="effects_mask_invert">Invert</string>
     <string name="effects_mask_block_size">Block size</string>
     <string name="effects_mask_feather">Feather</string>
@@ -129,13 +68,6 @@
     <string name="effects_color_hue_magentas">Magentas</string>
     <string name="effects_color_hsl_hint">Adjusting %1$s only, for example skin tones or sky</string>
     <string name="effects_color_lut_none">None</string>
-    <string name="effects_color_lut_built_in">Built-in</string>
-    <string name="effects_color_lut_imported">Imported</string>
-    <string name="effects_color_lut_teal_orange">Teal and orange</string>
-    <string name="effects_color_lut_warm_film">Warm film</string>
-    <string name="effects_color_lut_cool_night">Cool night</string>
-    <string name="effects_color_lut_silver_mono">Silver mono</string>
-    <string name="effects_color_lut_faded">Faded</string>
     <string name="effects_color_lut_import">+ Import .cube</string>
     <string name="effects_color_lut_failed">That file isn\'t a 3D .cube LUT. Tap to hide.</string>
     <string name="effects_color_strength">Strength</string>
@@ -147,22 +79,6 @@
         <item quantity="other">Paste to %d clips</item>
     </plurals>
     <!-- Effect stack (#29) -->
-    <string name="effects_stack_title">Effect stack</string>
-    <plurals name="effects_stack_subtitle">
-        <item quantity="one">%1$s · %2$d effect</item>
-        <item quantity="other">%1$s · %2$d effects</item>
-    </plurals>
-    <string name="effects_stack_empty">No effects yet. Add one, and add more to stack them: each applies on top of the ones before.</string>
-    <string name="effects_stack_look">Look: %1$s</string>
-    <string name="effects_stack_masked">masked</string>
-    <string name="effects_stack_block">Block</string>
-    <string name="effects_stack_percent">%1$d%%</string>
-    <string name="effects_stack_up">Move up</string>
-    <string name="effects_stack_down">Move down</string>
-    <string name="effects_stack_remove">Remove</string>
-    <string name="effects_stack_add">+ Add effect</string>
-    <string name="effects_stack_copy">Copy</string>
-    <string name="effects_stack_paste">Paste</string>
     <string name="effects_cutout_subtitle">%1$s · L%2$d · AI person cutout</string>
     <string name="effects_cutout_finding">Finding people %1$d%%</string>
     <string name="effects_cutout_found">Person found</string>
@@ -229,34 +145,8 @@
     <string name="reframe_name_square">Square</string>
     <string name="reframe_name_portrait">Portrait</string>
     <string name="reframe_name_wide">Wide</string>
-    <string name="effects_tap_to_apply">Tap to apply</string>
-    <string name="effects_library_hint">Select a video or photo to give it a filter.</string>
-    <string name="effects_stack_add_description">Add effect</string>
-    <string name="effects_transition_circle_open">Circle open</string>
-    <string name="effects_transition_wipe_diagonal">Diagonal wipe</string>
-    <string name="effects_transition_open_vertical">Horizontal open</string>
-    <string name="effects_transition_radial">Radial</string>
-    <string name="effects_transition_diamond">Diamond</string>
-    <string name="effects_transition_slices">Slices</string>
-    <string name="effects_transition_blinds">Blinds</string>
-    <string name="effects_transition_push_up">Push up</string>
-    <string name="effects_transition_stretch">Stretch</string>
-    <string name="effects_transition_squeeze">Squeeze</string>
-    <string name="effects_transition_zoom_through">Zoom through</string>
-    <string name="effects_transition_punch_in">Punch in</string>
-    <string name="effects_transition_pull_back">Pull back</string>
-    <string name="effects_transition_cross_warp">Cross warp</string>
-    <string name="effects_transition_warp_wipe">Warp wipe</string>
-    <string name="effects_transition_dreamy">Dreamy</string>
-    <string name="effects_transition_spin_flash">Spin flash</string>
-    <string name="effects_transition_morph">Morph</string>
-    <string name="effects_transition_ripple">Ripple</string>
-    <string name="effects_transition_water_drop">Water drop</string>
-    <string name="effects_transition_wind">Wind</string>
-    <string name="effects_transition_cloud">Cloud</string>
-    <string name="effects_transition_hexagon">Hexagon</string>
-    <string name="effects_transition_overexposure">Overexposure</string>
-    <string name="effects_transition_film_dissolve">Film dissolve</string>
-    <string name="effects_transition_burn_through">Burn through</string>
-    <string name="effects_transition_fly_eye">Fly eye</string>
+    <string name="effects_none">None</string>
+    <string name="effects_mask_mosaic">Mosaic</string>
+    <string name="effects_mask_blur">Blur</string>
+    <string name="effects_mask_hide_with">Hide with</string>
 </resources>

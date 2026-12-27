@@ -85,7 +85,12 @@ class ColorTest {
 
     @Test
     fun aLutShowsAtItsStrength() {
-        val mono = Luts.builtIn(Luts.builtInId("silver_mono"))!!
+        val cube = buildString {
+            append("LUT_3D_SIZE 2\n")
+            // Black and white by how much red there is.
+            repeat(8) { append("${it % 2} ${it % 2} ${it % 2}\n") }
+        }
+        val mono = CubeLut.parse(cube)
         val full = ColorMath.apply(orange, 0.5f, 0.5f, ColorGrade(lut = "x"), mono)
         assertEquals(full[0], full[2], 1e-3f)
         val half = ColorMath.apply(
@@ -96,12 +101,6 @@ class ColorTest {
             mono,
         )
         assertEquals((orange[0] + full[0]) / 2, half[0], 1e-4f)
-        // Every built-in look exists and changes the picture.
-        Luts.builtInNames.forEach { name ->
-            val lut = Luts.builtIn(Luts.builtInId(name))!!
-            assertTrue(name, (0 until 3).any { abs(lut.sample(orange)[it] - orange[it]) > 0.02f })
-        }
-        assertNull(Luts.builtIn("imported:abc"))
     }
 
     @Test
@@ -139,7 +138,7 @@ class ColorTest {
         val grade = ColorGrade(
             exposure = 10f,
             hsl = mapOf(HueRange.Oranges to HslShift(hue = -8f)),
-            lut = Luts.builtInId("warm_film"),
+            lut = "imported:a1",
             lutStrength = 0.6f,
         )
         val graded = SetColor("a", grade).apply(project)

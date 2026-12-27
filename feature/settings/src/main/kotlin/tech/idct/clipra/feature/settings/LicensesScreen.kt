@@ -70,11 +70,6 @@ val OpenSourceComponents = listOf(
     OpenSourceComponent("MediaPipe face detector", "Apache-2.0", "licenses/Apache-2.0.txt"),
     OpenSourceComponent("DeepFilterNet", "MIT", "licenses/MIT-DeepFilterNet.txt"),
     OpenSourceComponent("RNNoise", "BSD-3-Clause", "licenses/BSD-3-Clause-RNNoise.txt"),
-    OpenSourceComponent(
-        "gl-transitions and its authors",
-        "MIT",
-        "licenses/MIT-gl-transitions.txt",
-    ),
     OpenSourceComponent("Be Vietnam Pro", "OFL-1.1", "licenses/OFL-BeVietnamPro.txt"),
     OpenSourceComponent("Bricolage Grotesque", "OFL-1.1", "licenses/OFL-BricolageGrotesque.txt"),
     OpenSourceComponent("Geist", "OFL-1.1", "licenses/OFL-Geist.txt"),

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.data.mine.Bar
 import tech.idct.clipra.core.designsystem.ClipraTheme
@@ -285,7 +283,6 @@ private fun ToolButton(label: String, icon: Int, onClick: () -> Unit, modifier: 
 /** What a tool looks like, on the bar and while the bar is arranged. */
 @Composable
 internal fun ToolFace(label: String, icon: Int, modifier: Modifier) {
-    val type = ClipraTheme.typography
     Column(
         modifier = modifier
             .heightIn(min = TRAY_HEIGHT.dp)
@@ -299,13 +296,7 @@ internal fun ToolFace(label: String, icon: Int, modifier: Modifier) {
             tint = ClipraTheme.colors.textPrimary,
             size = 21.dp,
         )
-        Text(
-            text = label,
-            style = type.toolLabel.copy(fontWeight = type.button.fontWeight),
-            color = ClipraTheme.colors.textPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
+        ToolLabel(label)
     }
 }
 

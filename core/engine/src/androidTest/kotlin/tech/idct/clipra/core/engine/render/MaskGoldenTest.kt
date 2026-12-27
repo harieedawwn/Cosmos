@@ -9,8 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.Effect
-import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.MaskShape
 import java.io.File
@@ -19,7 +19,7 @@ import java.io.FileNotFoundException
 /**
  * Golden images for masks (#27) on the design's sunset scene: Mosaic inside a feathered oval
  * over the face (the Masks board), Mosaic outside a rounded rectangle, and a turned, masked Blur.
- * Record with `recordGoldens true`, as for the filters.
+ * Record with `recordGoldens true`.
  */
 @RunWith(AndroidJUnit4::class)
 class MaskGoldenTest {
@@ -38,7 +38,7 @@ class MaskGoldenTest {
     )
 
     private val cases = mapOf(
-        "mosaic-oval" to (Effect("mosaic", 1f, mapOf(Filters.MOSAIC_SIZE to 0.075f)) to faceOval),
+        "mosaic-oval" to (Effect("mosaic", 1f, mapOf(Covers.MOSAIC_SIZE to 0.075f)) to faceOval),
         "mosaic-rectangle-inverted" to (
             Effect("mosaic", 1f) to faceOval.copy(
                 shape = MaskShape.Rectangle,

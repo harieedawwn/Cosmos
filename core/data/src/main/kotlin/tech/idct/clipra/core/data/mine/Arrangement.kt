@@ -10,7 +10,8 @@ data class Arrangement(
 data class Arranged<T>(val shown: List<T>, val hidden: List<T>)
 
 /**
- * [all] tools as [saved] arranges them. Ids nobody knows are ignored. A tool that is new since it
+ * [all] tools as [saved] arranges them. Ids nobody knows are ignored, without leaving a hole; a bar
+ * left with none of its own starts over. A tool that is new since it
  * was saved comes last: on the bar, or in the drawer if it [startsHidden].
  */
 fun <T> arrange(
@@ -20,9 +21,9 @@ fun <T> arrange(
     startsHidden: (T) -> Boolean = { false },
 ): Arranged<T> {
     val (away, out) = all.partition(startsHidden)
-    if (saved == null) return Arranged(out, away)
     val known = all.associateBy(id)
-    val shown = saved.shown.distinct().mapNotNull(known::get)
+    val shown = saved?.shown.orEmpty().distinct().mapNotNull(known::get)
+    if (saved == null || (shown.isEmpty() && saved.shown.isNotEmpty())) return Arranged(out, away)
     val hidden = (saved.hidden.distinct() - saved.shown.toSet()).mapNotNull(known::get)
     val placed = (shown + hidden).map(id).toSet()
     return Arranged(

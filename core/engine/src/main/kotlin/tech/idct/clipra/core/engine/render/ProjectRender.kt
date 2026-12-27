@@ -11,7 +11,6 @@ import tech.idct.clipra.core.model.Cells
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.CubeLut
-import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.TextSpec
@@ -66,16 +65,16 @@ interface MediaResolver {
     /** The camera motion in [asset] (#54), once it is analysed. */
     fun cameraMotion(asset: MediaAsset): CameraMotion? = null
 
-    /** The LUT with [id] (#28): a built-in one, or an imported `.cube` file; null if gone. */
-    fun lut(id: String): CubeLut? = Luts.builtIn(id)
+    /** The imported LUT with [id] (#28); null if its file is gone. */
+    fun lut(id: String): CubeLut? = null
 
-    /** Text [spec] with its letters in [motion] (#33); still text when it can't animate. */
+    /** Text [spec] with its words at [shown], 0 to 1, of their fade; still text when it can't fade. */
     fun animatedText(
         spec: TextSpec,
         card: Boolean,
         width: Int,
         height: Int,
-        motion: Animations.TextMotion,
+        shown: Float,
     ): Bitmap? = text(spec, card, width, height)
 }
 
@@ -246,7 +245,7 @@ object ProjectRender {
     }
 
     /**
-     * A text clip with an animation in or out (#33): a piece per frame while its letters move,
+     * A text clip with an animation in or out (#33): a piece per frame while it fades,
      * each drawn by the text renderer at that moment (only when on screen), and the still text
      * between. Pieces keep the clip's time base, so its keyframes and transform carry on.
      */
@@ -279,8 +278,8 @@ object ProjectRender {
             }
             return starts.mapIndexed { i, start ->
                 val end = starts.getOrNull(i + 1) ?: (clip.startUs + to)
-                val motion = Animations.textMotion(animation, start - clip.startUs, clip.durationUs)
-                val source = if (motion == null) {
+                val shown = Animations.textFade(animation, start - clip.startUs, clip.durationUs)
+                val source = if (shown == null) {
                     still.source
                 } else {
                     RenderSource.Drawn {
@@ -289,7 +288,7 @@ object ProjectRender {
                             card,
                             (width * factor).toInt(),
                             (height * factor).toInt(),
-                            motion,
+                            shown,
                         ) ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
                     }
                 }

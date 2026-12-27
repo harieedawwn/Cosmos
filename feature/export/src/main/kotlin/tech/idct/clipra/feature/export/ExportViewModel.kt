@@ -75,6 +75,7 @@ class ExportViewModel @Inject constructor(
     private var session: ProjectSession? = null
     private var previewJob: Job? = null
     private var coverJob: Job? = null
+    private var fitJob: Job? = null
     private var startJob: Job? = null
 
     val state: StateFlow<ExportUiState> = mutableState.asStateFlow()
@@ -90,10 +91,10 @@ class ExportViewModel @Inject constructor(
                 resolution = project.format.resolution,
                 frameRate = project.format.frameRate,
             )
-            mutableState.update { it.copy(project = project) }
             // The cover is the frame at the playhead (#59).
             val coverUs = before?.coverUs ?: playheadUs
-            change(wanted.copy(coverUs = coverUs))
+            // The screen opens with its settings, not with others that change a moment later.
+            show(project, wanted.copy(coverUs = coverUs))
             drawCover(coverUs)
         }
     }
@@ -101,11 +102,18 @@ class ExportViewModel @Inject constructor(
     /** Applies [settings], falling back to what this phone can encode. */
     fun change(settings: ExportSettings) {
         val project = state.value.project ?: return
-        viewModelScope.launch {
-            val (fitted, support) = withContext(Dispatchers.Default) { fit(project, settings) }
-            kept = fitted
-            mutableState.update { it.copy(settings = fitted, support = support) }
-        }
+        // Kept at once: Android can end the app, and the user tap again, before the phone's
+        // encoders have answered.
+        kept = settings
+        mutableState.update { it.copy(settings = settings) }
+        fitJob?.cancel()
+        fitJob = viewModelScope.launch { show(project, settings) }
+    }
+
+    private suspend fun show(project: Project, settings: ExportSettings) {
+        val (fitted, support) = withContext(Dispatchers.Default) { fit(project, settings) }
+        kept = fitted
+        mutableState.update { it.copy(project = project, settings = fitted, support = support) }
     }
 
     /** About how long an export with [settings] takes on this phone, once it has done one. */
@@ -178,6 +186,8 @@ class ExportViewModel @Inject constructor(
         // A second tap while the files are checked starts nothing more.
         if (startJob?.isActive == true) return
         startJob = viewModelScope.launch {
+            // What was just picked may not fit this phone yet.
+            fitJob?.join()
             val settings = state.value.settings
             val leftOut = withContext(Dispatchers.IO) {
                 MissingOriginals.leftOut(context, cache, settings.drawn(project))

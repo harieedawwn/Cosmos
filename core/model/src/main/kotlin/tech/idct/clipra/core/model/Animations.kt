@@ -10,15 +10,15 @@ import kotlin.math.sin
  * as a [Clip]'s [Animation]. Each is a function of time, so preview and export, which draw every
  * frame from the same values, show it identically.
  *
- * Clip animations move, scale, turn and fade the whole clip ([motion]). Text animations move the
- * letters but not a text card's colour, so the text renderer draws them ([textMotion]).
+ * Clip animations move, scale, turn and fade the whole clip ([motion]). Text only fades: its
+ * words, not a text card's colour, so the text renderer draws it ([textFade]).
  */
 object Animations {
-    /** Text in, after None (spec section 10). */
-    val textIn = listOf("typewriter", "fade_up", "pop", "slide", "bounce", "wave", "glitch")
+    const val FADE = "fade"
 
-    /** Text out, after None. */
-    val textOut = listOf("fade", "pop", "slide")
+    /** Text in and out, after None: it only fades. */
+    val textIn = listOf(FADE)
+    val textOut = listOf(FADE)
 
     /** Clip in, out and loop, after None (spec section 5). */
     val clipIn = listOf("fade", "zoom_in", "slide_up", "spin")
@@ -152,21 +152,20 @@ object Animations {
         return Motion(t, opacity.coerceIn(0f, 1f))
     }
 
-    /** What a text clip's letters are doing at a moment, or null when they are still. */
-    data class TextMotion(val id: String, val progress: Float, val exit: Boolean)
-
-    /** The text animation [offsetUs] into a clip [durationUs] long, if one is playing. */
-    fun textMotion(animation: Animation?, offsetUs: Long, durationUs: Long): TextMotion? {
+    /**
+     * How much of a text clip's words shows [offsetUs] into a clip [durationUs] long, 0 to 1, or
+     * null when they stand still.
+     */
+    fun textFade(animation: Animation?, offsetUs: Long, durationUs: Long): Float? {
         if (animation == null) return null
         val length = enterLengthUs(animation, durationUs)
-        animation.enter?.takeIf { offsetUs < length }?.let {
-            return TextMotion(it, (offsetUs.toFloat() / length).coerceIn(0f, 1f), exit = false)
+        if (animation.enter != null && offsetUs < length) {
+            return (offsetUs.toFloat() / length).coerceIn(0f, 1f)
         }
         val exitLength = exitLengthUs(animation, durationUs)
         val exitFrom = durationUs - exitLength
-        animation.exit?.takeIf { offsetUs >= exitFrom }?.let {
-            val progress = ((offsetUs - exitFrom).toFloat() / exitLength).coerceIn(0f, 1f)
-            return TextMotion(it, progress, exit = true)
+        if (animation.exit != null && offsetUs >= exitFrom) {
+            return 1 - ((offsetUs - exitFrom).toFloat() / exitLength).coerceIn(0f, 1f)
         }
         return null
     }
@@ -174,25 +173,6 @@ object Animations {
     fun easeOut(p: Float): Float = 1 - (1 - p).pow(3)
 
     fun easeIn(p: Float): Float = p.pow(3)
-
-    /** Past the target and back, as a pop. */
-    fun backOut(p: Float): Float {
-        val c = 1.70158f
-        val x = p - 1
-        return 1 + (c + 1) * x * x * x + c * x * x
-    }
-
-    /** Falling and bouncing to rest. */
-    fun bounceOut(p: Float): Float {
-        val n = 7.5625f
-        val d = 2.75f
-        return when {
-            p < 1 / d -> n * p * p
-            p < 2 / d -> (p - 1.5f / d).let { n * it * it + 0.75f }
-            p < 2.5f / d -> (p - 2.25f / d).let { n * it * it + 0.9375f }
-            else -> (p - 2.625f / d).let { n * it * it + 0.984375f }
-        }
-    }
 
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 

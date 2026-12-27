@@ -293,11 +293,11 @@ class EditorScreenTest {
         fun ids(clip: String) =
             ClipTools.filter { it.shown(ToolContext(project, clip, false)) }.map { it.id }
         assertEquals(
-            listOf("split", "speed", "volume", "color", "effects", "delete"),
-            ids("sunset").take(6),
+            listOf("split", "speed", "volume", "color", "delete"),
+            ids("sunset").take(5),
         )
         assertTrue(ids("day-one").none { it in listOf("speed", "volume", "extract", "crop") })
-        assertTrue(ids("guitar").none { it in listOf("color", "effects", "mask", "blend") })
+        assertTrue(ids("guitar").none { it in listOf("color", "mask", "blend") })
         assertTrue("paste" !in ids("sunset"))
     }
 

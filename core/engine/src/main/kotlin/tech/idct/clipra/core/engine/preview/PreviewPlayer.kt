@@ -28,7 +28,6 @@ import tech.idct.clipra.core.engine.render.LiveEdits
 import tech.idct.clipra.core.engine.render.MediaResolver
 import tech.idct.clipra.core.engine.render.ProjectRender
 import tech.idct.clipra.core.engine.render.trace
-import tech.idct.clipra.core.model.Animations
 import tech.idct.clipra.core.model.CaptionSpec
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.CubeLut
@@ -484,8 +483,8 @@ class PreviewPlayer internal constructor(
             card: Boolean,
             width: Int,
             height: Int,
-            motion: Animations.TextMotion,
-        ): Bitmap? = inner.animatedText(spec, card, width, height, motion)
+            shown: Float,
+        ): Bitmap? = inner.animatedText(spec, card, width, height, shown)
 
         private val luts = HashMap<String, CubeLut?>()
 

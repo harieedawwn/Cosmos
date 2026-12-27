@@ -6,10 +6,8 @@ import android.net.Uri
 import tech.idct.clipra.core.engine.render.CaptionRenderer
 import tech.idct.clipra.core.engine.render.MediaResolver
 import tech.idct.clipra.core.engine.render.TextRenderer
-import tech.idct.clipra.core.model.Animations
 import tech.idct.clipra.core.model.CaptionSpec
 import tech.idct.clipra.core.model.CubeLut
-import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.NoiseReduction
 import tech.idct.clipra.core.model.TextSpec
@@ -48,8 +46,8 @@ class ProjectMediaResolver(
         card: Boolean,
         width: Int,
         height: Int,
-        motion: Animations.TextMotion,
-    ): Bitmap = TextRenderer.render(context, spec, card, width, height, motion)
+        shown: Float,
+    ): Bitmap = TextRenderer.render(context, spec, card, width, height, shown)
 
     /**
      * What the clip plays: the noise-reduced sound once it is ready (#38), else the cleaned-up
@@ -92,7 +90,7 @@ class ProjectMediaResolver(
     override fun speech(asset: MediaAsset): List<LongRange>? =
         SoundAnalyzer.readSpeech(cache, asset.id)
 
-    override fun lut(id: String): CubeLut? = Luts.builtIn(id) ?: LutLibrary.of(context).lut(id)
+    override fun lut(id: String): CubeLut? = LutLibrary.of(context).lut(id)
 
     override fun image(asset: MediaAsset): Bitmap? {
         if (!isAvailable(context, asset.uri)) return null

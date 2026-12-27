@@ -80,14 +80,14 @@ class FollowFaces @Inject constructor(private val finder: FaceFinder) {
     /**
      * Starts the search for clip [clipId] of [session]'s project, unless it runs already: the
      * face nearest [near] at [atUs] (clip time; where the mask is), as the clip is now. The path
-     * keeps the mask's look at [atUs] and adds [effect] if the clip lacks it ([FollowFace]).
+     * keeps the mask's look at [atUs] and hides with [cover] ([FollowFace]).
      */
     fun start(
         session: ProjectSession,
         clipId: String,
         atUs: Long,
         near: FaceBox?,
-        effect: String?,
+        cover: String?,
     ) {
         val project = session.project
         val clip = project.findClip(clipId)?.second ?: return
@@ -98,7 +98,7 @@ class FollowFaces @Inject constructor(private val finder: FaceFinder) {
             watch(session)
             mutableStatuses.update { it + (key to Status(progress = 0f)) }
             val job = session.work.launch(start = CoroutineStart.LAZY) {
-                search(session, key, clip, asset, atUs, near, effect)
+                search(session, key, clip, asset, atUs, near, cover)
             }
             jobs[key] = job
             // Ended without a note (stopped by the project's close, or never run because the
@@ -131,7 +131,7 @@ class FollowFaces @Inject constructor(private val finder: FaceFinder) {
         asset: MediaAsset,
         atUs: Long,
         near: FaceBox?,
-        effect: String?,
+        cover: String?,
     ) {
         val self = currentCoroutineContext().job
         try {
@@ -158,7 +158,7 @@ class FollowFaces @Inject constructor(private val finder: FaceFinder) {
                 end(key, self, Note.NoFace)
                 return
             }
-            apply(session, key, self, FollowFaceIfItFits(clip, path, atUs, effect))
+            apply(session, key, self, FollowFaceIfItFits(clip, path, atUs, cover))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -222,7 +222,7 @@ class FollowFaces @Inject constructor(private val finder: FaceFinder) {
         private val started: Clip,
         private val path: List<Pair<Long, FaceBox>>,
         private val atUs: Long,
-        private val effect: String?,
+        private val cover: String?,
     ) : EditCommand {
         var changed = false
             private set
@@ -235,7 +235,7 @@ class FollowFaces @Inject constructor(private val finder: FaceFinder) {
                 return project
             }
             // The mask keeps its look from the same moment of the clip, wherever it moved (R1).
-            return FollowFace(now.id, path, now.startUs + atUs, effect).apply(project)
+            return FollowFace(now.id, path, now.startUs + atUs, cover).apply(project)
         }
     }
 

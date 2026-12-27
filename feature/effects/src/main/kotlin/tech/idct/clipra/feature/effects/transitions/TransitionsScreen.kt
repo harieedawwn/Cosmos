@@ -1,12 +1,9 @@
 package tech.idct.clipra.feature.effects.transitions
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,16 +41,12 @@ import tech.idct.clipra.core.model.Easing
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transitions
 import tech.idct.clipra.feature.effects.R
-import tech.idct.clipra.feature.effects.common.PICKER_COLUMNS
-import tech.idct.clipra.feature.effects.common.PickerCategory
-import tech.idct.clipra.feature.effects.common.PickerTile
 import java.util.Locale
 import kotlin.math.roundToLong
 
 /** What the Transitions screen can do. */
 class TransitionsActions(
     val onBack: () -> Unit,
-    val onCategory: (TransitionCategory) -> Unit,
     val onPick: (type: String?) -> Unit,
     val onDuration: (Long) -> Unit,
     val onDurationDone: () -> Unit,
@@ -66,8 +57,8 @@ class TransitionsActions(
 
 /**
  * The Transitions board (#26): the cut's midpoint in the preview with the transition's name and
- * duration and a play button, the categories, the 24 transitions as live thumbnails of the two
- * clips, the duration and the easing. [durationUs] follows the slider while it moves.
+ * duration and a play button, a plain cut or one of the two transitions, the duration and the
+ * easing. [durationUs] follows the slider while it moves.
  */
 @Composable
 fun TransitionsScreen(
@@ -148,63 +139,17 @@ fun TransitionsScreen(
             }
         },
         controls = { fill ->
-            Row(
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 10.dp)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                TransitionCategory.entries.forEach { entry ->
-                    val (label, count) = when (entry) {
-                        TransitionCategory.All ->
-                            R.string.effects_category_all to Transitions.all.size
-
-                        TransitionCategory.Basic ->
-                            R.string.effects_category_basic to Transitions.basic.size
-
-                        TransitionCategory.Motion ->
-                            R.string.effects_category_motion to Transitions.motion.size
-
-                        TransitionCategory.Stylized ->
-                            R.string.effects_category_stylized to Transitions.stylized.size
-                    }
-                    PickerCategory(
-                        label = stringResource(label),
-                        count = count,
-                        selected = entry == state.category,
-                        onClick = { actions.onCategory(entry) },
-                        modifier = Modifier.testTag("category:${entry.name}"),
-                    )
-                }
-            }
-            val shown = listOf<String?>(null) + when (state.category) {
-                TransitionCategory.All -> Transitions.all
-                TransitionCategory.Basic -> Transitions.basic
-                TransitionCategory.Motion -> Transitions.motion
-                TransitionCategory.Stylized -> Transitions.stylized
-            }
-            Column(
-                modifier = fill
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                shown.chunked(PICKER_COLUMNS).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { type ->
-                            PickerTile(
-                                name = transitionName(type),
-                                thumbnail = state.thumbnails[type.orEmpty()],
-                                selected = type == selected,
-                                onClick = { actions.onPick(type) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("transition:${type ?: "none"}"),
-                            )
-                        }
-                        repeat(PICKER_COLUMNS - row.size) { Spacer(modifier = fill) }
-                    }
-                }
+            val types = listOf(null) + Transitions.all
+            Box(fill) {
+                SegmentedControl(
+                    segments = types.map { Segment(transitionName(it)) },
+                    selectedIndex = types.indexOf(selected),
+                    onSelect = { actions.onPick(types[it]) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .testTag("transition-type"),
+                )
             }
         },
         previewHeight = 240.dp,
@@ -288,57 +233,8 @@ private fun seconds(us: Long): String = String.format(Locale.getDefault(), "%.1f
 @Composable
 fun transitionName(type: String?): String = stringResource(
     when (type) {
-        "dissolve" -> R.string.effects_transition_dissolve
-        "fade-black" -> R.string.effects_transition_fade_black
-        "fade-white" -> R.string.effects_transition_fade_white
-        "wipe-left" -> R.string.effects_transition_wipe_left
-        "wipe-down" -> R.string.effects_transition_wipe_down
-        "clock" -> R.string.effects_transition_clock
-        "iris" -> R.string.effects_transition_iris
-        "split" -> R.string.effects_transition_split
-        "slide-left" -> R.string.effects_transition_slide_left
-        "slide-up" -> R.string.effects_transition_slide_up
-        "push" -> R.string.effects_transition_push
-        "zoom-in" -> R.string.effects_transition_zoom_in
-        "zoom-out" -> R.string.effects_transition_zoom_out
-        "whip-pan" -> R.string.effects_transition_whip_pan
-        "spin" -> R.string.effects_transition_spin
-        "shake" -> R.string.effects_transition_shake
-        "cube" -> R.string.effects_transition_cube
-        "glitch" -> R.string.effects_transition_glitch
-        "flash" -> R.string.effects_transition_flash
-        "blur" -> R.string.effects_transition_blur
-        "pixelate" -> R.string.effects_transition_pixelate
-        "light-leak" -> R.string.effects_transition_light_leak
-        "film-burn" -> R.string.effects_transition_film_burn
-        "ink" -> R.string.effects_transition_ink
-        "circle-open" -> R.string.effects_transition_circle_open
-        "wipe-diagonal" -> R.string.effects_transition_wipe_diagonal
-        "open-vertical" -> R.string.effects_transition_open_vertical
-        "radial" -> R.string.effects_transition_radial
-        "diamond" -> R.string.effects_transition_diamond
-        "slices" -> R.string.effects_transition_slices
-        "blinds" -> R.string.effects_transition_blinds
-        "push-up" -> R.string.effects_transition_push_up
-        "stretch" -> R.string.effects_transition_stretch
-        "squeeze" -> R.string.effects_transition_squeeze
-        "zoom-through" -> R.string.effects_transition_zoom_through
-        "punch-in" -> R.string.effects_transition_punch_in
-        "pull-back" -> R.string.effects_transition_pull_back
-        "cross-warp" -> R.string.effects_transition_cross_warp
-        "warp-wipe" -> R.string.effects_transition_warp_wipe
-        "dreamy" -> R.string.effects_transition_dreamy
-        "spin-flash" -> R.string.effects_transition_spin_flash
-        "morph" -> R.string.effects_transition_morph
-        "ripple" -> R.string.effects_transition_ripple
-        "water-drop" -> R.string.effects_transition_water_drop
-        "wind" -> R.string.effects_transition_wind
-        "cloud" -> R.string.effects_transition_cloud
-        "hexagon" -> R.string.effects_transition_hexagon
-        "overexposure" -> R.string.effects_transition_overexposure
-        "film-dissolve" -> R.string.effects_transition_film_dissolve
-        "burn-through" -> R.string.effects_transition_burn_through
-        "fly-eye" -> R.string.effects_transition_fly_eye
-        else -> R.string.effects_filter_none
+        Transitions.DISSOLVE -> R.string.effects_transition_dissolve
+        Transitions.FADE_BLACK -> R.string.effects_transition_fade_black
+        else -> R.string.effects_none
     },
 )

@@ -93,7 +93,6 @@ class TabletEditorActions(
 private val railTools = listOf(
     EditorTool.Audio,
     EditorTool.Text,
-    EditorTool.Filters,
     EditorTool.Transitions,
     EditorTool.Captions,
 )
@@ -126,7 +125,7 @@ fun TabletEditorScreen(
     val colors = ClipraTheme.colors
     val project = state.project ?: return
     val snackbar = remember { SnackbarHostState() }
-    val message = state.message?.let { stringResource(it.textRes()) }
+    val message = state.message?.let { stringResource(it.textRes(), state.messageAbout) }
     LaunchedEffect(message) {
         if (message != null) {
             snackbar.showSnackbar(message)
@@ -204,7 +203,6 @@ fun TabletEditorScreen(
                         NavItem(stringResource(R.string.editor_tablet_media), ClipraIcons.Image),
                         NavItem(stringResource(R.string.editor_tool_audio), ClipraIcons.Music),
                         NavItem(stringResource(R.string.editor_tool_text), ClipraIcons.Text),
-                        NavItem(stringResource(R.string.editor_tool_effects), ClipraIcons.Effects),
                         NavItem(
                             stringResource(R.string.editor_tool_transitions),
                             ClipraIcons.Transition,

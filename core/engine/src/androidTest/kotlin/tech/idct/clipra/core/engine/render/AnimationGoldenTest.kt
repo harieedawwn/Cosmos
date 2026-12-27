@@ -26,7 +26,7 @@ import java.io.File
 /**
  * Animations on the GPU (#33), through the compositor that preview and export share: an
  * animated clip renders, at any moment, exactly as a still clip holding the animation's values;
- * text in renders as the text renderer draws it at that moment; and both look the same at
+ * text fades as the text renderer draws it at that moment; and both look the same at
  * preview size as at export size. So animations play identically in preview and export. Every
  * preset is checked, clips' and text's alike.
  */
@@ -66,7 +66,7 @@ class AnimationGoldenTest {
     }
 
     @Test
-    fun textComesInAsItsRendererDrawsIt() {
+    fun textFadesInAsItsRendererDrawsIt() {
         val spec =
             TextSpec(
                 "Day two",
@@ -88,7 +88,7 @@ class AnimationGoldenTest {
                             0,
                             DURATION,
                             text = spec,
-                            animation = Animation(enter = "typewriter", exit = "fade"),
+                            animation = Animation(enter = "fade", exit = "fade"),
                         ),
                     ),
                 ),
@@ -107,12 +107,9 @@ class AnimationGoldenTest {
             val frames = listOf(540 to 960, 1080 to 1920).map { (w, h) ->
                 Offscreen.render(context, ProjectRender.timeline(project, media, w, h), time)
             }
-            val expected = Animations.textMotion(
-                project.layers[0].clips[0].animation,
-                time,
-                DURATION,
-            )
-                .let { TextRenderer.render(context, spec, card = true, 540, 960, it) }
+            val shown =
+                Animations.textFade(project.layers[0].clips[0].animation, time, DURATION) ?: 1f
+            val expected = TextRenderer.render(context, spec, card = true, 540, 960, shown)
             assertSimilar("text at $time", expected, frames[0], 8, 0.995)
             assertSimilar(
                 "text preview vs export at $time",
@@ -122,7 +119,7 @@ class AnimationGoldenTest {
                 0.99,
             )
         }
-        // Typing shows more letters as it goes.
+        // The words get brighter as they come.
         val early = Offscreen.render(
             context,
             ProjectRender.timeline(project, media, 540, 960),
@@ -194,8 +191,8 @@ class AnimationGoldenTest {
                         ProjectRender.timeline(project, media, 540, 960),
                         time,
                     )
-                val motion = Animations.textMotion(animation, time, DURATION)
-                val expected = TextRenderer.render(context, spec, card = true, 540, 960, motion)
+                val shown = Animations.textFade(animation, time, DURATION) ?: 1f
+                val expected = TextRenderer.render(context, spec, card = true, 540, 960, shown)
                 assertSimilar("$name at $time", expected, frame, 8, 0.995)
             }
         }

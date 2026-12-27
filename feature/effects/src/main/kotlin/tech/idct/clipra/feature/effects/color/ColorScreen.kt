@@ -433,7 +433,6 @@ private fun LutTab(state: ColorUiState, grade: ColorGrade, actions: ColorActions
     ) {
         LutRow(
             name = stringResource(R.string.effects_color_lut_none),
-            note = null,
             swatch = emptyList(),
             selected = grade.lut == null,
             onClick = { actions.onGrade(grade.copy(lut = null)) },
@@ -441,14 +440,7 @@ private fun LutTab(state: ColorUiState, grade: ColorGrade, actions: ColorActions
         )
         state.luts.forEach { lut ->
             LutRow(
-                name = lut.name ?: stringResource(builtInName(lut.id)),
-                note = stringResource(
-                    if (lut.builtIn) {
-                        R.string.effects_color_lut_built_in
-                    } else {
-                        R.string.effects_color_lut_imported
-                    },
-                ),
+                name = lut.name,
                 swatch = lut.swatch,
                 selected = grade.lut == lut.id,
                 onClick = { actions.onGrade(grade.copy(lut = lut.id)) },
@@ -491,7 +483,6 @@ private fun LutTab(state: ColorUiState, grade: ColorGrade, actions: ColorActions
 @Composable
 private fun LutRow(
     name: String,
-    note: String?,
     swatch: List<Int>,
     selected: Boolean,
     onClick: () -> Unit,
@@ -532,13 +523,6 @@ private fun LutRow(
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
             )
-            if (note != null) {
-                Text(
-                    text = note,
-                    style = ClipraTheme.typography.caption,
-                    color = colors.textSecondary,
-                )
-            }
         }
     }
 }
@@ -640,14 +624,6 @@ private fun hueName(range: HueRange): Int = when (range) {
     HueRange.Blues -> R.string.effects_color_hue_blues
     HueRange.Purples -> R.string.effects_color_hue_purples
     HueRange.Magentas -> R.string.effects_color_hue_magentas
-}
-
-private fun builtInName(id: String): Int = when (id.substringAfter(':')) {
-    "teal_orange" -> R.string.effects_color_lut_teal_orange
-    "warm_film" -> R.string.effects_color_lut_warm_film
-    "cool_night" -> R.string.effects_color_lut_cool_night
-    "silver_mono" -> R.string.effects_color_lut_silver_mono
-    else -> R.string.effects_color_lut_faded
 }
 
 private val PREVIEW_HEIGHT = 300.dp

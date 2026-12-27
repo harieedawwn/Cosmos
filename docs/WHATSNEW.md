@@ -1,6 +1,12 @@
 # Có gì mới
 
-## 0.1.1
+## 0.1.2
+- Bỏ hết hiệu ứng, bộ lọc, mẫu chữ và chuyển cảnh trang trí. Dự án cũ vẫn mở được.
+- Nút thứ sáu ở thanh Edit giờ là Chuyển cảnh: Mờ dần, Qua màn đen và độ dài.
+- Số bản nằm ngay dưới chữ Cosmos ở màn hình chính.
+- Video mà máy không giải mã được thì báo rõ là loại gì, không còn báo như tệp hỏng.
+
+## 0.1.1 · 2026-12-27
 - Vừa nhập video xong là chỉnh được ngay, đỡ giật hơn nhiều.
 - Kéo timeline thì hình chạy theo tay.
 - Sắp xếp được thanh công cụ và cánh hoa, có Tìm lệnh, có Cosmos của tôi trong Cài đặt.

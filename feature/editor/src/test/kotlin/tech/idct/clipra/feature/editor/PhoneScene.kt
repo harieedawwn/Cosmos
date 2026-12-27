@@ -186,9 +186,6 @@ internal object PhoneScene {
         return TrackPictures(FilmstripLoader(context, cache), WaveformLoader(context, cache))
     }
 
-    /** Stands for every effect: they are drawn by the phone's graphics chip. */
-    val effectPicture by lazy { flower(60, 484, 96, 96) }
-
     @Composable
     fun Preview() {
         Box(Modifier.fillMaxSize()) {

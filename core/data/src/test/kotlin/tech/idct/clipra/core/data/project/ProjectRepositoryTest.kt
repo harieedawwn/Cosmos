@@ -981,7 +981,8 @@ class ProjectRepositoryTest {
         assertEquals(3_145_851, tram.sizeBytes)
         val video = imported.layers[0].clips.single()
         assertEquals(MediaRef(DESKTOP_TRAM_ID, 1_000_000, 7_000_000), video.source)
-        assertEquals(listOf(Effect("warm", 0.6f)), video.effects)
+        // Its filter is gone with the other ready-made looks.
+        assertEquals(emptyList<Effect>(), video.effects)
         // The desktop's length of In (#332) is kept.
         assertEquals(300_000L, imported.layers[1].clips.single().animation?.enterUs)
 

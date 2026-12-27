@@ -133,6 +133,13 @@ class MyCosmosTest {
         )
     }
 
+    /** Every tool the user kept on the bar went away: the bar is not left empty. */
+    @Test
+    fun aBarOfToolsThatAreGoneStartsOver() {
+        val saved = Arrangement(listOf("gone", "lost"), tools)
+        assertEquals(arranged(null), arranged(saved))
+    }
+
     @Test
     fun placesStayFullWhateverWasSaved() {
         val defaults = listOf("split", "speed")

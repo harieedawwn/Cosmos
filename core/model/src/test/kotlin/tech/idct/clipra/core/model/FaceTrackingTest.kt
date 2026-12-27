@@ -87,7 +87,7 @@ class FaceTrackingTest {
     fun followFaceWritesEditableKeyframesInOneStep() {
         val history = EditHistory(project)
         val following = history.apply(
-            FollowFace("v", path, atUs = 1_000_000, addIfMissing = "mosaic"),
+            FollowFace("v", path, atUs = 1_000_000, cover = "mosaic"),
         )
         val followed = following.findClip("v")!!.second
         assertEquals(15, followed.maskKeyframes.size)

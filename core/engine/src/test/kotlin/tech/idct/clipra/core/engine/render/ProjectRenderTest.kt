@@ -148,7 +148,7 @@ class ProjectRenderTest {
                 Layer("L1", clips = listOf(videoClip("a", 0), videoClip("b", 2_000_000))),
             ),
             transitions = listOf(
-                Transition("t", "L1", 2_000_000, "spin", 600_000, Easing.Linear),
+                Transition("t", "L1", 2_000_000, "fade-black", 600_000, Easing.Linear),
                 // The cut moved away: left out.
                 Transition("old", "L1", 5_000_000, "dissolve"),
             ),
@@ -158,7 +158,7 @@ class ProjectRenderTest {
         assertEquals("b", transition.toClipId)
         assertEquals(1_700_000L, transition.startUs)
         assertEquals(600_000L, transition.durationUs)
-        assertEquals("spin", transition.type)
+        assertEquals("fade-black", transition.type)
         assertEquals(Easing.Linear, transition.easing)
     }
 
@@ -191,7 +191,7 @@ class ProjectRenderTest {
                     ),
                 ),
             ),
-            transitions = listOf(Transition("t", "L1", 2_000_000, "glitch", 2_000_000)),
+            transitions = listOf(Transition("t", "L1", 2_000_000, "fade-black", 2_000_000)),
         )
         val transition = ProjectRender.timeline(withCut, resolver).layers[0].transitions.single()
         assertEquals(600_000L, transition.durationUs)

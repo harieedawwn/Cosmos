@@ -44,6 +44,7 @@ import tech.idct.clipra.core.data.settings.SettingsRepository
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.FrameRate
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
@@ -137,6 +138,15 @@ class ExportKeepsSettingsTest {
         // A new Export screen, as tapping Export again opens one.
         val reopened = export()
         assertEquals(chosen, reopened.awaitState { it.settings == chosen }.settings)
+    }
+
+    /** Android can end the app before the encoders have answered: the choice is there already. */
+    @Test
+    fun aChoiceIsKeptAtOnce() {
+        val export = export()
+        val chosen = export.state.value.settings.copy(frameRate = FrameRate.Fps60)
+        export.change(chosen)
+        assertEquals(chosen, export.state.value.settings)
     }
 
     @Test

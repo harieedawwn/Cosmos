@@ -81,8 +81,6 @@ import tech.idct.clipra.core.model.TextAlign
 import tech.idct.clipra.core.model.TextColors
 import tech.idct.clipra.core.model.TextEffects
 import tech.idct.clipra.core.model.TextSpec
-import tech.idct.clipra.core.model.TextTemplate
-import tech.idct.clipra.core.model.TextTemplates
 import java.util.Locale
 import android.graphics.Color as AndroidColor
 import androidx.compose.ui.text.style.TextAlign as ComposeTextAlign
@@ -95,10 +93,6 @@ class TextActions(
     val onSpec: (TextSpec) -> Unit,
     /** The text's animation in and out (#33). */
     val onAnimation: (Animation) -> Unit = {},
-    /** Templates (#34): apply one, save the clip's look as one, delete a saved one. */
-    val onTemplate: (TextTemplate) -> Unit = {},
-    val onSaveTemplate: () -> Unit = {},
-    val onDeleteTemplate: (String) -> Unit = {},
 )
 
 /**
@@ -114,7 +108,6 @@ fun TextScreen(
     actions: TextActions,
     preview: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    templates: List<TextTemplate> = TextTemplates.builtIn,
 ) {
     val colors = ClipraTheme.colors
     val project = state.project ?: return
@@ -172,13 +165,6 @@ fun TextScreen(
                 TextWords(spec, draft, actions)
                 TextColorPickers(spec, actions)
                 EffectGrid(spec, onEffect = { actions.onSpec(spec.copy(effect = it)) })
-                TemplateGrid(
-                    spec = spec,
-                    templates = templates,
-                    onTemplate = actions.onTemplate,
-                    onSave = actions.onSaveTemplate,
-                    onDelete = actions.onDeleteTemplate,
-                )
                 TextAnimations(clip.animation ?: Animation(), clip.durationUs, actions)
                 TextSizeAndWeight(spec, output.height, actions)
             }
@@ -670,7 +656,7 @@ private fun timecode(us: Long): String {
 }
 
 /**
- * None and the 11 text effects (#32) as tiles: "Aa" in the clip's font, colours and card,
+ * None, outline, shadow and background as tiles: "Aa" in the clip's font, colours and card,
  * drawn by the renderer that draws the clip, so each tile shows exactly what the effect does.
  */
 @Composable
@@ -762,15 +748,7 @@ private fun EffectTile(
 private fun effectName(effect: String?): Int = when (effect) {
     "outline" -> R.string.text_effect_outline
     "shadow" -> R.string.text_effect_shadow
-    "glow" -> R.string.text_effect_glow
-    "neon" -> R.string.text_effect_neon
     "box" -> R.string.text_effect_box
-    "gradient" -> R.string.text_effect_gradient
-    "extrude" -> R.string.text_effect_extrude
-    "glitch" -> R.string.text_effect_glitch
-    "hollow" -> R.string.text_effect_hollow
-    "retro" -> R.string.text_effect_retro
-    "marker" -> R.string.text_effect_marker
     else -> R.string.text_effect_none
 }
 
@@ -816,13 +794,6 @@ private fun AnimationRow(
 }
 
 private fun animationName(id: String?): Int = when (id) {
-    "typewriter" -> R.string.text_animation_typewriter
-    "fade_up" -> R.string.text_animation_fade_up
-    "pop" -> R.string.text_animation_pop
-    "slide" -> R.string.text_animation_slide
-    "bounce" -> R.string.text_animation_bounce
-    "wave" -> R.string.text_animation_wave
-    "glitch" -> R.string.text_animation_glitch
     "fade" -> R.string.text_animation_fade
     else -> R.string.text_animation_none
 }

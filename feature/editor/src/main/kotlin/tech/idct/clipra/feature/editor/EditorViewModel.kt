@@ -44,6 +44,7 @@ import tech.idct.clipra.core.engine.media.ReversedVideos
 import tech.idct.clipra.core.engine.media.SoundAnalyzer
 import tech.idct.clipra.core.engine.media.Stabilizer
 import tech.idct.clipra.core.engine.media.Thumbnails
+import tech.idct.clipra.core.engine.media.UndecodableVideoException
 import tech.idct.clipra.core.engine.media.VoiceCleaner
 import tech.idct.clipra.core.engine.media.VoiceRecorder
 import tech.idct.clipra.core.model.Animation
@@ -499,7 +500,7 @@ class EditorViewModel @Inject constructor(
 
     /**
      * Adds an adjustment clip (#23) at the playhead, over every layer, and selects it, ready for
-     * a grade or a filter.
+     * a grade.
      */
     fun addAdjustment() {
         val clip = Clip(randomId(), ClipType.Adjustment, state.value.playheadUs, ADJUSTMENT_US)
@@ -893,8 +894,8 @@ class EditorViewModel @Inject constructor(
             for (uri in uris) {
                 val asset = try {
                     importMedia(uri, shared)
-                } catch (_: Exception) {
-                    mutableState.update { it.copy(message = EditorMessage.ImportFailed) }
+                } catch (e: Exception) {
+                    sayUnread(e)
                     continue
                 }
                 if (soundOnly && asset.kind == MediaKind.Video && !asset.hasAudio) {
@@ -936,8 +937,8 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val asset = try {
                 importMedia(uri)
-            } catch (_: Exception) {
-                mutableState.update { it.copy(message = EditorMessage.ImportFailed) }
+            } catch (e: Exception) {
+                sayUnread(e)
                 return@launch
             }
             edit { project -> ReplaceMedia(clipId, asset.id).apply(project.withAsset(asset)) }
@@ -953,8 +954,8 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val asset = try {
                 importMedia(uri)
-            } catch (_: Exception) {
-                mutableState.update { it.copy(message = EditorMessage.ImportFailed) }
+            } catch (e: Exception) {
+                sayUnread(e)
                 return@launch
             }
             val project = state.value.project ?: return@launch
@@ -1031,6 +1032,15 @@ class EditorViewModel @Inject constructor(
     internal fun edit(command: EditCommand) {
         val refused = session?.edit(command) ?: return
         mutableState.update { it.copy(message = refused.toMessage()) }
+    }
+
+    /** A file that can't be read, apart from one that only this phone can't show. */
+    private fun sayUnread(error: Exception) = mutableState.update {
+        if (error is UndecodableVideoException) {
+            it.copy(message = EditorMessage.NoDecoder, messageAbout = error.video)
+        } else {
+            it.copy(message = EditorMessage.ImportFailed)
+        }
     }
 
     /**

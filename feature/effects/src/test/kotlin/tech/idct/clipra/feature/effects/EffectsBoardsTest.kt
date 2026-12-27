@@ -7,7 +7,7 @@ class EffectsBoardsTest {
     @Test
     fun boardsMatchTheDesignAndHaveTheirOwnRoutes() {
         val boards = EffectsBoards.all
-        val expected = listOf("Filters", "Transitions", "Masks", "Color", "Cutout", "Reframe")
+        val expected = listOf("Transitions", "Masks", "Color", "Cutout", "Reframe")
         assertEquals(expected, boards.map { it.id })
         assertEquals(boards.size, boards.map { it.route }.toSet().size)
     }

@@ -16,18 +16,18 @@ import tech.idct.clipra.core.data.project.OpenProjects
 import tech.idct.clipra.core.data.project.ProjectSession
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.FaceBox
-import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.cover
 import tech.idct.clipra.core.model.edit.FollowFace
 import tech.idct.clipra.core.model.edit.KeyframeTarget
-import tech.idct.clipra.core.model.edit.SetEffectParam
-import tech.idct.clipra.core.model.edit.SetEffectStrength
+import tech.idct.clipra.core.model.edit.SetCoverParam
+import tech.idct.clipra.core.model.edit.SetCoverStrength
 import tech.idct.clipra.core.model.edit.SetMask
 import tech.idct.clipra.core.model.edit.ToggleKeyframe
-import tech.idct.clipra.core.model.filter
 import tech.idct.clipra.core.model.maskAt
 import javax.inject.Inject
 
@@ -47,14 +47,8 @@ data class MasksUiState(
     val mask: Mask?
         get() = clip?.let { it.maskAt(playheadUs - it.startUs) }
 
-    /** The effect the mask limits: the one it names, else the clip's filter, else Mosaic. */
-    val effectType: String
-        get() = clip?.mask?.effect ?: clip?.filter?.type ?: DEFAULT_EFFECT
-
-    companion object {
-        /** A mask on a clip without effects starts by hiding a region in Mosaic. */
-        const val DEFAULT_EFFECT = "mosaic"
-    }
+    /** What the mask hides with; a new one starts with Mosaic. */
+    val coverType: String get() = clip?.cover?.type ?: Covers.MOSAIC
 }
 
 @HiltViewModel
@@ -102,7 +96,7 @@ class MasksViewModel @Inject constructor(
         }
     }
 
-    /** Picks the shape; None takes the mask away. The first shape adds the effect if needed. */
+    /** Picks the shape; None takes the mask away. The first shape starts hiding. */
     fun shape(shape: MaskShape) {
         val clip = state.value.clip ?: return
         if (shape == MaskShape.None) {
@@ -110,16 +104,16 @@ class MasksViewModel @Inject constructor(
             return
         }
         val mask = (state.value.mask ?: Mask(feather = DEFAULT_FEATHER)).copy(shape = shape)
-        val type = state.value.effectType
+        val type = state.value.coverType
         session?.edit(
-            SetMask(clip.id, mask.copy(effect = type), addIfMissing = type, atUs = playheadUs),
+            SetMask(clip.id, mask.copy(effect = type), cover = type, atUs = playheadUs),
         )
     }
 
     /** Commits a change to the mask (a drag, a slider, Invert, Applies to). */
     fun setMask(mask: Mask) {
         val clip = state.value.clip ?: return
-        session?.edit(SetMask(clip.id, mask, addIfMissing = mask.effect, atUs = playheadUs))
+        session?.edit(SetMask(clip.id, mask, cover = mask.effect, atUs = playheadUs))
     }
 
     /** Adds a mask keyframe at the playhead, or deletes the one there (#21). */
@@ -150,21 +144,19 @@ class MasksViewModel @Inject constructor(
         val near = clip.maskAt(atUs)?.takeIf { it.shape != MaskShape.None }?.let {
             FaceBox(it.x, it.y, it.width, it.height)
         }
-        followFaces.start(session, clip.id, atUs, near, effect = state.value.effectType)
+        followFaces.start(session, clip.id, atUs, near, cover = state.value.coverType)
     }
 
     fun setBlockSize(size: Float) {
         val clip = state.value.clip ?: return
-        if (clip.effects.none { it.type == "mosaic" }) return
-        session?.edit(SetEffectParam(clip.id, "mosaic", Filters.MOSAIC_SIZE, size))
+        if (clip.cover?.type != Covers.MOSAIC) return
+        session?.edit(SetCoverParam(clip.id, Covers.MOSAIC_SIZE, size))
     }
 
-    /** Sets the strength of the clip's effect [type], the one the mask limits (#239). */
-    fun setStrength(type: String, strength: Float) {
+    /** Sets how strongly the mask hides (#239). */
+    fun setStrength(strength: Float) {
         val clip = state.value.clip ?: return
-        val index = clip.effects.indexOfFirst { it.type == type }
-        if (index < 0) return
-        session?.edit(SetEffectStrength(clip.id, index, strength))
+        if (clip.cover != null) session?.edit(SetCoverStrength(clip.id, strength))
     }
 
     override fun onCleared() {

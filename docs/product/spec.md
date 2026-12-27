@@ -22,10 +22,10 @@ Screens: `Main`, `NewProject`, `TabletHome`.
 - Layouts ("mosaic" = split screen): Single, Split 2, Split 3, 2×2, 3×3. Each cell is a region clips can be dropped into.
 - Resolution: HD 720p, FHD 1080p, 2K 1440p, 4K 2160p. The number is the short side in every ratio; the long side follows the ratio, rounded to an even number. Output size is shown live (for example 9:16 FHD = 1080 × 1920, 16:9 4K = 3840 × 2160, 21:9 FHD = 2520 × 1080).
 - Frame rate: 24, 25, 30, 50, 60.
-- Background: Black, White, Yellow, Blur. Fills empty space and is the default colour of text cards. Home's Text card and the Text card template make a card in that colour, with black words on White and Yellow and white words on Black; on Blur the card is black. Saved templates keep their own colours.
+- Background: Black, White, Yellow, Blur. Fills empty space and is the default colour of text cards. Home's Text card makes a card in that colour, with black words on White and Yellow and white words on Black; on Blur the card is black.
 - Blur fills the empty space of the frame, and of each mosaic cell, with its lowest video or photo on screen, turned and mirrored as the clip is, scaled to cover it and blurred, behind every layer, in the preview and the export alike; where there is none it is black. Across a transition the two clips' fills cross-fade. Videos and photos added to a Blur project are placed whole (Fit) so the fill shows around them; on a colour they cover the frame (Fill).
 - Projects autosave continuously. The project format must be versioned. When a save fails, as on a full phone, the edits are kept and tried again every 5 s, and the editor says "Couldn't save your edits. Free up space on the phone and they'll be saved." Close and Back save first (#402). While saves fail, the first Close or Back stays in the editor and says so again; the next one leaves, and the project stays open in the background with its edits and undo history, still tried every 5 s. Opening it from Home brings it back as it was left, Rename on Home renames it along with its kept edits, and deleting it on Home drops those edits. A project kept that way loses its unsaved edits only if the app is closed before there is room.
-- A project moves between Clipra apps as a file (#339, ADR 0008). Save project file, in a project's menu on Home (Rename, Duplicate, Save project file, Delete), writes its `project.json` to Download/Clipra as `<project-name>.clipra.json` and says where: "Saved to Download/Clipra as lisbon-weekend.clipra.json". If it can't be saved, Home says "Couldn't save the project file". Only the project goes: its media, imported LUTs, voiceovers and saved text templates stay where they are. Import project, beside Recent on Home, opens the system file picker and adds the picked file as a new project, from this phone, another one or Clipra Desktop. The editor then opens on the Missing media sheet, where Find file relinks each file; the same file (the same fingerprint) only changes the link. A file Clipra can't read is not imported, and Home says "Couldn't read that file"; one from a newer Clipra says "This project is from a newer Clipra. Update the app to open it."
+- A project moves between Clipra apps as a file (#339, ADR 0008). Save project file, in a project's menu on Home (Rename, Duplicate, Save project file, Delete), writes its `project.json` to Download/Clipra as `<project-name>.clipra.json` and says where: "Saved to Download/Clipra as lisbon-weekend.clipra.json". If it can't be saved, Home says "Couldn't save the project file". Only the project goes: its media, imported LUTs and voiceovers stay where they are. Import project, beside Recent on Home, opens the system file picker and adds the picked file as a new project, from this phone, another one or Clipra Desktop. The editor then opens on the Missing media sheet, where Find file relinks each file; the same file (the same fingerprint) only changes the link. A file Clipra can't read is not imported, and Home says "Couldn't read that file"; one from a newer Clipra says "This project is from a newer Clipra. Update the app to open it."
 - Videos, photos and sounds shared from another app open in Clipra (#338), as files opened with Clipra Desktop do. Clipra is in the share sheet for one or more of them, of one kind or mixed, and a share opens New project. Create puts the items on the timeline in the order they were shared, as Add media places them: videos and photos one after another on the main layer, sounds on the first free layer above it. An item Clipra can't read is left out, and the editor says "Couldn't read that file"; a share with nothing readable leaves the new project empty. Back on New project returns to the app that shared, and no project is made. The sharing app lets Clipra read its items only while Clipra's screen for the share is open, so Clipra keeps a copy of each item it can't keep access to in its own storage on the phone (the photo picker's and the file picker's items keep their access and are not copied). The same item shared twice is kept once. A copy goes when the last project that uses it is deleted, and a copy no project uses any more, as after an Undo of the share's import, goes when the last open project is closed (voiceovers too, #361); Settings' "Proxies and caches" leaves copies alone, as it leaves voiceovers.
 
 ## 3. Editor and timeline
@@ -36,8 +36,8 @@ Screens: `Editor`, `Editor--no-clip-selected`, `Editor--after-split`, `TabletEdi
 - Preview with selection handles on the selected clip. Transport: timecode, play, undo, redo, add keyframe. The tablet's transport: timecode, previous frame, play, next frame, Fit, full screen; a frame step moves the playhead by one frame of the project's frame rate, stopping at 0 and at the end, and stops playback first.
 - Narrow windows (#354): no transport text is ever broken or cut. When the timecode and the duration don't fit side by side, the duration goes under the timecode; when two lines don't fit either (a large font), only the playhead's time is shown; when even the time does not fit on one line, no time is shown, as on an 840 dp tablet at 200% font. On the tablet, Fit gives way first. Play stays in the middle. A tablet window narrower than 1200 dp (Material's expanded width class, for which it recommends two panes) shows one pane beside the preview: the inspector, or the rail's place in its stead. Tapping a rail place opens it, tapping the open place again brings the inspector back, and tapping a clip or Speed shows its inspector; adding media from the bin keeps the bin open.
 - Timeline: ruler, fixed centre playhead on phone, layers L1 to L6 shown in the design (more can be added), transitions on cuts, linked clips, beat markers on music.
-- Main tools (nothing selected): Edit, Paste (only while a clip is copied, #340), Audio, Text, Layers, Filters, Transitions, Captions, Transcript, Color, Cutout, Reframe, Masks, Format.
-- Clip tools (clip selected): Split, Speed, Audio, Filters, Mask, Layer, Color, Cutout, Stabilize, Linked, Duplicate, Copy, Cut, Paste (only while a clip is copied), Delete, Crop, Freeze, Reverse, Extract, Replace.
+- Main tools (nothing selected): Edit, Paste (only while a clip is copied, #340), Audio, Text, Layers, Transitions, Captions, Transcript, Color, Cutout, Reframe, Masks, Format.
+- Clip tools (clip selected): Split, Speed, Audio, Mask, Layer, Color, Cutout, Stabilize, Linked, Duplicate, Copy, Cut, Paste (only while a clip is copied), Delete, Crop, Freeze, Reverse, Extract, Replace.
 - Quick actions bar (clip selected, phone, #293): a row above the clip tools with Layer order (moves the clip's layer one place up or down), Previous frame, Cut left, Split, Cut right, Next frame and Delete. Split and the cuts are off unless the playhead is inside the clip, at least a frame from its edges; Previous frame and Next frame are always on. The tablet toolbar has Split and Delete already.
 - Tablet toolbar: Split, Delete, Duplicate, Copy, Cut, Paste (off while nothing is copied), Speed, Freeze, Stabilize, Detach audio, Linked, Add layer, Adjustment clip, Snap, Ripple, zoom. The tools scroll when they don't fit the window; Snap, Ripple and the zoom stay in view.
 - Stabilize (clip tool): smooths out handheld shake on the device. Clipra tracks the camera motion, smooths it and moves each frame onto the smooth path, zooming in just enough that no edge shows. Strength 0 to 100 (default 50) trades smoothness against crop, and the crop is shown. The analysis runs in the background; the clip plays unstabilized until it is ready. An export made before then analyses the clip first, so the video is steadied. When the analysis fails, the screen says so and offers Try again; an edit doesn't try again by itself unless there is another file to read since (#500).
@@ -67,28 +67,18 @@ Screens: `TabletEditor--speed-tab`, `TabletEditor--animate-tab`.
 
 ## 6. Filters
 
-Screens: `Filters`, `Filters--looks`, `TabletEffects`.
-
-- 24 filters plus None, with a strength slider (default 80) and hold-to-compare.
-- Looks (13): Vivid, Warm, Cool, Cinematic, Matte, Mono, Noir, Sepia, Vintage, Film, Night, Neon, Pastel.
-- Stylized (11): Mosaic, Blur, Glitch, VHS, Grain, Vignette, RGB split, Light leak, Halftone, Duotone, Soft glow.
-- Effects stack per clip (tablet shows the stack). Apply to all clips.
+None: ready-made looks and effects are gone (docs/spec/product.md). Older projects open without them.
 
 ## 7. Transitions
 
-Screens: `Transitions`, `Transitions--motion`, `TabletEffects--transitions`.
-
-- 24 transitions plus None, duration 0.1 to 2.0 s (default 0.6), easing (Linear, Ease in-out, Ease out), apply to all cuts, remove.
-- Basic (8): Dissolve, Fade black, Fade white, Wipe left, Wipe down, Clock, Iris, Split.
-- Motion (9): Slide left, Slide up, Push, Zoom in, Zoom out, Whip pan, Spin, Shake, Cube.
-- Stylized (7): Glitch, Flash, Blur, Pixelate, Light leak, Film burn, Ink.
+- Two: Dissolve and Through black. Duration 0.1 to 2.0 s (default 0.6), easing (Linear, Ease in-out, Ease out), apply to all cuts, remove. Any other transition of an older project becomes a dissolve.
 
 ## 8. Masks
 
 Screens: `Masks`, `Masks--rectangle-inverted`, `TabletEffects`.
 
 - Shapes: None (whole clip), Rectangle, Oval. Invert, feather (0 to 40 px), corner radius.
-- A mask limits an effect (for example Mosaic over a face).
+- A mask hides what it covers with Mosaic or Blur (for example a face).
 - Follow face: the mask tracks a face on the device frame by frame. The tracking runs in the background while the project is open, each clip on its own with its own progress and its own note (no face, failed, or the clip changed meanwhile); clips of the same media take turns. It goes on when the Masks screen closes or another clip is picked, and closing the project stops it.
 - Manual keyframes for the mask.
 
@@ -98,7 +88,7 @@ Screens: `Color`, `Color--hsl`, `Color--lut`, `TabletEditor--color-tab`.
 
 - Adjust: Exposure, Contrast, Saturation, Temperature, Tint, Vignette (−100 to +100).
 - HSL: 8 hue ranges, each with hue, saturation, luminance.
-- LUT: built-in and imported `.cube` files, with strength.
+- LUT: imported `.cube` files, with strength.
 - Before and after split, Auto, Reset, Paste to other clips.
 - Adjustment clips: a clip on any layer that grades every layer below it for its duration.
 - HDR videos (HLG and PQ, as many phones record them) are converted to SDR, the same way in the preview, the export, thumbnails, filmstrips and the Cutout board, and on the desktop. Exports are SDR. Previews and thumbnails that an older version made of them are made again once, when the project opens.
@@ -109,9 +99,8 @@ Screens: `Text`, `TabletText`.
 
 - Text card: a full-frame clip with a background colour (Black, White, Yellow, Red, Blue, Green, custom) and text.
 - Text on any layer over video. Font, weight, alignment, size.
-- Effects: None, Outline, Shadow, Glow, Neon, Box, Gradient, Extrude, Glitch, Hollow, Retro, Marker.
-- Animation in: None, Typewriter, Fade up, Pop, Slide, Bounce, Wave, Glitch in. Animation out. Each has a Length, as clip animations do (section 5), on the Text board and in the Animate tool.
-- Templates: Text card, Title, Lower third, Subtitle, Callout, End credits. Save as template.
+- Styles: None, Outline, Shadow, Background.
+- Fade in and fade out. Each has a Length, as clip animations do (section 5), on the Text board and in the Animate tool.
 - Safe area guides.
 
 ## 11. Audio

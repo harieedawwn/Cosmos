@@ -5,7 +5,7 @@
 | `app/` | entry point, navigation, icon |
 | `app/…/feedback/` | Góp ý: notes from shaking the phone, crashes and freezes; `FEEDBACK` leaves it out of a release |
 | `core/model/` | the project document, edit commands, undo; pure Kotlin, tested on the JVM |
-| `core/engine/` | decoding, compositor, preview, proxies, export; `render/transitions/` one file per transition, `color/` auto colour |
+| `core/engine/` | decoding, compositor, preview, proxies, export; `render/transitions/` the two fades between clips, `color/` auto colour |
 | `core/audio/` | mixing, waveforms, sound effects |
 | `core/data/` | saving projects, settings; `mine/` how the user has the app (Cosmos của tôi), its defaults and its keys |
 | `core/testing/` | helpers for unit tests only: file links and full folders on Windows, the windows a screen must fit (`Device`), cut words (`TextFits`) |
@@ -20,5 +20,5 @@
 | `feature/editor/…/arrange/`, `…/find/` | putting the tools in one's own order; Tìm lệnh |
 | `feature/editor/…/mine/` | quick hands: finger taps, copying a look, the last panel, jumping between cuts |
 | `ml/*` | on-device captions, cutout, translation |
-| `benchmark/`, `scripts/` | measurements, checks, setup; `scripts/feedback/pull.sh` brings testers' notes to `docs/INBOX.md` |
+| `benchmark/`, `scripts/` | measurements, checks, setup; `scripts/release/apk.sh` makes the APK with the next number; `scripts/feedback/pull.sh` brings testers' notes to `docs/INBOX.md` |
 | `reference/` | other people's code to learn from, never compiled |

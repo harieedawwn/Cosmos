@@ -131,78 +131,11 @@ class CubeLut(
 /** A `.cube` file that can't be used, and why. */
 class CubeError(reason: String) : IllegalArgumentException(reason)
 
-/**
- * The LUTs Clipra ships (#28), made from formulas here rather than files, and how LUTs are
- * named in a [ColorGrade]: `builtin:<name>` or `imported:<id>` for a `.cube` file the user
- * imported.
- */
+/** How LUTs are named in a [ColorGrade]: `imported:<id>`, a `.cube` file the user imported. */
 object Luts {
-    const val BUILT_IN = "builtin:"
     const val IMPORTED = "imported:"
 
-    /** The built-in looks, in the order the LUT tab lists them. */
-    val builtInNames: List<String> =
-        listOf("teal_orange", "warm_film", "cool_night", "silver_mono", "faded")
-
-    fun builtInId(name: String) = BUILT_IN + name
-
-    /** The built-in LUT with [id], or null when [id] isn't one. */
-    @Synchronized
-    fun builtIn(id: String): CubeLut? {
-        val name = id.removePrefix(BUILT_IN).takeIf { id.startsWith(BUILT_IN) } ?: return null
-        if (name !in builtInNames) return null
-        return cache.getOrPut(name) { CubeLut.of(SIZE) { look(name, it) } }
-    }
-
-    private val cache = HashMap<String, CubeLut>()
-
-    private const val SIZE = 33
-
-    private fun look(name: String, c: FloatArray): FloatArray {
-        val luma = 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]
-        return when (name) {
-            // Shadows toward teal, light toward orange.
-            "teal_orange" -> {
-                val shadow = 1 - smooth(0.15f, 0.6f, luma)
-                val light = smooth(0.35f, 0.9f, luma)
-                floatArrayOf(
-                    c[0] - 0.08f * shadow + 0.08f * light,
-                    c[1] + 0.02f * shadow + 0.02f * light,
-                    c[2] + 0.1f * shadow - 0.08f * light,
-                )
-            }
-
-            // A soft S-curve, lifted blacks and a warm cast.
-            "warm_film" -> curve(c, 0.06f, 0.96f, 0.25f).let {
-                floatArrayOf(it[0] * 1.05f + 0.01f, it[1] * 1.0f, it[2] * 0.9f)
-            }
-
-            // Darker and bluer, with cyan shadows.
-            "cool_night" -> floatArrayOf(c[0] * 0.82f, c[1] * 0.9f + 0.02f, c[2] * 1.05f + 0.05f)
-
-            // Black and white with a little contrast.
-            "silver_mono" -> curve(floatArrayOf(luma, luma, luma), 0.02f, 0.98f, 0.35f)
-
-            // Washed out: lifted blacks, softer whites, less colour.
-            "faded" -> FloatArray(3) { 0.1f + 0.82f * (luma + (c[it] - luma) * 0.7f) }
-
-            else -> c
-        }
-    }
-
-    /** From [black] to [white] along an S-curve of [strength]. */
-    private fun curve(c: FloatArray, black: Float, white: Float, strength: Float) = FloatArray(3) {
-        val x = c[it]
-        val s = x * x * (3 - 2 * x)
-        black + (white - black) * (x + (s - x) * strength)
-    }
-
-    private fun smooth(edge0: Float, edge1: Float, x: Float): Float {
-        val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
-        return t * t * (3 - 2 * t)
-    }
-
-    /** Fixed points of a ramp from dark to light, for a swatch of the look. */
+    /** Points of a ramp from dark to light, for a swatch of the LUT. */
     fun swatch(lut: CubeLut, steps: Int = 2): List<FloatArray> = (0 until steps).map { i ->
         val v = 0.15f + 0.7f * i / max(1, steps - 1)
         lut.sample(floatArrayOf(v * 1.05f, v, v * 0.9f))

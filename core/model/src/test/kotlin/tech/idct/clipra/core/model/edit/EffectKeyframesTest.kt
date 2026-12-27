@@ -8,6 +8,7 @@ import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.Effect
 import tech.idct.clipra.core.model.EffectValues
+import tech.idct.clipra.core.model.Keyframe
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.TextSpec
@@ -29,9 +30,15 @@ class EffectKeyframesTest {
 
     @Test
     fun anEffectsValuesMoveBetweenItsKeyframes() {
-        var edited = ToggleEffectKeyframe("t", 0, 1_000_000).apply(project)
-        edited = SetEffectValues("t", 0, EffectValues(1f, mapOf("size" to 0.2f)), 3_000_000)
-            .apply(edited)
+        val keyed = title.effects.single().copy(
+            keyframes = listOf(
+                Keyframe(0, EffectValues(0f, mapOf("size" to 0.02f))),
+                Keyframe(2_000_000, EffectValues(1f, mapOf("size" to 0.2f))),
+            ),
+        )
+        var edited = project.copy(
+            layers = listOf(Layer("L1", clips = listOf(title.copy(effects = listOf(keyed))))),
+        )
         assertEquals(listOf(0L, 2_000_000L), edited.t().keyframeTimes)
 
         edited = SetKeyframeCurve("t", 0, Curve.Linear).apply(edited)
@@ -43,18 +50,5 @@ class EffectKeyframesTest {
         // A split keeps each half's keyframes where they were on the timeline.
         val halves = SplitClip("t", 2_000_000).apply(edited).layers.single().clips
         assertEquals(1f, halves[1].effects.at(1_000_000).single().strength, 1e-6f)
-
-        // Taking both away leaves the last value.
-        edited = ToggleEffectKeyframe("t", 0, 3_000_000).apply(edited)
-        edited = ToggleEffectKeyframe("t", 0, 1_000_000).apply(edited)
-        assertEquals(Effect("mosaic", 0f, mapOf("size" to 0.02f)), edited.t().effects.single())
-    }
-
-    /** The older screens set a strength for the whole clip: it shows, with keyframes too. */
-    @Test
-    fun aStrengthForTheWholeClipReachesEveryKeyframe() {
-        var edited = ToggleEffectKeyframe("t", 0, 1_000_000).apply(project)
-        edited = SetEffectStrength("t", 0, 0.6f).apply(edited)
-        assertEquals(0.6f, edited.t().effects.at(2_000_000).single().strength, 0f)
     }
 }

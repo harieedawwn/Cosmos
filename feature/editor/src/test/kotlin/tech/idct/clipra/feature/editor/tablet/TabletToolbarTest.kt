@@ -105,7 +105,6 @@ class TabletToolbarTest {
             onNormalize = { _, _ -> },
             onSpeed = { _, _ -> },
             onAnimation = { _, _ -> },
-            effectName = { type -> type.replaceFirstChar { it.uppercase() } },
         ),
     )
 

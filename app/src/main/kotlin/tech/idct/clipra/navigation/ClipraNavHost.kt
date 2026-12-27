@@ -20,7 +20,6 @@ import tech.idct.clipra.core.designsystem.placeholder.BoardPlaceholder
 import tech.idct.clipra.core.engine.export.ExportState
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Layout
-import tech.idct.clipra.core.model.edit.takesFilters
 import tech.idct.clipra.feature.audio.AudioActionsNavigation
 import tech.idct.clipra.feature.audio.AudioInspectorPanel
 import tech.idct.clipra.feature.audio.AudioRoute
@@ -44,16 +43,11 @@ import tech.idct.clipra.feature.editor.tablet.TabletPanel
 import tech.idct.clipra.feature.editor.tablet.TabletPanels
 import tech.idct.clipra.feature.effects.ColorRoute
 import tech.idct.clipra.feature.effects.CutoutRoute
-import tech.idct.clipra.feature.effects.EffectStackPanel
-import tech.idct.clipra.feature.effects.EffectStackRoute
 import tech.idct.clipra.feature.effects.EffectsActions
-import tech.idct.clipra.feature.effects.FiltersLibraryPanel
-import tech.idct.clipra.feature.effects.FiltersRoute
 import tech.idct.clipra.feature.effects.MasksRoute
 import tech.idct.clipra.feature.effects.ReframeRoute
 import tech.idct.clipra.feature.effects.TransitionsRoute
 import tech.idct.clipra.feature.effects.effectsScreens
-import tech.idct.clipra.feature.effects.filters.filterName
 import tech.idct.clipra.feature.effects.transitions.transitionName
 import tech.idct.clipra.feature.export.ExportActions
 import tech.idct.clipra.feature.export.ExportDoneRoute
@@ -197,8 +191,6 @@ fun ClipraNavHost(
                     navController.navigate(ExportRoute(id, playheadUs))
                 },
                 onTool = { tool, target -> navController.navigate(toolRoute(tool, target)) },
-                effectName = { filterName(it) },
-                transitionName = { transitionName(it) },
                 tabletPanels = tabletPanels,
             ),
         )
@@ -356,15 +348,13 @@ private val onPorcelain = listOf(
 
 /**
  * The feature panels the tablet editor hosts (#70): Text's library on its rail place and its
- * inspector for text clips; the Filters library on Effects, with the effect stack for the clip;
- * on the editor's own Audio place, the Audio inspector for a clip with sound; and on Captions the
+ * inspector for text clips; on the editor's own Audio place, the Audio inspector for a clip with sound; and on Captions the
  * transcript, with the captions' look and Transcribe beside it.
  */
 private val tabletPanels = TabletPanels(
     library = { tool ->
         when (tool) {
             EditorTool.Text -> textLibrary
-            EditorTool.Filters -> filtersLibrary
             EditorTool.Captions -> captionsLibrary
             EditorTool.Transcript -> editByText
             else -> null
@@ -378,8 +368,6 @@ private val tabletPanels = TabletPanels(
             clip == null -> null
 
             clip.type == ClipType.Text || clip.type == ClipType.TextCard -> textInspector
-
-            place == EditorTool.Filters && clip.takesFilters() -> effectStack
 
             place == EditorTool.Audio &&
                 (clip.type == ClipType.Audio || clip.type == ClipType.Video) -> audioInspector
@@ -395,14 +383,6 @@ private val textLibrary: TabletPanel = { scope, modifier ->
 
 private val textInspector: TabletPanel = { scope, modifier ->
     scope.clipId?.let { TextInspectorPanel(it, modifier) }
-}
-
-private val filtersLibrary: TabletPanel = { scope, modifier ->
-    FiltersLibraryPanel(scope.clipId, scope.playheadUs, modifier)
-}
-
-private val effectStack: TabletPanel = { scope, modifier ->
-    scope.clipId?.let { EffectStackPanel(it, modifier) }
 }
 
 private val audioInspector: TabletPanel = { scope, modifier ->
@@ -437,7 +417,6 @@ private val editByText: TabletPanel = { scope, modifier ->
 private fun toolRoute(tool: EditorTool, target: ToolTarget): Any = when (tool) {
     EditorTool.Audio -> AudioRoute(target.projectId, target.clipId, target.playheadUs)
     EditorTool.Text -> TextRoute(target.projectId, target.clipId, target.playheadUs)
-    EditorTool.Filters -> FiltersRoute(target.projectId, target.clipId, target.playheadUs)
     EditorTool.Transitions -> TransitionsRoute(target.projectId, target.clipId, target.playheadUs)
     EditorTool.Captions -> CaptionsSetupRoute(target.projectId)
     EditorTool.CaptionsEdit -> CaptionsEditRoute(target.projectId)
@@ -446,6 +425,5 @@ private fun toolRoute(tool: EditorTool, target: ToolTarget): Any = when (tool) {
     EditorTool.Cutout -> CutoutRoute(target.projectId, target.clipId, target.playheadUs)
     EditorTool.Reframe -> ReframeRoute(target.projectId, target.playheadUs)
     EditorTool.Masks -> MasksRoute(target.projectId, target.clipId, target.playheadUs)
-    EditorTool.Effects -> EffectStackRoute(target.projectId, target.clipId!!, target.playheadUs)
     EditorTool.Layer, EditorTool.Speed, EditorTool.Animate, EditorTool.Stabilize -> LayersRoute
 }

@@ -1,6 +1,7 @@
 package tech.idct.clipra.feature.editor.tools
 
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
+import tech.idct.clipra.core.model.Transitions
 import tech.idct.clipra.feature.editor.EditorMessage
 import tech.idct.clipra.feature.editor.EditorTool
 import tech.idct.clipra.feature.editor.R
@@ -10,10 +11,6 @@ private val paste =
         canPaste
     }, EditorMessage.CopyFirst) {
         onPaste()
-    }
-private val transitions =
-    EditTool("transitions", R.string.editor_tool_transitions, ClipraIcons.Transition) {
-        onTool(EditorTool.Transitions)
     }
 private val transcript =
     EditTool("transcript", R.string.editor_tool_transcript, ClipraIcons.EditByText) {
@@ -29,7 +26,6 @@ val ToolGroups: List<ToolGroup> = listOf(
         listOf(
             EditTool("split", R.string.editor_tool_split, ClipraIcons.SplitClip) { onSplit() },
             paste,
-            transitions,
             EditTool("previous-frame", R.string.editor_previous_frame, ClipraIcons.SkipBack) {
                 onStepFrame(false)
             },
@@ -83,6 +79,12 @@ val ToolGroups: List<ToolGroup> = listOf(
             EditTool("add-adjustment", R.string.editor_add_adjustment, ClipraIcons.Settings) {
                 onAddAdjustment()
             },
+            EditTool("cutout", R.string.editor_tool_cutout, ClipraIcons.Cutout) {
+                onTool(EditorTool.Cutout)
+            },
+            EditTool("masks", R.string.editor_tool_mask, ClipraIcons.Mask) {
+                onTool(EditorTool.Masks)
+            },
         ),
     ),
     ToolGroup(
@@ -93,25 +95,24 @@ val ToolGroups: List<ToolGroup> = listOf(
             EditTool("grade", R.string.editor_tool_grade, ClipraIcons.Color) {
                 onTool(EditorTool.Color)
             },
-            EditTool("filters", R.string.editor_tool_filters, ClipraIcons.Filters) {
-                onTool(EditorTool.Filters)
-            },
         ),
     ),
     ToolGroup(
-        "effects",
-        R.string.editor_tool_effects,
-        ClipraIcons.Sparkle,
+        "transition",
+        R.string.editor_tool_transitions,
+        ClipraIcons.Transition,
         listOf(
-            EditTool("add-effect", R.string.editor_tool_effects, ClipraIcons.Sparkle) {
-                onTool(EditorTool.Effects)
+            EditTool("dissolve", R.string.editor_transition_dissolve, ClipraIcons.Blend) {
+                quick.onTransition(Transitions.DISSOLVE)
             },
-            transitions,
-            EditTool("cutout", R.string.editor_tool_cutout, ClipraIcons.Cutout) {
-                onTool(EditorTool.Cutout)
+            EditTool("fade-black", R.string.editor_transition_fade_black, ClipraIcons.Transition) {
+                quick.onTransition(Transitions.FADE_BLACK)
             },
-            EditTool("masks", R.string.editor_tool_mask, ClipraIcons.Mask) {
-                onTool(EditorTool.Masks)
+            EditTool("no-transition", R.string.editor_transition_none, ClipraIcons.MaskNone) {
+                quick.onTransition(null)
+            },
+            EditTool("transitions", R.string.editor_transition_length, ClipraIcons.Speed) {
+                onTool(EditorTool.Transitions)
             },
         ),
     ),

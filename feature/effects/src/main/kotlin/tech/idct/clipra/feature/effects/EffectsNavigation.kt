@@ -8,19 +8,9 @@ import kotlinx.serialization.Serializable
 import tech.idct.clipra.core.designsystem.placeholder.Board
 import tech.idct.clipra.feature.effects.color.ColorDestination
 import tech.idct.clipra.feature.effects.cutout.CutoutDestination
-import tech.idct.clipra.feature.effects.filters.FiltersDestination
 import tech.idct.clipra.feature.effects.masks.MasksDestination
 import tech.idct.clipra.feature.effects.reframe.ReframeDestination
-import tech.idct.clipra.feature.effects.stack.EffectStackDestination
 import tech.idct.clipra.feature.effects.transitions.TransitionsDestination
-
-/** Filters on [clipId] of [projectId]; no project opens the placeholder board (screen index). */
-@Serializable
-data class FiltersRoute(
-    val projectId: String? = null,
-    val clipId: String? = null,
-    val playheadUs: Long = 0,
-)
 
 /**
  * Transitions on the cut after [clipId] of [projectId]; no project opens the placeholder board
@@ -49,10 +39,6 @@ data class ColorRoute(
     val playheadUs: Long = 0,
 )
 
-/** The effect stack of [clipId] in [projectId] (#29). */
-@Serializable
-data class EffectStackRoute(val projectId: String, val clipId: String, val playheadUs: Long = 0)
-
 /** The person cutout of [clipId] in [projectId] (#50); no project opens the placeholder board. */
 @Serializable
 data class CutoutRoute(
@@ -69,11 +55,6 @@ data class ReframeRoute(val projectId: String? = null, val playheadUs: Long = 0)
  * The boards this module builds, from design/README.md ("Effects and look" and "On-device AI").
  */
 object EffectsBoards {
-    val filters = Board(
-        id = "Filters",
-        title = R.string.effects_title_filters,
-        route = FiltersRoute(),
-    )
     val transitions = Board(
         id = "Transitions",
         title = R.string.effects_title_transitions,
@@ -88,7 +69,7 @@ object EffectsBoards {
         route = ReframeRoute(),
     )
 
-    val all = listOf(filters, transitions, masks, color, cutout, reframe)
+    val all = listOf(transitions, masks, color, cutout, reframe)
 }
 
 /** Where the effect screens lead; the app connects it. */
@@ -100,13 +81,6 @@ class EffectsActions(
 
 /** Registers this module's destinations. [screen] draws a board until its real screen is built. */
 fun NavGraphBuilder.effectsScreens(screen: @Composable (Board) -> Unit, actions: EffectsActions) {
-    composable<FiltersRoute> { entry ->
-        if (entry.toRoute<FiltersRoute>().projectId == null) {
-            screen(EffectsBoards.filters)
-        } else {
-            FiltersDestination(onDone = actions.onDone)
-        }
-    }
     composable<TransitionsRoute> { entry ->
         if (entry.toRoute<TransitionsRoute>().projectId == null) {
             screen(EffectsBoards.transitions)
@@ -128,7 +102,6 @@ fun NavGraphBuilder.effectsScreens(screen: @Composable (Board) -> Unit, actions:
             ColorDestination(onDone = actions.onDone)
         }
     }
-    composable<EffectStackRoute> { EffectStackDestination(onDone = actions.onDone) }
     composable<CutoutRoute> { entry ->
         if (entry.toRoute<CutoutRoute>().projectId == null) {
             screen(EffectsBoards.cutout)

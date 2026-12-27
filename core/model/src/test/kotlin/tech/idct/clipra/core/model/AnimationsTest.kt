@@ -62,29 +62,12 @@ class AnimationsTest {
     }
 
     @Test
-    fun textMovesOnlyWhileItAnimates() {
-        val typed = Animation(enter = "typewriter", exit = "fade")
-        assertEquals(
-            Animations.TextMotion("typewriter", 0.5f, exit = false),
-            Animations.textMotion(
-                typed,
-                300_000,
-                3 * sec,
-            ),
-        )
-        assertNull(Animations.textMotion(typed, 1_500_000, 3 * sec))
-        assertEquals(
-            Animations.TextMotion("fade", 0.5f, exit = true),
-            Animations.textMotion(
-                typed,
-                2_700_000,
-                3 * sec,
-            ),
-        )
-        assertNull(Animations.textMotion(null, 0, 3 * sec))
-        assertEquals(1f, Animations.backOut(1f), 1e-5f)
-        assertEquals(1f, Animations.bounceOut(1f), 1e-5f)
-        assertTrue((0..20).any { Animations.backOut(it / 20f) > 1f })
+    fun textFadesOnlyWhileItAnimates() {
+        val fade = Animation(enter = "fade", exit = "fade")
+        assertEquals(0.5f, Animations.textFade(fade, 300_000, 3 * sec)!!, 1e-5f)
+        assertNull(Animations.textFade(fade, 1_500_000, 3 * sec))
+        assertEquals(0.5f, Animations.textFade(fade, 2_700_000, 3 * sec)!!, 1e-5f)
+        assertNull(Animations.textFade(null, 0, 3 * sec))
     }
 
     @Test
@@ -160,17 +143,11 @@ class AnimationsTest {
     }
 
     @Test
-    fun textMovesOverTheLengthsSet() {
-        val typed = Animation(enter = "typewriter", exit = "fade", enterUs = 2 * sec)
-        assertEquals(
-            Animations.TextMotion("typewriter", 0.5f, exit = false),
-            Animations.textMotion(typed, sec, 10 * sec),
-        )
+    fun textFadesOverTheLengthsSet() {
+        val fade = Animation(enter = "fade", exit = "fade", enterUs = 2 * sec)
+        assertEquals(0.5f, Animations.textFade(fade, sec, 10 * sec)!!, 1e-5f)
         // Out has no length set: the default 0.6 s.
-        assertEquals(
-            Animations.TextMotion("fade", 0.5f, exit = true),
-            Animations.textMotion(typed, 9_700_000, 10 * sec),
-        )
+        assertEquals(0.5f, Animations.textFade(fade, 9_700_000, 10 * sec)!!, 1e-5f)
     }
 
     @Test

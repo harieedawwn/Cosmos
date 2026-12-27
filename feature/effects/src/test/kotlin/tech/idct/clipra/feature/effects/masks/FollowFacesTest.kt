@@ -570,7 +570,7 @@ class FollowFacesTest {
 
     /** Follow face turned on for [clipId] with the mask's face, as the Masks screen does. */
     private fun track(session: ProjectSession, clipId: String) =
-        followFaces.start(session, clipId, atUs = 1_000_000, near = null, effect = "mosaic")
+        followFaces.start(session, clipId, atUs = 1_000_000, near = null, cover = "mosaic")
 
     /** The Masks screen on [clipId], open until it [leave]s or the test ends. */
     private fun board(projectId: String, clipId: String): MasksViewModel {

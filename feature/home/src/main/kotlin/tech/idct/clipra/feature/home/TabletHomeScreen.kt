@@ -212,11 +212,7 @@ private fun Header(query: String, onQuery: (String) -> Unit, actions: HomeAction
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Logo(actions.onFeedback)
-        Text(
-            text = stringResource(R.string.home_brand),
-            style = type.brand,
-            color = colors.textPrimary,
-        )
+        BrandName()
         Spacer(modifier = Modifier.weight(1f))
         SearchField(query, onQuery)
         HeaderButton(

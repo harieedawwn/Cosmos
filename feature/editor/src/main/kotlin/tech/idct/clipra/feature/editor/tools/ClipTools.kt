@@ -57,19 +57,9 @@ val ClipTools: List<EditTool> = listOf(
     }, EditorMessage.SelectPicture) {
         onTool(EditorTool.Color)
     },
-    EditTool("effects", R.string.editor_tool_effects, ClipraIcons.Sparkle, {
-        picture
-    }, EditorMessage.SelectPicture) {
-        onTool(EditorTool.Effects)
-    },
     EditTool("delete", R.string.editor_tool_delete, ClipraIcons.Delete) { onDelete() },
     EditTool("cut-left", R.string.editor_tool_cut_left, ClipraIcons.CutLeft) { onCutLeft() },
     EditTool("cut-right", R.string.editor_tool_cut_right, ClipraIcons.CutRight) { onCutRight() },
-    EditTool("filters", R.string.editor_tool_filters, ClipraIcons.Filters, {
-        picture
-    }, EditorMessage.SelectPicture) {
-        onTool(EditorTool.Filters)
-    },
     EditTool("extract", R.string.editor_tool_extract, ClipraIcons.ExtractSound, {
         video && sound
     }, EditorMessage.SelectSound) {

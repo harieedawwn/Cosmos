@@ -62,7 +62,6 @@ import tech.idct.clipra.core.model.Fit
 import tech.idct.clipra.core.model.Keyframes
 import tech.idct.clipra.core.model.Layer
 import tech.idct.clipra.core.model.LoudnessTargets
-import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Speed
 import tech.idct.clipra.core.model.Transform
@@ -99,8 +98,6 @@ class InspectorActions(
     val onNormalize: (clipId: String, on: Boolean) -> Unit,
     val onSpeed: (clipId: String, Speed) -> Unit,
     val onAnimation: (clipId: String, Animation) -> Unit,
-    /** An effect's name, as the Effects screens call it. */
-    val effectName: @Composable (type: String) -> String = { it },
 )
 
 /**
@@ -187,7 +184,9 @@ internal fun Inspector(
             when (shown) {
                 InspectorTab.Clip -> ClipTab(project, clip, playheadUs, callbacks, actions)
 
-                InspectorTab.Color -> ColorTab(project, clip, actions)
+                InspectorTab.Color -> ColorTab(project, clip, actions) {
+                    callbacks.onTool(EditorTool.Color)
+                }
 
                 InspectorTab.Audio -> AudioTab(clip, callbacks, actions)
 
@@ -229,7 +228,7 @@ internal fun tabsFor(project: Project, clip: Clip): List<InspectorTab> = buildLi
     if (isEmpty()) add(InspectorTab.Clip)
 }
 
-/** Transform, opacity, blend, crop, flip and fit, and the clip's effects. */
+/** Transform, opacity, blend, crop, flip and fit. */
 @Composable
 private fun ClipTab(
     project: Project,
@@ -361,52 +360,6 @@ private fun ClipTab(
             tag = "inspector-fit",
         )
     }
-    if (clip.takesFilters()) {
-        Text(
-            text = stringResource(R.string.editor_tablet_clip_effects),
-            style = type.sectionLabel,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            clip.effects.filter { it.enabled }.forEach { effect ->
-                ClipraChip(
-                    label = actions.effectName(effect.type),
-                    selected = true,
-                    onClick = { callbacks.onTool(EditorTool.Effects) },
-                    selectedStyle = ChipStyle.Accent,
-                )
-            }
-            Surface(
-                onClick = { callbacks.onTool(EditorTool.Effects) },
-                modifier = Modifier
-                    .size(44.dp)
-                    .semantics { role = Role.Button }
-                    .testTag("inspector-add-effect"),
-                shape = RoundedCornerShape(22.dp),
-                color = Color.Transparent,
-                contentColor = colors.textSecondary,
-            ) {
-                Box(
-                    modifier = Modifier.border(
-                        1.dp,
-                        colors.borderStrong,
-                        RoundedCornerShape(22.dp),
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ClipraIcon(
-                        icon = ClipraIcons.Add,
-                        contentDescription = stringResource(R.string.editor_tablet_add_effect),
-                        size = 18.dp,
-                    )
-                }
-            }
-        }
-    }
 }
 
 /** "Blend · Normal ▾", a menu of the blend modes. */
@@ -517,7 +470,12 @@ private fun SquareButton(
 
 /** Auto and Reset, the four main sliders (-100 to +100), the LUT and paste to other clips. */
 @Composable
-private fun ColorTab(project: Project, clip: Clip, actions: InspectorActions) {
+private fun ColorTab(
+    project: Project,
+    clip: Clip,
+    actions: InspectorActions,
+    onPickLut: () -> Unit,
+) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     val committed = clip.color ?: ColorGrade()
@@ -587,14 +545,11 @@ private fun ColorTab(project: Project, clip: Clip, actions: InspectorActions) {
             selected = grade.lut == null,
             onClick = { commit(grade.copy(lut = null)) },
         )
-        Luts.builtInNames.forEach { name ->
-            val id = Luts.builtInId(name)
-            ClipraChip(
-                label = stringResource(lutLabel(name)),
-                selected = grade.lut == id,
-                onClick = { commit(grade.copy(lut = id, lutStrength = 1f)) },
-            )
-        }
+        ClipraChip(
+            label = stringResource(R.string.editor_tablet_lut_pick),
+            selected = grade.lut != null,
+            onClick = onPickLut,
+        )
     }
     val others = PasteColor.targets(project, clip.id)
     if (others > 0 && clip.color != null) {
@@ -771,14 +726,6 @@ private fun stringTag(label: Int): String = when (label) {
     R.string.editor_tablet_contrast -> "contrast"
     R.string.editor_tablet_saturation -> "saturation"
     else -> "temperature"
-}
-
-private fun lutLabel(name: String): Int = when (name) {
-    "teal_orange" -> R.string.editor_tablet_lut_teal_orange
-    "warm_film" -> R.string.editor_tablet_lut_warm_film
-    "cool_night" -> R.string.editor_tablet_lut_cool_night
-    "silver_mono" -> R.string.editor_tablet_lut_silver_mono
-    else -> R.string.editor_tablet_lut_faded
 }
 
 /** Labels of the transform fields fit beside their numbers in the inspector's columns. */

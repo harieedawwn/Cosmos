@@ -561,7 +561,7 @@ internal fun NavigationSample() {
                 NavItem("Split", ClipraIcons.Split),
                 NavItem("Speed", ClipraIcons.Speed),
                 NavItem("Audio", ClipraIcons.Audio),
-                NavItem("Filters", ClipraIcons.Filters),
+                NavItem("Color", ClipraIcons.Color),
                 NavItem("Mask", ClipraIcons.Mask),
                 NavItem("Layer", ClipraIcons.Layers),
             ),

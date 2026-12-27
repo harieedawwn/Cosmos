@@ -26,7 +26,7 @@ typealias TabletPanel = @Composable (scope: PanelScope, modifier: Modifier) -> U
 
 /**
  * The feature panels the app puts in the tablet editor (#70), so the feature modules stay apart
- * and the editor's preview and timeline stay on screen (TabletText, TabletEffects and the other
+ * and the editor's preview and timeline stay on screen (TabletText and the other
  * boards): a [library] on the left for a rail place, and an [inspector] on the right for a clip
  * a feature edits (or with none selected, for a place such as Captions that edits the whole
  * project), given the rail place open (null for the media bin). Without one the editor

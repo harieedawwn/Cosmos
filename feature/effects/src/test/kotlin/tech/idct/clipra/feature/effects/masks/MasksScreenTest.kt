@@ -133,7 +133,7 @@ class MasksScreenTest {
     @Test
     fun ovalOverTheFace() {
         show(oval)
-        compose.onNodeWithText("Mosaic effect · sunset.mp4").assertExists()
+        compose.onNodeWithText("Mosaic · sunset.mp4").assertExists()
         compose.onNodeWithText("Inside oval · feather 43").assertExists()
         compose.onNodeWithTag("shape:Oval").assertIsSelected()
         compose.onNodeWithTag("mask-block-size").assertExists()
@@ -147,11 +147,11 @@ class MasksScreenTest {
         assertTrue(masks.last().invert)
     }
 
-    /** The strength of the effect the mask limits, which the Effects board also shows (#239). */
+    /** The strength of the effect the mask limits, (#239). */
     @Test
     fun theStrengthOfTheLimitedEffectShows() {
         show(oval.copy(effect = "blur"), effects = listOf(Effect("blur", 0.6f)))
-        compose.onNodeWithText("Blur effect · sunset.mp4").assertExists()
+        compose.onNodeWithText("Blur · sunset.mp4").assertExists()
         compose.onNodeWithTag("mask-strength").assertExists()
         compose.onNodeWithText("60").assertExists()
         compose.onNodeWithTag("mask-block-size").assertDoesNotExist()

@@ -32,7 +32,6 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.transformAt
-import tech.idct.clipra.feature.editor.find.Names
 import tech.idct.clipra.feature.editor.layers.MotionPath
 import tech.idct.clipra.feature.editor.layers.TransformOverlay
 import tech.idct.clipra.feature.editor.layers.isVisual
@@ -214,9 +213,6 @@ private fun EditorWindow(
             pictures = pictures,
             panel = host.panel,
             panelActions = remember(host) { panelActions(host) },
-            names = remember(host.actions) {
-                Names(host.actions.effectName, host.actions.transitionName)
-            },
             givingLook = host.lookFrom != null,
         )
     }
@@ -278,7 +274,6 @@ private fun tabletActions(host: EditorHost): TabletEditorActions {
             onNormalize = viewModel::setNormalize,
             onSpeed = viewModel::setSpeed,
             onAnimation = viewModel::setAnimation,
-            effectName = host.actions.effectName,
         ),
     )
 }

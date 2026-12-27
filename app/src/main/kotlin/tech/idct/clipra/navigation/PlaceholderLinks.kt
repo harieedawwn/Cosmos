@@ -35,7 +35,6 @@ private val flows: Map<Board, List<Board>> = mapOf(
         AudioBoards.audio,
         TextBoards.text,
         EditorBoards.layers,
-        EffectsBoards.filters,
         EffectsBoards.transitions,
         CaptionsBoards.captionsSetup,
         CaptionsBoards.transcript,

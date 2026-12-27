@@ -71,8 +71,6 @@ object ClipraIcons {
 
     @DrawableRes val EditByText = R.drawable.designsystem_ic_edit_by_text
 
-    @DrawableRes val Effects = R.drawable.designsystem_ic_effects
-
     @DrawableRes val Export = R.drawable.designsystem_ic_export
 
     /** The sound of a video, taken out as its own clip. */
@@ -84,10 +82,6 @@ object ClipraIcons {
     @DrawableRes val Face = R.drawable.designsystem_ic_face
 
     @DrawableRes val Fades = R.drawable.designsystem_ic_fades
-
-    @DrawableRes val FilterCompare = R.drawable.designsystem_ic_filter_compare
-
-    @DrawableRes val Filters = R.drawable.designsystem_ic_filters
 
     @DrawableRes val Flip = R.drawable.designsystem_ic_flip
 
@@ -279,14 +273,11 @@ object ClipraIcons {
         "duplicate" to Duplicate,
         "edit" to Edit,
         "edit_by_text" to EditByText,
-        "effects" to Effects,
         "export" to Export,
         "extract_sound" to ExtractSound,
         "eyedropper" to Eyedropper,
         "face" to Face,
         "fades" to Fades,
-        "filter_compare" to FilterCompare,
-        "filters" to Filters,
         "flip" to Flip,
         "forward" to Forward,
         "freeze" to Freeze,

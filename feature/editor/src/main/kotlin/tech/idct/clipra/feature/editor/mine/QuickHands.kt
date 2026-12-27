@@ -3,10 +3,8 @@ package tech.idct.clipra.feature.editor.mine
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ColorGrade
-import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.core.model.cutAfter
 import tech.idct.clipra.core.model.cuts
-import tech.idct.clipra.core.model.edit.AddEffect
 import tech.idct.clipra.core.model.edit.SetTransition
 import tech.idct.clipra.core.model.edit.takesEffects
 import tech.idct.clipra.feature.editor.EditorHost
@@ -15,8 +13,7 @@ import tech.idct.clipra.feature.editor.EditorTool
 import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.open
 import tech.idct.clipra.feature.editor.panel.EditorPanel
-import tech.idct.clipra.feature.editor.panel.look
-import tech.idct.clipra.feature.editor.withLook
+import kotlin.math.abs
 
 internal fun quickActions(host: EditorHost): QuickActions {
     val viewModel = host.viewModel
@@ -48,7 +45,6 @@ internal fun quickActions(host: EditorHost): QuickActions {
             host.lookFrom = null
         },
         onLookDone = { host.lookFrom = null },
-        onEffect = host::putEffect,
         onTransition = host::putTransition,
         onSay = viewModel::say,
         onChange = viewModel.mine::change,
@@ -108,26 +104,18 @@ private fun EditorHost.loopSelected() {
     playing = true
 }
 
-private fun EditorHost.putEffect(type: String) {
-    val clip = selected?.takeIf { it.takesEffects() }
-        ?: return viewModel.say(EditorMessage.SelectPicture)
-    if (type in Filters.looks) {
-        viewModel.edit {
-            it.withLook(clip.id, type, clip.look?.strength ?: Filters.DEFAULT_STRENGTH)
-        }
-        openPanel(EditorPanel.Color)
-    } else {
-        if (clip.effects.none { it.type == type }) viewModel.edit(AddEffect(clip.id, type))
-        openPanel(EditorPanel.Effects)
-    }
-}
-
-/** On the cut after the chosen clip, or the one before it when that is its last. */
-private fun EditorHost.putTransition(type: String) {
+/**
+ * On the cut after the chosen clip, or the one before it when that is its last; with nothing
+ * chosen, on the cut nearest the playhead.
+ */
+private fun EditorHost.putTransition(type: String?) {
     val project = project ?: return
-    val clip = selected ?: return viewModel.say(EditorMessage.SelectPicture)
-    val cut = project.cutAfter(clip.id) ?: project.cuts().firstOrNull { it.to.id == clip.id }
-        ?: return viewModel.say(EditorMessage.NeedsCut)
+    val clip = selected
+    val cut = if (clip == null) {
+        project.cuts().minByOrNull { abs(it.timeUs - state.playheadUs) }
+    } else {
+        project.cutAfter(clip.id) ?: project.cuts().firstOrNull { it.to.id == clip.id }
+    } ?: return viewModel.say(EditorMessage.NeedsCut)
     viewModel.edit(SetTransition(cut.layerId, cut.timeUs, type))
     // Where it can be seen.
     viewModel.seek(cut.timeUs)

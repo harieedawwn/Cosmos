@@ -118,7 +118,7 @@ internal fun TabletToolbar(
             ToolButton(R.string.editor_layer_add, ClipraIcons.Layers, true, actions.onAddLayer)
             ToolButton(
                 R.string.editor_add_adjustment,
-                ClipraIcons.Effects,
+                ClipraIcons.Settings,
                 true,
                 callbacks.onAddAdjustment,
             )

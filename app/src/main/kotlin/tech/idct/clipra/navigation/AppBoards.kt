@@ -50,7 +50,6 @@ internal object AllBoards {
         HomeBoards.newProject,
         EditorBoards.editor,
         EditorBoards.layers,
-        EffectsBoards.filters,
         EffectsBoards.transitions,
         TextBoards.text,
         EffectsBoards.masks,

@@ -24,14 +24,13 @@ import tech.idct.clipra.core.model.ClipGeometry
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.ColorMath
 import tech.idct.clipra.core.model.Correction
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.CubeLut
 import tech.idct.clipra.core.model.Cutout
 import tech.idct.clipra.core.model.CutoutMath
 import tech.idct.clipra.core.model.Effect
-import tech.idct.clipra.core.model.Filters
 import tech.idct.clipra.core.model.HueRange
 import tech.idct.clipra.core.model.Mask
-import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.Point
 import tech.idct.clipra.core.model.Stabilizing
 import tech.idct.clipra.core.model.ToneCurve
@@ -49,7 +48,7 @@ import tech.idct.clipra.core.model.Size as FrameSize
 /**
  * Draws a [RenderTimeline] as a Media3 effect. It replaces each input frame (a blank canvas from
  * the composition) with the layers at that frame's time, L1 first: video clips come from their
- * own decoders, photos and text from bitmaps; each clip goes through its filters, is placed by
+ * own decoders, photos and text from bitmaps; each clip goes through its colours and its mask, is placed by
  * its transform and is blended onto the canvas with its blend mode, and transitions join clips
  * across cuts. Gaps draw nothing, so the layers below show through. On the Blur background
  * (#334) the frame and each mosaic cell first fill with their lowest picture, blurred
@@ -101,7 +100,7 @@ private class LayerCompositorProgram(
     private val bitmapProgram = GlProgram(Shaders.VERTEX, Shaders.CLIP_2D)
     private val blendProgram = GlProgram(Shaders.VERTEX, Shaders.BLEND)
     private val copyProgram = GlProgram(Shaders.VERTEX, Shaders.COPY)
-    private val filterProgram = GlProgram(Shaders.VERTEX, Shaders.FILTER)
+    private val coverPass = CoverPass()
     private val blurProgram = GlProgram(Shaders.VERTEX, Shaders.BLUR)
     private val transitionPass = TransitionPass()
     private val gradeProgram = GlProgram(Shaders.VERTEX, Shaders.GRADE)
@@ -151,7 +150,6 @@ private class LayerCompositorProgram(
         // A paused export holds the frame here; the encoder and muxer simply wait.
         gate?.awaitOpen()
         val started = System.nanoTime()
-        transitionPass.warmUpIfAsked()
         videos.prepare(presentationTimeUs)
         val output = IntArray(1).also {
             GLES20.glGetIntegerv(
@@ -242,13 +240,13 @@ private class LayerCompositorProgram(
             bitmapProgram,
             blendProgram,
             copyProgram,
-            filterProgram,
             blurProgram,
             gradeProgram,
             cutoutProgram,
         )
         programs.forEach { it.delete() }
         transitionPass.release()
+        coverPass.release()
         maskTextures.values.forEach { GlUtil.deleteTexture(it.id) }
         maskTextures.clear()
     }
@@ -283,12 +281,7 @@ private class LayerCompositorProgram(
         val motion = clip.drawnMotionAt(timeUs, live)
         val opacity = clip.drawnOpacityAt(timeUs, live, motion)
         if (opacity <= 0f) return null
-        // The stack in order (#29); a disabled effect draws nothing.
-        val stack = live?.effects(clip.id) ?: clip.effectsAt(timeUs)
-        val filters = stack.filter { it.enabled }.mapNotNull { effect ->
-            FilterRecipes.of(effect.type)?.takeIf { effect.strength > 0f }?.let { it to effect }
-        }
-        val mask = live?.mask(clip.id) ?: clip.maskAt(timeUs)
+        val covering = covering(clip, timeUs)
         // The grade (#28) comes first; the Color board shows its own while a slider moves.
         val liveColor = live?.color(clip.id)
         val grading = (liveColor?.grade ?: clip.color)?.takeIf { !it.isNeutral }?.let {
@@ -311,7 +304,7 @@ private class LayerCompositorProgram(
                 raw.width.toFloat() / raw.height,
             )
         }
-        val looks = filters.isNotEmpty() || grading != null || cutout != null || steady != null
+        val looks = covering != null || grading != null || cutout != null || steady != null
         // The quad has the size of what is placed: the effect texture when the picture goes
         // through its look, the picture itself when it doesn't.
         val (width, height) = if (looks) effectSize(raw) else raw.width to raw.height
@@ -320,9 +313,7 @@ private class LayerCompositorProgram(
         val frame = if (looks) {
             filtered(
                 raw,
-                filters,
-                mask,
-                timeUs,
+                covering,
                 grading,
                 cutout,
                 steady,
@@ -462,30 +453,24 @@ private class LayerCompositorProgram(
     }
 
     /**
-     * An adjustment clip (#23): its grade and effects run over everything drawn so far (the
+     * An adjustment clip (#23): its grade and mask run over everything drawn so far (the
      * layers below it), and the result goes back over them at the clip's opacity, in its cell,
-     * so a fade in or out eases the look in and out. A mask limits the effects as on any clip.
+     * so a fade in or out eases the look in and out. A mask hides as on any clip.
      */
     private fun drawAdjustment(clip: RenderClip, timeUs: Long) {
         val keyed = live?.opacity(clip.id) ?: clip.keyedOpacityAt(timeUs)
         val opacity = clip.opacityAt(timeUs, keyed)
         if (opacity <= 0f) return
-        val stack = live?.effects(clip.id) ?: clip.effectsAt(timeUs)
-        val filters = stack.filter { it.enabled }.mapNotNull { effect ->
-            FilterRecipes.of(effect.type)?.takeIf { effect.strength > 0f }?.let { it to effect }
-        }
+        val covering = covering(clip, timeUs)
         val liveColor = live?.color(clip.id)
         val grading = (liveColor?.grade ?: clip.color)?.takeIf { !it.isNeutral }?.let {
             Grading(it, if (liveColor != null) liveColor.lut else clip.lut, live?.split(clip.id))
         }
-        if (filters.isEmpty() && grading == null) return
+        if (covering == null && grading == null) return
         val below = canvas[current]!!
-        val mask = live?.mask(clip.id) ?: clip.maskAt(timeUs)
         val adjusted = filtered(
             ClipFrame(below.texture, identity, below.width, below.height),
-            filters,
-            mask,
-            timeUs,
+            covering,
             grading,
         )
         GlUtil.focusFramebufferUsingCurrentContext(below.fbo, below.width, below.height)
@@ -521,24 +506,14 @@ private class LayerCompositorProgram(
         drawAlone(targets[1], prepare(to, timeUs))
         val progress = transition.progressAt(timeUs)
 
-        val region = transition.region ?: RenderTransition.Region(0f, 0f, 1f, 1f)
         val clipLayer = clipTarget!!
         GlUtil.focusFramebufferUsingCurrentContext(clipLayer.fbo, clipLayer.width, clipLayer.height)
         GLES20.glDisable(GLES20.GL_BLEND)
-        val aspect = region.width * timeline.width / (region.height * timeline.height)
         val program = transitionPass.bind(
             type = transition.type,
             fromTexture = targets[0].texture,
             toTexture = targets[1].texture,
             progress = progress,
-            region = floatArrayOf(
-                region.left,
-                1 - region.top - region.height,
-                region.width,
-                region.height,
-            ),
-            aspect = aspect,
-            timeSeconds = timeUs / 1_000_000f,
         )
         drawQuad(program, FULL_FRAME, FULL_UNIT, identity)
         blendLayer(if (progress < 0.5f) from.blend else to.blend)
@@ -619,16 +594,22 @@ private class LayerCompositorProgram(
             maxOf(2, (frame.height * scale).roundToInt())
     }
 
+    /** What a clip's mask hides (#27), and with what. */
+    private class Covering(val cover: Effect, val mask: Mask)
+
+    private fun covering(clip: RenderClip, timeUs: Long): Covering? {
+        val mask = live?.mask(clip.id) ?: clip.maskAt(timeUs) ?: return null
+        val cover = Covers.drawn(live?.effects(clip.id) ?: clip.effectsAt(timeUs), mask)
+        return cover?.let { Covering(it, mask) }
+    }
+
     /**
-     * The clip's picture through its [grading] and [filters]: drawn upright into an effect
-     * texture (no larger than the frame), graded, then one pass per filter, two for a blur. The
-     * [mask] limits one of the filters.
+     * The clip's picture through its [grading] and [covering]: drawn upright into an effect
+     * texture (no larger than the frame), graded, then hidden where its mask is.
      */
     private fun filtered(
         frame: ClipFrame,
-        filters: List<Pair<FilterRecipe, Effect>>,
-        mask: Mask?,
-        timeUs: Long,
+        covering: Covering?,
         grading: Grading?,
         cutout: Cutting? = null,
         steady: FloatArray? = null,
@@ -664,50 +645,27 @@ private class LayerCompositorProgram(
             current = 1
         }
 
-        // The mask limits the effect it names, or the first filter.
-        val maskedType = mask?.takeIf { it.shape != MaskShape.None }
-            ?.let { it.effect ?: filters.firstOrNull()?.second?.type }
-
-        for ((recipe, effect) in filters) {
-            val effectMask = mask.takeIf { effect.type == maskedType }
-            if (recipe.blur > 0f) {
-                // Blur's strength is its radius; a mask then fades it against the original.
-                val deviation = recipe.blur * effect.strength * minOf(width, height)
-                val across = (current + 1) % 3
-                val down = (current + 2) % 3
+        if (covering != null) {
+            val across = (current + 1) % 3
+            val down = (current + 2) % 3
+            var input = current
+            if (covering.cover.type == Covers.BLUR) {
+                val deviation = CoverPass.BLUR * covering.cover.strength * minOf(width, height)
                 blur(targets[current], targets[across], deviation / 4 / width, 0f)
                 blur(targets[across], targets[down], 0f, deviation / 4 / height)
-                if (effectMask == null) {
-                    current = down
-                } else {
-                    focus(targets[across])
-                    filterPass(
-                        targets[down],
-                        targets[current],
-                        FilterRecipe(),
-                        Effect(effect.type, 1f),
-                        effectMask,
-                        width,
-                        height,
-                        timeUs,
-                    )
-                    current = across
-                }
-                continue
+                input = down
             }
-            val next = (current + 1) % 3
-            focus(targets[next])
-            filterPass(
-                targets[current],
-                targets[current],
-                recipe,
-                effect,
-                effectMask,
+            focus(targets[across])
+            val program = coverPass.bind(
+                covering.cover,
+                covering.mask,
+                targets[input].texture,
+                targets[current].texture,
                 width,
                 height,
-                timeUs,
             )
-            current = next
+            drawQuad(program, FULL_FRAME, FULL_UNIT, identity)
+            current = across
         }
         if (cutout != null) {
             val blurred = (current + 2) % 3
@@ -940,96 +898,6 @@ private class LayerCompositorProgram(
         blurProgram.setSamplerTexIdUniform("uTex", from.texture, 0)
         blurProgram.setFloatsUniform("uStep", floatArrayOf(stepX, stepY))
         drawQuad(blurProgram, FULL_FRAME, FULL_UNIT, identity)
-    }
-
-    /** One filter pass into the focused target: [input] filtered, mixed with [original]. */
-    private fun filterPass(
-        input: Target,
-        original: Target,
-        recipe: FilterRecipe,
-        effect: Effect,
-        mask: Mask?,
-        width: Int,
-        height: Int,
-        timeUs: Long,
-    ) {
-        filterProgram.use()
-        filterProgram.setSamplerTexIdUniform("uTex", input.texture, 0)
-        filterProgram.setSamplerTexIdUniform("uOriginal", original.texture, 1)
-        setFilterUniforms(recipe, effect, width, height, timeUs)
-        setMaskUniforms(mask)
-        drawQuad(filterProgram, FULL_FRAME, FULL_UNIT, identity)
-    }
-
-    private fun setMaskUniforms(mask: Mask?) {
-        val program = filterProgram
-        val shape = when (mask?.shape) {
-            MaskShape.Rectangle -> 1
-            MaskShape.Oval -> 2
-            else -> 0
-        }
-        program.setIntUniform("uMaskShape", shape)
-        program.setFloatsUniform("uMaskCentre", floatArrayOf(mask?.x ?: 0.5f, mask?.y ?: 0.5f))
-        program.setFloatsUniform("uMaskSize", floatArrayOf(mask?.width ?: 1f, mask?.height ?: 1f))
-        program.setFloatUniform(
-            "uMaskTurn",
-            Math.toRadians((mask?.rotation ?: 0f).toDouble()).toFloat(),
-        )
-        program.setFloatUniform("uMaskFeather", mask?.feather ?: 0f)
-        program.setFloatUniform("uMaskRadius", mask?.cornerRadius ?: 0f)
-        program.setFloatUniform("uMaskInvert", if (mask?.invert == true) 1f else 0f)
-    }
-
-    private fun setFilterUniforms(
-        recipe: FilterRecipe,
-        effect: Effect,
-        width: Int,
-        height: Int,
-        timeUs: Long,
-    ) {
-        val program = filterProgram
-        program.setFloatsUniform("uSize", floatArrayOf(width.toFloat(), height.toFloat()))
-        program.setFloatsUniform("uMatrix", recipe.matrix.toGl())
-        program.setIntUniform("uSampling", recipe.sampling.ordinal)
-        val block = (effect.params[Filters.MOSAIC_SIZE] ?: Filters.DEFAULT_MOSAIC_SIZE) *
-            minOf(width, height)
-        program.setFloatsUniform("uBlock", floatArrayOf(block / width, block / height))
-        program.setFloatUniform("uTime", timeUs / 1_000_000f)
-        program.setFloatUniform("uStrength", effect.strength.coerceIn(0f, 1f))
-        val overlay = recipe.overlay
-        val none = FloatArray(4)
-        val (kind, gradient, stops) = when (overlay) {
-            null -> Triple(0, none, emptyList())
-
-            is Overlay.Linear -> {
-                val angle = Math.toRadians(overlay.degrees.toDouble())
-                val direction = floatArrayOf(sin(angle).toFloat(), -cos(angle).toFloat(), 0f, 0f)
-                Triple(1, direction, overlay.stops)
-            }
-
-            is Overlay.Radial -> {
-                val shape = if (overlay.ellipse) 1f else 0f
-                Triple(2, floatArrayOf(overlay.x, overlay.y, shape, 0f), overlay.stops)
-            }
-
-            Overlay.GlitchLines -> Triple(3, none, emptyList())
-
-            Overlay.Scanlines -> Triple(4, none, emptyList())
-
-            Overlay.Grain -> Triple(5, none, emptyList())
-
-            Overlay.Halftone -> Triple(6, none, emptyList())
-        }
-        program.setIntUniform("uOverlay", kind)
-        program.setIntUniform("uMode", Shaders.blendIndex(overlay?.blend ?: BlendMode.Normal))
-        program.setFloatsUniform("uGradient", gradient)
-        // Four stops; fewer repeat the last one.
-        val last = stops.lastOrNull() ?: Stop(1f, 0f, 0f, 0f, 0f)
-        val padded = List(4) { stops.getOrNull(it) ?: last }
-        program.setFloatsUniform("uStops", FloatArray(4) { padded[it].position })
-        padded.forEachIndexed { i, stop ->
-            program.setFloatsUniform("uColor" + i, floatArrayOf(stop.r, stop.g, stop.b, stop.a))
-        }
     }
 
     private fun drawSource(

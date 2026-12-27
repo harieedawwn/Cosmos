@@ -52,16 +52,16 @@ import tech.idct.clipra.core.designsystem.component.ToolScaffold
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.model.Cells
 import tech.idct.clipra.core.model.Clip
-import tech.idct.clipra.core.model.Filters
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.MaskShape
 import tech.idct.clipra.core.model.Size
+import tech.idct.clipra.core.model.cover
 import tech.idct.clipra.core.model.keyframeAt
 import tech.idct.clipra.core.model.maskKeyframed
 import tech.idct.clipra.core.model.transformAt
 import tech.idct.clipra.feature.effects.R
 import tech.idct.clipra.feature.effects.common.clipLabel
-import tech.idct.clipra.feature.effects.filters.filterName
 import kotlin.math.roundToInt
 
 /** What the Masks screen can do. The "live" calls follow a slider or a drag; the others commit. */
@@ -77,14 +77,14 @@ class MasksActions(
     val onKeyframe: () -> Unit = {},
     /** Follow face (#52) on or off. */
     val onFollowFace: (Boolean) -> Unit = {},
-    /** The strength of the effect the mask limits (#239), while the slider moves and at its end. */
+    /** How strongly the mask hides (#239), while the slider moves and at its end. */
     val onStrengthLive: (Float) -> Unit = {},
     val onStrengthDone: () -> Unit = {},
 )
 
 /**
- * The Masks board (#27): the mask on the preview with its handles, the shape, the effect it
- * limits, Invert, that effect's strength (#239), Mosaic's block size, the feather and, for
+ * The Masks board (#27): the mask on the preview with its handles, the shape, what it
+ * hides with, Invert, how strongly (#239), Mosaic's block size, the feather and, for
  * rectangles, the corner radius. [mask], [strength] and [blockSize] follow a drag or a slider
  * while it moves.
  */
@@ -102,8 +102,7 @@ fun MasksScreen(
     val project = state.project ?: return
     val clip = state.clip ?: return
     val shape = mask?.shape ?: MaskShape.None
-    val effectType = mask?.effect ?: state.effectType
-    val effectName = filterName(effectType)
+    val coverType = state.coverType
     val outputShortSide = minOf(project.format.outputSize.width, project.format.outputSize.height)
     val asset = clip.source?.let { project.asset(it.mediaId) }
     val fontScale = LocalDensity.current.fontScale
@@ -113,7 +112,7 @@ fun MasksScreen(
                 title = stringResource(R.string.effects_mask_title),
                 subtitle = stringResource(
                     R.string.effects_mask_subtitle,
-                    stringResource(R.string.effects_mask_effect, effectName),
+                    coverName(coverType),
                     clipLabel(project, clip),
                 ),
                 // Beside the Done button a phone cuts it at larger fonts (#386); a tablet has room.
@@ -193,13 +192,11 @@ fun MasksScreen(
                     }
                 }
                 if (mask != null && shape != MaskShape.None && fontScale > 1f) {
-                    // Above 100% font Applies to takes the whole width and Invert moves to its
-                    // own row below it, so "Mosaic effect" still fits beside the chevron (#386).
+                    // Above 100% font Hide with takes the whole width and Invert moves to its
+                    // own row below it, so its name still fits beside the chevron (#386).
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppliesTo(
-                            effectName = effectName,
-                            choices = clip.effects.map { it.type }.filter(Filters::isFilter)
-                                .ifEmpty { listOf(MasksUiState.DEFAULT_EFFECT) },
+                        HideWith(
+                            cover = coverType,
                             onPick = { actions.onMask(mask.copy(effect = it)) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -225,10 +222,8 @@ fun MasksScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        AppliesTo(
-                            effectName = effectName,
-                            choices = clip.effects.map { it.type }.filter(Filters::isFilter)
-                                .ifEmpty { listOf(MasksUiState.DEFAULT_EFFECT) },
+                        HideWith(
+                            cover = coverType,
                             onPick = { actions.onMask(mask.copy(effect = it)) },
                             modifier = fill,
                         )
@@ -244,9 +239,7 @@ fun MasksScreen(
                         )
                     }
                 }
-                // The strength of the effect inside the mask, so whether a mask hides what it
-                // covers can be seen here (#239).
-                if (clip.effects.any { it.type == effectType }) {
+                if (clip.cover != null) {
                     LabelledSlider(
                         label = stringResource(R.string.effects_strength),
                         value = strength,
@@ -259,7 +252,7 @@ fun MasksScreen(
                             .testTag("mask-strength"),
                     )
                 }
-                if (effectType == "mosaic" && clip.effects.any { it.type == "mosaic" }) {
+                if (clip.cover?.type == Covers.MOSAIC) {
                     LabelledSlider(
                         label = stringResource(R.string.effects_mask_block_size),
                         value = blockSize,
@@ -428,14 +421,15 @@ private fun timecode(us: Long): String {
     )
 }
 
-/** "Applies to: Mosaic effect", with the clip's other filters to choose from. */
+/** What the mask hides with: Mosaic or Blur. */
 @Composable
-private fun AppliesTo(
-    effectName: String,
-    choices: List<String>,
-    onPick: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun coverName(type: String): String = stringResource(
+    if (type == Covers.BLUR) R.string.effects_mask_blur else R.string.effects_mask_mosaic,
+)
+
+/** "Hide with: Mosaic", and what else there is. */
+@Composable
+private fun HideWith(cover: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = ClipraTheme.colors
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -445,7 +439,7 @@ private fun AppliesTo(
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .border(1.5.dp, colors.border, ClipraTheme.shapes.button)
-                .testTag("mask-applies-to"),
+                .testTag("mask-hide-with"),
             shape = ClipraTheme.shapes.button,
             color = colors.surface,
             contentColor = colors.textPrimary,
@@ -457,12 +451,12 @@ private fun AppliesTo(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.effects_mask_applies_to),
+                        text = stringResource(R.string.effects_mask_hide_with),
                         style = ClipraTheme.typography.label,
                         color = colors.textSecondary,
                     )
                     Text(
-                        text = stringResource(R.string.effects_mask_effect, effectName),
+                        text = coverName(cover),
                         style = ClipraTheme.typography.bodyStrong,
                         maxLines = 2,
                     )
@@ -471,9 +465,9 @@ private fun AppliesTo(
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            choices.forEach { type ->
+            Covers.all.forEach { type ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.effects_mask_effect, filterName(type))) },
+                    text = { Text(coverName(type)) },
                     onClick = {
                         open = false
                         onPick(type)

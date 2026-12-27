@@ -15,8 +15,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tech.idct.clipra.core.designsystem.component.VideoSurface
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
-import tech.idct.clipra.core.model.Filters
+import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.Mask
+import tech.idct.clipra.core.model.cover
 
 /**
  * The Masks screen on the editor's open project: its own preview at the editor's playhead, the
@@ -45,26 +46,22 @@ internal fun MasksDestination(onDone: () -> Unit, viewModel: MasksViewModel = hi
     }
     val clip = state.clip ?: return
     val mask = liveMask ?: state.mask
-    val mosaic = clip.effects.firstOrNull { it.type == "mosaic" }
-    // The effect the mask limits (#239), whose strength the board shows.
-    val limited = clip.effects.firstOrNull { it.type == (mask?.effect ?: state.effectType) }
+    val cover = clip.cover
 
-    // The clip's effects with the block size and strength the sliders show while they move.
-    fun liveEffects(size: Float?, strength: Float?) = clip.effects.map {
-        val sized = if (size != null && it == mosaic) {
-            it.copy(params = it.params + (Filters.MOSAIC_SIZE to size))
-        } else {
-            it
-        }
-        if (strength != null && it == limited) sized.copy(strength = strength) else sized
-    }
+    // The clip's cover with the block size and strength the sliders show while they move.
+    fun live(size: Float?, strength: Float?) = listOfNotNull(
+        cover?.copy(
+            params = cover.params + listOfNotNull(size?.let { Covers.MOSAIC_SIZE to it }),
+            strength = strength ?: cover.strength,
+        ),
+    )
 
     MasksScreen(
         state = state,
         mask = mask,
-        strength = liveStrength ?: limited?.strength ?: Filters.MASK_STRENGTH,
-        blockSize = liveBlock ?: mosaic?.params?.get(Filters.MOSAIC_SIZE)
-            ?: Filters.DEFAULT_MOSAIC_SIZE,
+        strength = liveStrength ?: cover?.strength ?: Covers.STRENGTH,
+        blockSize = liveBlock ?: cover?.params?.get(Covers.MOSAIC_SIZE)
+            ?: Covers.DEFAULT_MOSAIC_SIZE,
         actions = MasksActions(
             onBack = onDone,
             onShape = viewModel::shape,
@@ -75,25 +72,22 @@ internal fun MasksDestination(onDone: () -> Unit, viewModel: MasksViewModel = hi
             onMask = viewModel::setMask,
             onMaskDone = { liveMask?.let(viewModel::setMask) },
             onBlockSizeLive = { size ->
-                if (mosaic != null) {
+                if (cover?.type == Covers.MOSAIC) {
                     liveBlock = size
-                    player.setLiveEffects(clip.id, liveEffects(size, liveStrength))
+                    player.setLiveEffects(clip.id, live(size, liveStrength))
                 }
             },
             onBlockSizeDone = { liveBlock?.let(viewModel::setBlockSize) },
             onKeyframe = viewModel::toggleKeyframe,
             onFollowFace = viewModel::followFace,
             onStrengthLive = { strength ->
-                if (limited != null) {
+                if (cover != null) {
                     liveStrength = strength
-                    player.setLiveEffects(clip.id, liveEffects(liveBlock, strength))
+                    player.setLiveEffects(clip.id, live(liveBlock, strength))
                 }
             },
             onStrengthDone = {
-                val strength = liveStrength
-                if (limited != null && strength != null) {
-                    viewModel.setStrength(limited.type, strength)
-                }
+                liveStrength?.let(viewModel::setStrength)
             },
         ),
         preview = {

@@ -7,7 +7,7 @@ import tech.idct.clipra.core.model.edit.EditRejected
 import tech.idct.clipra.core.model.edit.takesEffects
 
 /**
- * Gives [to] the colours and effects of [from], in place of its own; with [to] null, every clip
+ * Gives [to] the colours of [from], in place of its own; with [to] null, every clip
  * that can have them on the layers that aren't locked. One undo step either way.
  */
 class PasteLook(private val from: String, private val to: String?) : EditCommand {
@@ -22,7 +22,7 @@ class PasteLook(private val from: String, private val to: String?) : EditCommand
         }
         val pasted = { clip: Clip ->
             val here = if (to == null) clip.id != from && clip.takesEffects() else clip.id == to
-            if (here) clip.copy(color = look.color, effects = look.effects) else clip
+            if (here) clip.copy(color = look.color) else clip
         }
         return project.copy(
             layers = project.layers.map { layer ->

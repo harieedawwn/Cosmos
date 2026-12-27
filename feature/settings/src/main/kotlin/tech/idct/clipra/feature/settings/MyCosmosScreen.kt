@@ -120,7 +120,7 @@ fun MyCosmosScreen(
             ) { next -> onChange { it.copy(photoSeconds = next) } }
             Pick(
                 R.string.settings_transition,
-                listOf(null) + Transitions.basic,
+                listOf(null) + Transitions.all,
                 mine.transition,
                 { if (it == null) stringResource(R.string.settings_none) else transitionName(it) },
                 "transition",

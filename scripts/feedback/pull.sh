@@ -21,14 +21,14 @@ esac; done
 
 if [ -n "$from" ]; then
   [ -d "$from" ] || { echo "no folder $from"; exit 1; }
-  list() { (cd "$from" && for d in */; do [ -d "$d" ] && [ ! -e "$d/pulled" ] && echo "${d%/}"; done; true); }
+  list() { (cd "$from" && for d in */; do [ -e "$d/note.json" ] && [ ! -e "$d/pulled" ] && echo "${d%/}"; done; true); }
   fetch() { cp -r "$from/$1" "$2"; }
   mark() { touch "$from/$1/pulled"; }
 else
   adb="${ANDROID_HOME:?set ANDROID_HOME}/platform-tools/adb"
   [ "$("$adb" get-state 2>/dev/null)" = device ] || { echo "no phone connected"; exit 1; }
-  # A note still being written has a hidden name, which * leaves out.
-  list() { "$adb" shell "for a in $APPS; do cd $REMOTE/\$a/files/feedback 2>/dev/null || continue; for d in *; do [ -d \"\$d\" ] && [ ! -e \"\$d/pulled\" ] && echo \"\$a/files/feedback/\$d\"; done; done; true" </dev/null | tr -d '\r'; }
+  # A note still being written has no note.json yet.
+  list() { "$adb" shell "for a in $APPS; do cd $REMOTE/\$a/files/feedback 2>/dev/null || continue; for d in *; do [ -e \"\$d/note.json\" ] && [ ! -e \"\$d/pulled\" ] && echo \"\$a/files/feedback/\$d\"; done; done; true" </dev/null | tr -d '\r'; }
   fetch() { "$adb" pull "$REMOTE/$1" "$2" </dev/null >/dev/null; }
   mark() { "$adb" shell "touch $REMOTE/$1/pulled" </dev/null; }
 fi

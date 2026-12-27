@@ -37,10 +37,10 @@ private fun keyframeWithCurve(keyframe: JsonObject): JsonObject {
     return JsonObject(keyframe - "easing" + ("curve" to numbers))
 }
 
-private fun JsonObject.changed(key: String, change: (JsonElement) -> JsonElement): JsonObject {
+internal fun JsonObject.changed(key: String, change: (JsonElement) -> JsonElement): JsonObject {
     val old = this[key] ?: return this
     return JsonObject(this + (key to change(old)))
 }
 
-private fun JsonElement.eachObject(change: (JsonObject) -> JsonObject): JsonElement =
+internal fun JsonElement.eachObject(change: (JsonObject) -> JsonObject): JsonElement =
     if (this is JsonArray) JsonArray(map { if (it is JsonObject) change(it) else it }) else this

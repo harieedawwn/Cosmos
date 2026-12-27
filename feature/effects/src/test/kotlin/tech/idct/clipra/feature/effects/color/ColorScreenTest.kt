@@ -21,7 +21,6 @@ import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.HslShift
 import tech.idct.clipra.core.model.HueRange
 import tech.idct.clipra.core.model.Layer
-import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.MediaAsset
 import tech.idct.clipra.core.model.MediaKind
 import tech.idct.clipra.core.model.MediaRef
@@ -67,11 +66,6 @@ class ColorScreenTest {
     )
 
     private val luts = listOf(
-        LutChoice(
-            Luts.builtInId("teal_orange"),
-            null,
-            listOf(0xFF1E5060.toInt(), 0xFFE0A070.toInt()),
-        ),
         LutChoice("imported:a1", "Warm print.cube", listOf(0xFF6B3A2A.toInt(), 0xFFF3B064.toInt())),
         LutChoice("imported:b2", "Night city.cube", listOf(0xFF0B1020.toInt(), 0xFF3D6FD8.toInt())),
     )
@@ -142,7 +136,6 @@ class ColorScreenTest {
     fun lut() {
         show(ColorTab.Lut, design.copy(lut = "imported:a1", lutStrength = 0.7f))
         compose.onNodeWithTag("lut:imported:a1").assertIsSelected()
-        compose.onNodeWithText("Teal and orange").assertExists()
         compose.onNodeWithText("70%").assertExists()
         compose.onRoot().captureRoboImage(roborazziOptions = options)
         compose.onNodeWithTag("lut:none").performClick()
