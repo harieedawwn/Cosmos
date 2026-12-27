@@ -33,7 +33,7 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 - Push with plain git to `main` (`git push origin HEAD:main`). Never force-push. No secrets, keystores or APKs in git.
 - `main` only: no feature branches, no pull requests. Commit small, `git pull --rebase` before pushing.
 - **Every APK the user gets has a new number**: raise `version.txt` by 0.0.1 (one commit, only in the session that hands it over), and add one line per change they can feel to `docs/WHATSNEW.md`, in Vietnamese.
-- **The phone is off limits until the user says so** (since 2026-12-27). Behaviour is proven on an emulator (`docs/phases/P10*`), speed waits.
+- **The phone belongs to P02 now** (the user connected it on 2026-12-27), later to P09. Everyone else proves behaviour with tests and the emulator (`scripts/emulator/start.sh`). If the user takes it back, stop using it at once.
 - Test on the phone yourself with adb and scripts. Don't ask the user to test or fill in reports; ask only for a look at the finished thing. The OPPO asks for a tap on every USB install, so install rarely and say so in one line when it is needed.
 - Several sessions run side by side, each in its own clone (`cosmos-a`, `cosmos-b`, `cosmos-c`). Never touch another clone. Only the phase that names the phone may install on it or measure with it.
 

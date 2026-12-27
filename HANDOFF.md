@@ -1,8 +1,8 @@
 # Handoff
 
-**State (2026-12-27, late):** P01, P03 to P08 done. P02 measured on the phone: 24.3 fps right after import, exact frame 93 ms, playback 29.4 fps, export 58.6 s; still missing: smooth timeline while scrubbing, 3 layers, opening. The user reports: keyframes don't work; effects, transitions and templates are ugly and must go; version numbers must rise. Running next: P10 (`cosmos-a`), P11 (`cosmos-b`), P12 (`cosmos-c`). Then an APK file for the user, then P02's rest and P09 when the phone is free.
+**State (2026-12-27, evening):** P01, P03 to P08, P10, P11, P12 done. Keyframes: three causes found and fixed, proven by touch tests and the emulator, not yet on the OPPO. Effects, filters, templates and decorative transitions are gone. Four switches for a smoother timeline wait to be measured. The phone is connected again. Running next: P02 (`cosmos-a`, phone) and P13 (`cosmos-b`, no phone); then P09.
 
-- **The user keeps the phone for now.** No session may touch it until he says so.
+- **Open question to the user:** keep the ready-made clip motions (zoom, slide, shake, beat)? Kept until he says.
 - **User:** Vietnamese, wants one clear action at a time, does not want to test or report. Wants speed over saving quota. PC Windows, 15.3 GB RAM. Phone OPPO A38 (CPH2579, Helio G85, Android 15), three-button navigation, asks for a tap on each USB install.
 - **Locked:** six-petal dark cosmos logo (glass frame only on the launcher icon); home says Cosmos Video and Cosmos Effect; two modes in one project; silk; petal menu; precision pad; everything on `main`; no 3D.
 - **Likes:** silk, simple with one rich accent, compact professional controls, light smooth motion, natural words. **Dislikes:** oversized UI, screens that shrink on leaving, forced Vietnamese translations, complicated logos, lag, waiting.

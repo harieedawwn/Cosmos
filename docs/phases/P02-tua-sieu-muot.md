@@ -1,10 +1,10 @@
-Status: PARTIAL
-Needs: P01
-Touches: app/build.gradle.kts, app/src/smoke/**, app/src/benchmark/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameSource.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameDrawer.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoStills.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/PauseGate.kt, benchmark/**, scripts/phone/**
+Status: TODO
+Needs: P12
+Touches: app/build.gradle.kts, app/src/smoke/**, app/src/benchmark/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameSource.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameDrawer.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoStills.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/PauseGate.kt, benchmark/**, scripts/phone/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/track/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPlayback.kt, docs/perf/**
 Model: Opus 5.6 · medium — the core of the product: concurrency, decoders and real measurements
 Chain: no
 Deploy: no
-Read: docs/spec/smoothness.md, docs/adr/0001-media-engine.md, reference/trimo/, reference/clearcut/CodecInstanceBudget.kt, reference/absentmotion-4.4.1/PreviewCache.kt
+Read: docs/spec/smoothness.md, docs/perf/p02.md, docs/notes/P12.md
 
 # P02 · Tua và phát không khựng
 
@@ -12,15 +12,16 @@ Read: docs/spec/smoothness.md, docs/adr/0001-media-engine.md, reference/trimo/, 
 On the OPPO A38, dragging the timeline feels glued to the finger, playback holds its rate with three layers, and the app is already smooth in the first seconds after import.
 
 ## Fixed
-- **The code is written and off; this round is about the phone.** Order:
-  1. Two apps side by side: `Cosmos` (`app.cosmos.editor`, speed of the benchmark build, no test entry) for the user to play with, and `Cosmos Test` (`app.cosmos.editor.test`, its own name, a grey icon) that scripts drive. Tests never touch the user's app or projects. Build both, install both in one go, and tell the user at once: "Cosmos để cậu bấm thử, Cosmos Test là của mình".
-  2. The user holds the phone at first. `scripts/phone/free.sh` answers whether it is free: connected, unlocked, `Cosmos` not in front and no touch for 3 minutes. While it is not free, work on what needs no phone; check again between pieces. Never take the phone from someone's hands, never change its settings without putting them back.
-  3. When free: `scripts/phone/p02.sh` against `Cosmos Test`, then the steps in the Log. It continues where it stopped if the user takes the phone again.
-  4. After the good switches are on: update the user's `Cosmos` once, and say what should feel different.
+- **The code is written; this round is the phone.** The user connected it again on 2026-12-27. Order:
+  1. The user's app first: `scripts/release/apk.sh` makes 0.1.3 (P10's keyframes are in it), commit the number, and `scripts/phone/install.sh` puts it and Cosmos Test on the phone. Before it starts, tell the user in one line that the phone will ask for two taps. Then he can play while the rest waits.
+  2. `scripts/phone/free.sh` answers whether the phone is free. While it is not, wait or work on what needs no phone. Never take it from someone's hands; put back every setting changed.
+  3. When free: `scripts/phone/p02.sh --switches`, then decide each switch by the list in `docs/notes/P12.md`. A switch that helps becomes the only path; one that doesn't is deleted with its code.
+  4. Still late while dragging the timeline: `EditorViewModel.seek` copies the whole state and `LoadPictures` listens to the position (P12's note). Fix it if the trace agrees.
+  5. The `THỬ TRÊN MÁY` lines of P05 to P08 and P10 to P12, on Cosmos Test, with keyframes first: title, video and volume, by real touches, then exported and the exported file looked at. The user said they didn't work; a green test is not enough here.
+  6. If anything the user can feel got better: a new number, installed once more, one line on what is different.
+- Two rounds of changes at most for a number still missed; then the evidence of what limits it, and DONE. P13 changes tools and panels at the same time and doesn't use the phone.
 - `PreviewTuning` gets `quality` (Auto, Sharp, Light) as public API within the first commit: P07 puts it in the settings. Auto follows the ladder, Sharp keeps 720, Light starts at 360.
 - Measured before (`docs/perf/oppo-cph2579-2026-12-26.md`), worst first: 4.8 fps in the first 10 s after import · the preview stands still while the finger drags, then 747 ms (1 layer) or 964 ms (3) to the exact frame · timeline P95 33.7 ms · project opens in 1790 ms · playback 27.6 fps. Go in this order; push after each one that improves.
-- Two other sessions change the UI meanwhile (P05 owns `feature/editor`, P06 owns `app` and home). Timeline drawing cost: measure and write it to P05's side as `CẦN P05` with the trace, unless the cause is in the engine.
-- `./gradlew installBenchmark` needs a tap from the user each time: collect several changes per install. At the end run the `THỬ TRÊN MÁY` lines from the other notes files.
 - `docs/spec/smoothness.md` is the contract: three-stage scrubbing, proxies with a key frame every 8 frames, one seek in flight, look-ahead ring, decoder leases, degrade ladder, heat.
 - First find out why the base shows 6 to 7 fps right after import (suspect: preview decoding originals while proxies are encoded). Prove it with a trace, then fix it. This is what the user felt first.
 - Public API used by `feature/editor` stays source compatible; another session is rewriting that UI now. Add, don't rename.
@@ -49,3 +50,4 @@ On the OPPO A38, dragging the timeline feels glued to the finger, playback holds
 - Moving the video code out of `LayerCompositor` is in the same commit as the change, not one of its own.
 - Left: 1. stage (a) of scrubbing, cached thumbnails; 2. open the layers' decoders when a project is tapped; 3. measure again; 4. the `THỬ TRÊN MÁY` lines of P05 to P08, none of them run yet; 5. tick, DONE.
 - 2026-12-27, manager: the code of Left 1 and 2 goes to P12. What stays here is only for when the user gives the phone back: measure, the `THỬ TRÊN MÁY` lines, DONE.
+- 2026-12-27, manager: phone is back, P12's switches are in. Open again.

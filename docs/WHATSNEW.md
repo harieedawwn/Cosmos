@@ -1,5 +1,9 @@
 # Có gì mới
 
+## 0.1.3
+- Keyframe chạy ngay từ lần đầu: nút ghi rõ đang khóa gì, thêm keyframe cho màu và âm lượng, có nút tới keyframe trước và sau.
+- Kéo rồi thả về chỗ cũ không còn làm clip đứng im.
+
 ## 0.1.2 · 2026-12-27
 - Bỏ hết hiệu ứng, bộ lọc, mẫu chữ và chuyển cảnh trang trí. Dự án cũ vẫn mở được.
 - Nút thứ sáu ở thanh Edit giờ là Chuyển cảnh: Mờ dần, Qua màn đen và độ dài.
