@@ -28,8 +28,11 @@ import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.CubeLut
 import tech.idct.clipra.core.model.Luts
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.colorAt
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.model.edit.PasteColor
 import tech.idct.clipra.core.model.edit.SetColor
+import tech.idct.clipra.core.model.isKeyed
 import javax.inject.Inject
 
 /** An imported LUT, by its file's name, with the two colours of its swatch. */
@@ -45,7 +48,10 @@ data class ColorUiState(
     /** The last `.cube` file picked couldn't be used. */
     val importFailed: Boolean = false,
 ) {
-    val grade: ColorGrade get() = clip?.color ?: ColorGrade()
+    /** The grade at the playhead, the one the preview shows. */
+    val grade: ColorGrade
+        get() = clip?.let { it.colorAt((playheadUs - it.startUs).coerceIn(0, it.durationUs)) }
+            ?: ColorGrade()
 
     /** How many clips Paste would grade. */
     val pasteTargets: Int
@@ -96,12 +102,16 @@ class ColorViewModel @Inject constructor(
     /** Commits [grade]: a slider let go, a LUT or a hue picked. */
     fun setGrade(grade: ColorGrade) {
         val clip = state.value.clip ?: return
-        if (grade != state.value.grade) session?.edit(SetColor(clip.id, grade))
+        if (grade != state.value.grade) session?.edit(SetColor(clip.id, grade, playheadUs))
     }
 
     fun reset() {
         val clip = state.value.clip ?: return
-        if (clip.color != null) session?.edit(SetColor(clip.id, null))
+        if (clip.color != null ||
+            clip.isKeyed(KeyframeTarget.Color)
+        ) {
+            session?.edit(SetColor(clip.id, null))
+        }
     }
 
     fun paste() {

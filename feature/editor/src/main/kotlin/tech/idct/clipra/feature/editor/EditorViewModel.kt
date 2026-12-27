@@ -52,7 +52,6 @@ import tech.idct.clipra.core.model.AudioSettings
 import tech.idct.clipra.core.model.AutoColor
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
-import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.ColorStats
 import tech.idct.clipra.core.model.LoudnessTargets
 import tech.idct.clipra.core.model.MediaAsset
@@ -66,6 +65,7 @@ import tech.idct.clipra.core.model.TextFonts
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.VoiceCleanup
 import tech.idct.clipra.core.model.VoiceEngine
+import tech.idct.clipra.core.model.colorAt
 import tech.idct.clipra.core.model.edit.AddAdjustment
 import tech.idct.clipra.core.model.edit.AddClip
 import tech.idct.clipra.core.model.edit.AddLayer
@@ -92,7 +92,6 @@ import tech.idct.clipra.core.model.edit.ReplaceMedia
 import tech.idct.clipra.core.model.edit.SetAnimation
 import tech.idct.clipra.core.model.edit.SetAudio
 import tech.idct.clipra.core.model.edit.SetCell
-import tech.idct.clipra.core.model.edit.SetColor
 import tech.idct.clipra.core.model.edit.SetLayerHidden
 import tech.idct.clipra.core.model.edit.SetLayerLocked
 import tech.idct.clipra.core.model.edit.SetLayerMuted
@@ -504,9 +503,6 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    /** Grades a picture clip (#28), from the tablet's Color tab; null takes the grade away. */
-    fun setColor(clipId: String, grade: ColorGrade?) = edit(SetColor(clipId, grade))
-
     /** Gives every other picture clip the grade of [clipId] (#28). */
     fun pasteColor(clipId: String) = edit(PasteColor(clipId))
 
@@ -522,7 +518,7 @@ class EditorViewModel @Inject constructor(
         val clip = project.findClip(clipId)?.second ?: return
         val asset = mediaOf(clipId) ?: return
         viewModelScope.launch {
-            val offset = (state.value.playheadUs - clip.startUs).coerceIn(0, clip.durationUs - 1)
+            val offset = playheadIn(clip).coerceAtMost(clip.durationUs - 1)
             val time = clip.mediaTimeAt(offset) ?: 0
             val still = withContext(Dispatchers.IO) {
                 Thumbnails.still(context, asset, mediaCache, time, AUTO_SIDE)
@@ -531,16 +527,20 @@ class EditorViewModel @Inject constructor(
             still.getPixels(pixels, 0, still.width, 0, 0, still.width, still.height)
             val auto = withContext(Dispatchers.Default) { AutoColor.grade(ColorStats.of(pixels)) }
             val now = state.value.project?.findClip(clipId)?.second ?: return@launch
-            val grade = (now.color ?: ColorGrade()).copy(
+            val grade = now.colorAt(playheadIn(now)).copy(
                 exposure = auto.exposure,
                 contrast = auto.contrast,
                 saturation = auto.saturation,
                 temperature = auto.temperature,
                 tint = auto.tint,
             )
-            edit(SetColor(clipId, grade))
+            setColor(clipId, grade)
         }
     }
+
+    /** The playhead in [clip]'s own time. */
+    private fun playheadIn(clip: Clip) =
+        (state.value.playheadUs - clip.startUs).coerceIn(0, clip.durationUs)
 
     /**
      * Normalizes a clip's loudness to the social target (#37), from the tablet's Audio tab; the

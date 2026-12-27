@@ -46,9 +46,11 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Curve
 import tech.idct.clipra.core.model.NamedCurve
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.model.keyframeAt
 import tech.idct.clipra.core.model.transformAt
 import tech.idct.clipra.feature.editor.R
+import tech.idct.clipra.feature.editor.keys.KeyframeRow
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
 import tech.idct.clipra.feature.editor.timeline.clipName
 import tech.idct.clipra.feature.editor.track.PhoneTimeline
@@ -60,7 +62,6 @@ class MotionActions(
     val live: () -> Transform? = { null },
     val onLive: (clipId: String, Transform) -> Unit = { _, _ -> },
     val onTransform: (clipId: String, Transform) -> Unit = { _, _ -> },
-    val onKeyframe: (clipId: String) -> Unit = {},
     /** Gives the part that starts at the keyframe at [timeUs], in clip time, another curve. */
     val onCurve: (clipId: String, timeUs: Long, Curve) -> Unit = { _, _, _ -> },
 )
@@ -86,6 +87,13 @@ internal fun MotionPanel(scene: PanelScene, actions: PanelActions, modifier: Mod
     val commit = { next: Transform -> motion.onTransform(clip.id, next) }
     Column(modifier = modifier) {
         Strip(scene, actions)
+        KeyframeRow(
+            clip,
+            KeyframeTarget.Transform,
+            scene.playheadUs,
+            actions.onKeyframe,
+            scene.track.timeline.onSeek,
+        )
         SilkTray(modifier = Modifier.weight(1f)) {
             Column(
                 modifier = Modifier
@@ -94,7 +102,6 @@ internal fun MotionPanel(scene: PanelScene, actions: PanelActions, modifier: Mod
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KeyframeToggle(scene) { motion.onKeyframe(clip.id) }
                     Values(kind, transform, values, commit, Modifier.weight(1f))
                     PanelButton(
                         ClipraIcons.Check,
@@ -211,24 +218,6 @@ private fun Strip(scene: PanelScene, actions: PanelActions) {
             look = TrackLook.Strip,
         )
     }
-}
-
-/** Puts a keyframe at the playhead, or takes away the one there. */
-@Composable
-private fun KeyframeToggle(scene: PanelScene, onClick: () -> Unit) {
-    val clip = scene.clip
-    val here by remember(clip) {
-        derivedStateOf { clip.transform.keyframeAt(scene.clipTimeUs()) != null }
-    }
-    PanelButton(
-        icon = if (here) ClipraIcons.Keyframe else ClipraIcons.KeyframeAdd,
-        label = stringResource(
-            if (here) R.string.editor_keyframe_delete else R.string.editor_keyframe,
-        ),
-        onClick = onClick,
-        modifier = Modifier.testTag("keyframe"),
-        on = here,
-    )
 }
 
 /** The exact numbers; a tap on one types it. */

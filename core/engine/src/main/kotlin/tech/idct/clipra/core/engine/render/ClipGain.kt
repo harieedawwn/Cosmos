@@ -8,6 +8,10 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import tech.idct.clipra.core.model.Ducking
+import tech.idct.clipra.core.model.Keyframe
+import tech.idct.clipra.core.model.Keyframed
+import tech.idct.clipra.core.model.Keyframes
+import tech.idct.clipra.core.model.at
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -34,6 +38,8 @@ class ClipGain(
     private val normalizeDb: Float = 0f,
     /** Voices the clip ducks under (#40). */
     private val ducks: List<RenderDuck> = emptyList(),
+    /** Keyframes of the volume, in clip time (#21); [volume] is its value without them. */
+    private val volumeKeyframes: List<Keyframe<Float>> = emptyList(),
 ) : BaseAudioProcessor() {
     private var frames = 0L
     private val normalize = 10.0.pow(normalizeDb / 20.0).toFloat()
@@ -49,15 +55,36 @@ class ClipGain(
         // The voice that takes it furthest down decides.
         var ducked = 1f
         for (duck in ducks) ducked = minOf(ducked, Ducking.gain(timeUs, duck.speech, duck.depthDb))
-        return volume * fadingIn * fadingOut * ducked
+        return volumeAt(timeUs) * fadingIn * fadingOut * ducked
     }
+
+    // The volume between keyframes, straight from one step to the next: the curve is worked out
+    // two hundred times a second, not for every sample.
+    private var stepUs = Long.MIN_VALUE
+    private var stepFrom = 0f
+    private var stepTo = 0f
+
+    private fun volumeAt(timeUs: Long): Float {
+        if (volumeKeyframes.isEmpty()) return volume
+        val step = Math.floorDiv(timeUs, STEP_US) * STEP_US
+        if (step != stepUs) {
+            stepUs = step
+            stepFrom = keyedVolume(step)
+            stepTo = keyedVolume(step + STEP_US)
+        }
+        return stepFrom + (stepTo - stepFrom) * (timeUs - step) / STEP_US
+    }
+
+    private fun keyedVolume(timeUs: Long) =
+        Keyframed(volume, volumeKeyframes).at(timeUs, Keyframes::volume)
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         val encoding = inputAudioFormat.encoding
         if (encoding != C.ENCODING_PCM_16BIT && encoding != C.ENCODING_PCM_FLOAT) {
             throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
-        val active = volume != 1f || fadeInUs > 0 || fadeOutUs > 0 || limit || ducks.isNotEmpty()
+        val active = volume != 1f || fadeInUs > 0 || fadeOutUs > 0 || limit || ducks.isNotEmpty() ||
+            volumeKeyframes.isNotEmpty()
         release = 1f - exp(-1.0 / (RELEASE_US / 1e6 * inputAudioFormat.sampleRate)).toFloat()
         return if (active) inputAudioFormat else AudioFormat.NOT_SET
     }
@@ -113,5 +140,6 @@ class ClipGain(
         // Samples stay half a decibel under -1 dBTP, room for peaks between them.
         val CEILING = 10.0.pow(-1.5 / 20).toFloat()
         const val RELEASE_US = 80_000L
+        const val STEP_US = 5_000L
     }
 }

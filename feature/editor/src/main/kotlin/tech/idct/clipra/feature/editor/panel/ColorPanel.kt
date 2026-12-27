@@ -20,8 +20,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +46,7 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.HslShift
 import tech.idct.clipra.core.model.HueRange
+import tech.idct.clipra.core.model.colorAt
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.tools.fadeEnd
 import kotlin.math.roundToInt
@@ -81,7 +84,7 @@ internal fun ColorPanel(scene: PanelScene, actions: PanelActions) {
         },
         onClose = actions.onClose,
     )
-    val grade = clip.color ?: ColorGrade()
+    val grade by remember(clip) { derivedStateOf { clip.colorAt(scene.clipTimeUs()) } }
     val live = { next: ColorGrade -> actions.color.onLive(clip.id, next) }
     val commit = { next: ColorGrade -> actions.color.onGrade(clip.id, next) }
     // As high in every tab, so the timeline above stays where it is.

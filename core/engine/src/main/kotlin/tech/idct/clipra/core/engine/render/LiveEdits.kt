@@ -81,6 +81,16 @@ class LiveEdits {
         shapes[clipId] = shape
     }
 
+    /**
+     * Lets go of every value a gesture made: the gesture is over and the clips draw as the
+     * project has them. A gesture that ends where it began commits no edit, so nothing else
+     * would take its values away.
+     */
+    fun clear() {
+        listOf(transforms, opacities, effects, masks, colors, cutouts, shapes)
+            .forEach { it.clear() }
+    }
+
     fun transform(clipId: String): Transform? = transforms[clipId]
 
     fun opacity(clipId: String): Float? = opacities[clipId]

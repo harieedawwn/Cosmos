@@ -58,7 +58,7 @@ private fun EditorHost.details(): Map<String, String> = buildMap {
 }
 
 @Composable
-private fun Playback(host: EditorHost) {
+internal fun Playback(host: EditorHost) {
     val viewModel = host.viewModel
     val player = host.player
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,6 +80,8 @@ private fun Playback(host: EditorHost) {
             player.pause()
             return@LaunchedEffect
         }
+        // What a finger left behind without an edit would hold the clip still.
+        host.dropLive()
         player.play()
         while (host.playing) {
             withFrameNanos { }
@@ -101,6 +103,7 @@ private fun Playback(host: EditorHost) {
     LaunchedEffect(host) {
         snapshotFlow { state.playheadUs to host.playing }.collectLatest { (playhead, playing) ->
             if (playing) return@collectLatest
+            host.dropLive()
             player.seekTo(playhead)
         }
     }

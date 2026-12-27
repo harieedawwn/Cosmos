@@ -4,10 +4,11 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Covers
 import tech.idct.clipra.core.model.Effect
+import tech.idct.clipra.core.model.Keyframes
 import tech.idct.clipra.core.model.Mask
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.changed
 import tech.idct.clipra.core.model.maskKeyframed
-import tech.idct.clipra.core.model.set
 import tech.idct.clipra.core.model.withParam
 import tech.idct.clipra.core.model.withStrength
 
@@ -56,7 +57,7 @@ data class SetMask(
                 covered.copy(mask = mask)
 
             else -> {
-                val set = keyed.set(atUs - clip.startUs, mask)
+                val set = keyed.changed(clip.clipTime(atUs), mask, Keyframes::mask)
                 covered.copy(mask = set.value, maskKeyframes = set.keyframes)
             }
         }

@@ -3,6 +3,7 @@ package tech.idct.clipra.feature.editor.panel
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.pad.PadAxis
 import tech.idct.clipra.core.designsystem.pad.PrecisionPad
-import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.core.model.volumeAt
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.track.secondsText
 import kotlin.math.roundToInt
@@ -23,9 +24,11 @@ private enum class VolumeTab { Volume, FadeIn, FadeOut }
 
 /** How loud a clip is, 0 to 200 %, and how long it takes to come in and go. */
 @Composable
-internal fun VolumePanel(clip: Clip, actions: PanelActions, modifier: Modifier) {
+internal fun VolumePanel(scene: PanelScene, actions: PanelActions, modifier: Modifier) {
     var tab by rememberSaveable { mutableStateOf(VolumeTab.Volume) }
+    val clip = scene.clip
     val audio = clip.audio
+    val volume by remember(clip) { derivedStateOf { clip.volumeAt(scene.clipTimeUs()) } }
     val names = mapOf(
         VolumeTab.Volume to stringResource(R.string.editor_tool_volume),
         VolumeTab.FadeIn to stringResource(R.string.editor_tablet_fade_in),
@@ -44,10 +47,10 @@ internal fun VolumePanel(clip: Clip, actions: PanelActions, modifier: Modifier) 
         val axis = remember { PadAxis(0f..200f, 100f, snaps = listOf(0f, 100f, 200f)) }
         PrecisionPad(
             label = names.getValue(tab),
-            value = audio.volume * 100,
+            value = volume * 100,
             axis = axis,
             text = { "${it.roundToInt()} %" },
-            onCommit = { actions.onAudio(clip.id, audio.copy(volume = it / 100)) },
+            onCommit = { actions.onVolume(clip.id, it / 100) },
             modifier = pad,
         )
         return

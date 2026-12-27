@@ -23,10 +23,13 @@ import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.ProjectMediaResolver
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.CompositionFactory
+import tech.idct.clipra.core.engine.render.DrawnValues
 import tech.idct.clipra.core.engine.render.LayerCompositor
 import tech.idct.clipra.core.engine.render.LiveEdits
 import tech.idct.clipra.core.engine.render.MediaResolver
 import tech.idct.clipra.core.engine.render.ProjectRender
+import tech.idct.clipra.core.engine.render.RenderTimeline
+import tech.idct.clipra.core.engine.render.drawn
 import tech.idct.clipra.core.engine.render.trace
 import tech.idct.clipra.core.model.CaptionSpec
 import tech.idct.clipra.core.model.ColorGrade
@@ -146,6 +149,7 @@ class PreviewPlayer internal constructor(
 
     /** The project of the last [setProject], to rebuild with once its canvas clip is made. */
     private var project: Project? = null
+    private var timeline: RenderTimeline? = null
 
     /** Called when playback reaches the end, or when the preview gives up after errors. */
     var onEnded: (() -> Unit)? = null
@@ -169,6 +173,7 @@ class PreviewPlayer internal constructor(
         builtSide = wantedSide()
         val size = previewSize(project.format, builtSide)
         val timeline = ProjectRender.timeline(project, media, size.width, size.height)
+        this.timeline = timeline
         // Background work leaves the decoders alone while the new composition opens its own.
         traffic.busy(this)
         if (!wasPlaying) traffic.idle(this)
@@ -372,6 +377,17 @@ class PreviewPlayer internal constructor(
         live.setColor(clipId, grade?.let { LiveEdits.LiveColor(it, it.lut?.let(media::lut)) })
         redraw()
     }
+
+    /**
+     * The gesture is over, whether or not it became an edit: the clips draw as [project] has
+     * them. Not while another project waits to be built, which brings values of its own.
+     */
+    fun dropLive(project: Project?) {
+        if (project === this.project) live.clear()
+    }
+
+    /** What the preview draws [clipId] with at [timeUs]; null while it isn't on screen. */
+    fun drawn(clipId: String, timeUs: Long): DrawnValues? = timeline?.drawn(clipId, timeUs, live)
 
     /** Shows [clipId] with [cutout]'s settings while a slider moves (#50); null goes back. */
     fun setLiveCutout(clipId: String, cutout: Cutout?) {

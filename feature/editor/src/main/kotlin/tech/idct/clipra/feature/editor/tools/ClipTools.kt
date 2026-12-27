@@ -5,10 +5,10 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.edit.takesEffects
 import tech.idct.clipra.core.model.edit.takesFilters
+import tech.idct.clipra.core.model.hasSound
 import tech.idct.clipra.feature.editor.EditorMessage
 import tech.idct.clipra.feature.editor.EditorTool
 import tech.idct.clipra.feature.editor.R
-import tech.idct.clipra.feature.editor.hasSound
 import tech.idct.clipra.feature.editor.hasSpeed
 import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.panel.EditorPanel

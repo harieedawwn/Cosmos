@@ -16,6 +16,7 @@ import kotlinx.serialization.Serializable
 import tech.idct.clipra.core.designsystem.component.ReadableWidth
 import tech.idct.clipra.core.designsystem.placeholder.Board
 import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.core.model.volumeAt
 
 /** The sound of [clipId] in [projectId]; no project opens the placeholder board (screen index). */
 @Serializable
@@ -61,7 +62,7 @@ private fun AudioDestination(onDone: () -> Unit, viewModel: AudioViewModel = hil
         return
     }
     val clip = state.clip ?: return
-    val editing = audioEditing(viewModel, state, clip, onDone)
+    val editing = audioEditing(viewModel, state, clip, viewModel.playheadUs, onDone)
     ReadableWidth {
         AudioScreen(
             state = state,
@@ -83,12 +84,16 @@ internal class AudioEditing(
     val actions: AudioActions,
 )
 
-/** Editing [clip]'s sound through [viewModel]; a slider is one undo step when let go. */
+/**
+ * Editing [clip]'s sound through [viewModel], its volume as it is at [playheadUs]; a slider is one
+ * undo step when let go.
+ */
 @Composable
 internal fun audioEditing(
     viewModel: AudioViewModel,
     state: AudioUiState,
     clip: Clip,
+    playheadUs: Long,
     onBack: () -> Unit,
 ): AudioEditing {
     var liveVolume by remember(clip.id) { mutableStateOf<Float?>(null) }
@@ -102,16 +107,15 @@ internal fun audioEditing(
         liveDuck = null
     }
     return AudioEditing(
-        volume = liveVolume ?: clip.audio.volume,
+        volume = liveVolume
+            ?: clip.volumeAt((playheadUs - clip.startUs).coerceIn(0, clip.durationUs)),
         strength = liveStrength,
         noise = liveNoise,
         duck = liveDuck,
         actions = AudioActions(
             onBack = onBack,
             onVolume = { liveVolume = it },
-            onVolumeDone = {
-                liveVolume?.let { viewModel.setAudio(clip.audio.copy(volume = it)) }
-            },
+            onVolumeDone = { liveVolume?.let { viewModel.setVolume(it, playheadUs) } },
             onAudio = viewModel::setAudio,
             onLoudnessTarget = viewModel::setLoudnessTarget,
             onVoice = viewModel::setVoiceOn,

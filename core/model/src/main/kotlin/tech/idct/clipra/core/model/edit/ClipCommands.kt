@@ -12,9 +12,11 @@ import tech.idct.clipra.core.model.Speed
 import tech.idct.clipra.core.model.SpeedCurve
 import tech.idct.clipra.core.model.Transcript
 import tech.idct.clipra.core.model.VoiceCleanup
+import tech.idct.clipra.core.model.colorAt
 import tech.idct.clipra.core.model.maskAt
 import tech.idct.clipra.core.model.opacityAt
 import tech.idct.clipra.core.model.transformAt
+import tech.idct.clipra.core.model.withVolume
 import java.util.UUID
 
 // Clip commands (#15). New clips, layers and link groups get ids from [newId], so tests can
@@ -349,6 +351,9 @@ class FreezeFrame(
             opacity = Keyframed(clip.opacityAt(cut)),
             mask = clip.maskAt(cut),
             maskKeyframes = emptyList(),
+            color = clip.colorAt(cut).takeIf { !it.isNeutral },
+            colorKeyframes = emptyList(),
+            volumeKeyframes = emptyList(),
             animation = clip.animation
                 ?.copy(enter = null, exit = null, enterUs = null, exitUs = null)
                 ?.takeIf { !it.isEmpty },
@@ -374,8 +379,12 @@ class ExtractAudio(private val clipId: String, private val newId: () -> String =
             id = newId(),
             type = ClipType.Audio,
             effects = emptyList(),
+            transform = Keyframed(clip.transform.value),
+            opacity = Keyframed(clip.opacity.value),
             mask = null,
+            maskKeyframes = emptyList(),
             color = null,
+            colorKeyframes = emptyList(),
             stabilize = null,
             cutout = null,
         )
@@ -384,7 +393,7 @@ class ExtractAudio(private val clipId: String, private val newId: () -> String =
             !candidate.locked && candidate.clips.none { it.overlaps(audio) }
         }
         val target = free?.let { LayerTarget.Existing(it.id) } ?: LayerTarget.NewOnTop(newId())
-        val silent = clip.copy(audio = clip.audio.copy(volume = 0f))
+        val silent = clip.withVolume(Keyframed(0f))
         return AddClip(audio, target).apply(project.replaceClip(silent))
             .addLink(newId(), listOf(clip.id, audio.id))
     }

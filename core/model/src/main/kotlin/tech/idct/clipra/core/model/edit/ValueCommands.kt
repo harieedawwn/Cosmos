@@ -2,9 +2,12 @@ package tech.idct.clipra.core.model.edit
 
 import tech.idct.clipra.core.model.AudioSettings
 import tech.idct.clipra.core.model.BlendMode
+import tech.idct.clipra.core.model.Keyframes
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transform
-import tech.idct.clipra.core.model.set
+import tech.idct.clipra.core.model.changed
+import tech.idct.clipra.core.model.volumeKeyframed
+import tech.idct.clipra.core.model.withVolume
 
 /**
  * Sets where a clip sits in the frame (#19). At [atUs] (timeline time) on an animated clip, it
@@ -18,7 +21,7 @@ data class SetTransform(val clipId: String, val transform: Transform, val atUs: 
         val keyed = if (atUs == null) {
             clip.transform.copy(value = transform)
         } else {
-            clip.transform.set(atUs - clip.startUs, transform)
+            clip.transform.changed(clip.clipTime(atUs), transform, Keyframes::transform)
         }
         return project.replaceClip(clip.copy(transform = keyed))
     }
@@ -41,13 +44,30 @@ data class SetBlend(
         val keyed = if (atUs == null) {
             clip.opacity.copy(value = value)
         } else {
-            clip.opacity.set(atUs - clip.startUs, value)
+            clip.opacity.changed(clip.clipTime(atUs), value, Keyframes::opacity)
         }
         return project.replaceClip(clip.copy(blend = blend, opacity = keyed))
     }
 }
 
-/** Sets a clip's volume (0 to 2), fades and other sound settings (#36). */
+/**
+ * Sets a clip's volume, 0 to 2 (#36). At [atUs] (timeline time) on a clip whose volume has
+ * keyframes, it goes into the keyframe there, added if there is none.
+ */
+data class SetVolume(val clipId: String, val volume: Float, val atUs: Long) : EditCommand {
+    override fun apply(project: Project): Project {
+        val (layer, clip) = project.clipWithLayer(clipId)
+        layer.requireUnlocked()
+        val keyed = clip.volumeKeyframed
+            .changed(clip.clipTime(atUs), volume.coerceIn(0f, 2f), Keyframes::volume)
+        return project.replaceClip(clip.withVolume(keyed))
+    }
+}
+
+/**
+ * Sets a clip's volume (0 to 2), fades and other sound settings (#36). A volume with keyframes
+ * keeps them; [SetVolume] changes those.
+ */
 data class SetAudio(val clipId: String, val audio: AudioSettings) : EditCommand {
     override fun apply(project: Project): Project {
         val (layer, clip) = project.clipWithLayer(clipId)

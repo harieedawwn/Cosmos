@@ -22,7 +22,11 @@ class PasteLook(private val from: String, private val to: String?) : EditCommand
         }
         val pasted = { clip: Clip ->
             val here = if (to == null) clip.id != from && clip.takesEffects() else clip.id == to
-            if (here) clip.copy(color = look.color) else clip
+            if (here) {
+                clip.copy(color = look.color, colorKeyframes = look.colorKeyframes)
+            } else {
+                clip
+            }
         }
         return project.copy(
             layers = project.layers.map { layer ->

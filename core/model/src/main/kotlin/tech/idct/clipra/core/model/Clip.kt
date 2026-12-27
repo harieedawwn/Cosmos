@@ -25,7 +25,11 @@ data class Clip(
     /** The mask's keyframes (#21), in clip time; [mask] is its value without them. */
     val maskKeyframes: List<Keyframe<Mask>> = emptyList(),
     val color: ColorGrade? = null,
+    /** Keyframes of the grade, in clip time; [color] is its value without them. */
+    val colorKeyframes: List<Keyframe<ColorGrade>> = emptyList(),
     val audio: AudioSettings = AudioSettings(),
+    /** Keyframes of the volume, in clip time; the volume in [audio] is its value without them. */
+    val volumeKeyframes: List<Keyframe<Float>> = emptyList(),
     val text: TextSpec? = null,
     /** A caption clip's words and look (#45). */
     val caption: CaptionSpec? = null,

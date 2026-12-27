@@ -9,6 +9,7 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transform
 import tech.idct.clipra.core.model.curve
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.model.opacityAt
 import tech.idct.clipra.core.model.transformAt
 import tech.idct.clipra.feature.editor.animate.AnimateActions
@@ -106,7 +107,7 @@ private fun layersActions(host: EditorHost, clip: Clip, playheadUs: Long): Layer
         onBlend = {
             viewModel.setBlend(clip.id, it, clip.opacityAt(playheadUs - clip.startUs))
         },
-        onKeyframe = { viewModel.toggleKeyframe(clip.id) },
+        onKeyframe = { host.toggleKeyframe(KeyframeTarget.All) },
         onEasing = { viewModel.setKeyframeCurve(clip.id, playheadUs - clip.startUs, it.curve) },
         onOpacityLive = { host.opacityLive(clip.id, it) },
         onOpacityDone = { host.liveOpacity?.let { viewModel.setBlend(clip.id, clip.blend, it) } },

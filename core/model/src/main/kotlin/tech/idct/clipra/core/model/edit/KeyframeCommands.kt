@@ -2,28 +2,28 @@ package tech.idct.clipra.core.model.edit
 
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Curve
+import tech.idct.clipra.core.model.KeyedProperties
 import tech.idct.clipra.core.model.Keyframed
-import tech.idct.clipra.core.model.Mask
+import tech.idct.clipra.core.model.Keyframes
 import tech.idct.clipra.core.model.Project
+import tech.idct.clipra.core.model.hasSound
 import tech.idct.clipra.core.model.keyed
 import tech.idct.clipra.core.model.keyframeAt
-import tech.idct.clipra.core.model.maskAt
-import tech.idct.clipra.core.model.maskKeyframed
 import tech.idct.clipra.core.model.movedKeyframe
-import tech.idct.clipra.core.model.opacityAt
-import tech.idct.clipra.core.model.shifted
-import tech.idct.clipra.core.model.transformAt
+import tech.idct.clipra.core.model.retimed
 import tech.idct.clipra.core.model.with
 import tech.idct.clipra.core.model.withKeyframe
-import tech.idct.clipra.core.model.withoutKeyframe
-
-/** What a keyframe holds: the clip's place and opacity (Layers board), or its mask (Masks). */
-enum class KeyframeTarget { Transform, Mask }
+import kotlin.math.abs
 
 /**
- * The keyframe button (#21): at [atUs] (timeline time), adds a keyframe holding the clip's values
- * there, or deletes the one already there. [KeyframeTarget.Transform] keys the transform and the
- * opacity together; [KeyframeTarget.Mask] the mask.
+ * What a keyframe holds: one property of the clip, or [All] it has. A keyframe of all makes every
+ * later change of the clip, whichever it is, one that moves.
+ */
+enum class KeyframeTarget { All, Transform, Opacity, Color, Volume, Mask }
+
+/**
+ * The keyframe button (#21): at [atUs] (timeline time), adds a keyframe holding what the clip
+ * shows of [target] there, or deletes the one already there.
  */
 data class ToggleKeyframe(val clipId: String, val atUs: Long, val target: KeyframeTarget) :
     EditCommand {
@@ -31,35 +31,20 @@ data class ToggleKeyframe(val clipId: String, val atUs: Long, val target: Keyfra
         val (layer, clip) = project.clipWithLayer(clipId)
         layer.requireUnlocked()
         val time = atUs - clip.startUs
-        if (time !in 0..clip.durationUs) throw EditRejected(EditRejected.Reason.OutOfRange)
-        val updated = when (target) {
-            KeyframeTarget.Transform -> {
-                val there = clip.transform.keyframeAt(time) != null ||
-                    clip.opacity.keyframeAt(time) != null
-                if (there) {
-                    clip.copy(
-                        transform = clip.transform.withoutKeyframe(time),
-                        opacity = clip.opacity.withoutKeyframe(time),
-                    )
-                } else {
-                    clip.copy(
-                        transform = clip.transform.withKeyframe(time, clip.transformAt(time)),
-                        opacity = clip.opacity.withKeyframe(time, clip.opacityAt(time)),
-                    )
-                }
-            }
-
-            KeyframeTarget.Mask -> {
-                val keyed = clip.maskKeyframed ?: throw EditRejected(EditRejected.Reason.OutOfRange)
-                val toggled = if (keyed.keyframeAt(time) != null) {
-                    keyed.withoutKeyframe(time)
-                } else {
-                    keyed.withKeyframe(time, clip.maskAt(time)!!)
-                }
-                clip.withMask(toggled)
-            }
+        val properties = KeyedProperties.of(target).filter {
+            it.isOn(clip) && (it.target != KeyframeTarget.Volume || project.hasSound(clip))
         }
-        return project.replaceClip(updated)
+        if (time !in 0..clip.durationUs || properties.isEmpty()) {
+            throw EditRejected(EditRejected.Reason.OutOfRange)
+        }
+        val there = properties.any { property ->
+            property.times(clip).any { abs(it - time) <= Keyframes.SNAP_US }
+        }
+        return project.replaceClip(
+            properties.fold(clip) { edited, property ->
+                if (there) property.without(edited, time) else property.held(edited, time)
+            },
+        )
     }
 }
 
@@ -69,13 +54,12 @@ data class MoveKeyframe(val clipId: String, val fromUs: Long, val toUs: Long) : 
         val (layer, clip) = project.clipWithLayer(clipId)
         layer.requireUnlocked()
         val to = toUs.coerceIn(0, clip.durationUs)
-        val mask = clip.maskKeyframed?.movedKeyframe(fromUs, to)
         val moved = clip.copy(
-            transform = clip.transform.movedKeyframe(fromUs, to),
-            opacity = clip.opacity.movedKeyframe(fromUs, to),
             effects = clip.effects.map { it.with(it.keyed.movedKeyframe(fromUs, to)) },
         )
-        return project.replaceClip(if (mask == null) moved else moved.withMask(mask))
+        return project.replaceClip(
+            KeyedProperties.all.fold(moved) { edited, it -> it.moved(edited, fromUs, to) },
+        )
     }
 }
 
@@ -86,23 +70,23 @@ data class SetKeyframeCurve(val clipId: String, val atUs: Long, val curve: Curve
         layer.requireUnlocked()
         fun <T> Keyframed<T>.curved() =
             keyframeAt(atUs)?.let { withKeyframe(it.timeUs, it.value, curve) } ?: this
-        val mask = clip.maskKeyframed?.curved()
-        val curved = clip.copy(
-            transform = clip.transform.curved(),
-            opacity = clip.opacity.curved(),
-            effects = clip.effects.map { it.with(it.keyed.curved()) },
+        val curved = clip.copy(effects = clip.effects.map { it.with(it.keyed.curved()) })
+        return project.replaceClip(
+            KeyedProperties.all.fold(curved) { edited, it -> it.curved(edited, atUs, curve) },
         )
-        return project.replaceClip(if (mask == null) curved else curved.withMask(mask))
     }
 }
 
-private fun Clip.withMask(keyed: Keyframed<Mask>) =
-    copy(mask = keyed.value, maskKeyframes = keyed.keyframes)
-
 /** Every keyframe [byUs] later in clip time: a trim or split keeps them on the timeline. */
-internal fun Clip.withKeyframesShifted(byUs: Long): Clip = copy(
-    transform = transform.shifted(byUs),
-    opacity = opacity.shifted(byUs),
-    maskKeyframes = maskKeyframes.map { it.copy(timeUs = it.timeUs + byUs) },
-    effects = effects.map { it.with(it.keyed.shifted(byUs)) },
-)
+internal fun Clip.withKeyframesShifted(byUs: Long): Clip = withKeyframesAt { it + byUs }
+
+/** Every keyframe of the clip at the time [to] gives for its own, all in clip time. */
+internal fun Clip.withKeyframesAt(to: (Long) -> Long): Clip {
+    val effects = effects.map { it.with(it.keyed.retimed(to)) }
+    return KeyedProperties.all.fold(copy(effects = effects)) { edited, it ->
+        it.retimed(edited, to)
+    }
+}
+
+/** [atUs] (timeline time) in the clip's own time, kept within it. */
+internal fun Clip.clipTime(atUs: Long): Long = (atUs - startUs).coerceIn(0, durationUs)

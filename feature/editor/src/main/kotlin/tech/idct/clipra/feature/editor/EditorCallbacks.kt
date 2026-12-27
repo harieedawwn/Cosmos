@@ -1,6 +1,7 @@
 package tech.idct.clipra.feature.editor
 
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.feature.editor.mine.QuickActions
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.timeline.TimelineActions
@@ -57,7 +58,7 @@ class EditorCallbacks(
     val onDismissMessage: () -> Unit,
     val timeline: TimelineActions,
     /** Adds a keyframe to the selected clip at the playhead, or deletes the one there (#21). */
-    val onKeyframe: () -> Unit = {},
+    val onKeyframe: (KeyframeTarget) -> Unit = {},
     /** Opens the voiceover panel (#41). */
     val onVoiceover: () -> Unit = {},
     /** Adds an adjustment clip (#23) at the playhead. */

@@ -6,6 +6,7 @@ import tech.idct.clipra.core.model.Cut
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.cuts
 import tech.idct.clipra.core.model.edit.takesFilters
+import tech.idct.clipra.core.model.hasSound
 import tech.idct.clipra.feature.editor.layers.LayerTab
 import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.mine.noteUse
@@ -124,10 +125,6 @@ private fun Project.forTool(selected: Clip?, now: Long, fits: (Clip) -> Boolean)
     selected?.takeIf(fits)
         ?: layers.reversed().flatMap { it.clips }.firstOrNull { fits(it) && it.contains(now) }
         ?: layers.flatMap { it.clips }.firstOrNull(fits)
-
-/** A sound, or a video that came with one. */
-internal fun Project.hasSound(clip: Clip): Boolean = clip.type == ClipType.Audio ||
-    (clip.type == ClipType.Video && clip.source?.let { asset(it.mediaId) }?.hasAudio == true)
 
 /** Video and sound play at a speed (#22); stills, text and held frames don't. */
 internal fun Clip.hasSpeed(): Boolean = (type == ClipType.Video || type == ClipType.Audio) &&

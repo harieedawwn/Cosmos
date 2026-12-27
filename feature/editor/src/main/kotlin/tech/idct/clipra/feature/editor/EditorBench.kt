@@ -22,12 +22,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.data.mine.Bar
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.feel.Feel
 import tech.idct.clipra.core.designsystem.petal.PetalMenuState
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.model.Clip
+import tech.idct.clipra.core.model.edit.KeyframeTarget
+import tech.idct.clipra.feature.editor.keys.KeyframeRow
 import tech.idct.clipra.feature.editor.mine.LocalMine
 import tech.idct.clipra.feature.editor.mine.LookBar
 import tech.idct.clipra.feature.editor.panel.ClipPanel
@@ -88,6 +91,17 @@ internal fun Bench(
                 },
                 adds = open == null,
             )
+            // Everything the clip has, or only what the open panel changes.
+            val keys = if (open == null) KeyframeTarget.All else open.panel.keys
+            if (clip != null && keys != null && state.voiceover == null && !givingLook) {
+                KeyframeRow(
+                    clip,
+                    keys,
+                    playheadUs,
+                    callbacks.onKeyframe,
+                    callbacks.timeline.onSeek,
+                )
+            }
         }
         AnimatedContent(
             targetState = open,
@@ -115,7 +129,7 @@ internal fun Bench(
                         actions,
                     ),
                     panelActions,
-                    if (shown.panel.whole) Modifier.fillMaxHeight() else Modifier,
+                    if (shown.panel.whole) Modifier.fillMaxHeight() else Modifier.leavesTracks(shown.panel),
                 )
 
                 voiceover != null -> Box(Modifier.navigationBarsPadding()) {
@@ -141,6 +155,24 @@ internal fun Bench(
         }
     }
 }
+
+/** The timeline's ruler and main track stay in reach over a panel, whose pad gives way for them. */
+private fun Modifier.leavesTracks(panel: EditorPanel): Modifier = layout { measurable, constraints ->
+    // Colour has a row of buttons over its pad, so it leaves the ruler and the clips' upper edge.
+    val tracks = if (panel == EditorPanel.Color) TRACKS_LOW else TRACKS_HIGH
+    val high = if (constraints.hasBoundedHeight) {
+        (constraints.maxHeight - tracks.dp.roundToPx())
+            .coerceIn(minOf(PANEL_LOW.dp.roundToPx(), constraints.maxHeight), constraints.maxHeight)
+    } else {
+        constraints.maxHeight
+    }
+    val placed = measurable.measure(constraints.copy(minHeight = 0, maxHeight = high))
+    layout(placed.width, placed.height) { placed.place(0, 0) }
+}
+
+private const val TRACKS_HIGH = 84
+private const val TRACKS_LOW = 56
+private const val PANEL_LOW = 200
 
 private data class OpenPanel(val panel: EditorPanel, val clip: Clip)
 

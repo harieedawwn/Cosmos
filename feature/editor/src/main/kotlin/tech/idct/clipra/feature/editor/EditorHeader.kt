@@ -1,15 +1,11 @@
 package tech.idct.clipra.feature.editor
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -17,36 +13,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.component.ClipraIcon
 import tech.idct.clipra.core.designsystem.component.IconAction
 import tech.idct.clipra.core.designsystem.component.ModeSwitch
 import tech.idct.clipra.core.designsystem.component.SmallAction
-import tech.idct.clipra.core.designsystem.feel.pressScale
 import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewTuning
-import tech.idct.clipra.core.model.Clip
-import tech.idct.clipra.core.model.Keyframes
-import tech.idct.clipra.core.model.keyframeTimes
-import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.mine.LocalMine
 import tech.idct.clipra.feature.editor.mine.holding
 import tech.idct.clipra.feature.editor.track.DrawnTimeAndTotal
 import tech.idct.clipra.feature.editor.track.clockTenths
 import tech.idct.clipra.feature.editor.track.clockTime
-import kotlin.math.abs
 
 /** Back, the two modes, and Export. */
 @Composable
@@ -214,9 +200,6 @@ internal fun Transport(
             )
         }
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-            state.selectedClipId?.let { state.project?.findClip(it)?.second }
-                ?.takeIf { it.isVisual() }
-                ?.let { KeyframeButton(it, playheadUs, callbacks.onKeyframe) }
             IconAction(
                 icon = ClipraIcons.Undo,
                 contentDescription = stringResource(R.string.editor_undo),
@@ -243,29 +226,4 @@ private fun PlayheadTime(playheadUs: () -> Long, durationUs: Long, modifier: Mod
     val time by remember(playheadUs) { derivedStateOf { clockTenths(playheadUs()) } }
     val strong = ClipraTheme.typography.button.fontWeight
     TimeAndTotal(time, "/ " + clockTime(durationUs), modifier, strong)
-}
-
-/** A keyframe on the clip at the playhead (#21); lit when one is there. */
-@Composable
-private fun KeyframeButton(clip: Clip, playheadUs: () -> Long, onKeyframe: () -> Unit) {
-    val colors = ClipraTheme.colors
-    val keyed by remember(clip, playheadUs) {
-        derivedStateOf {
-            val time = playheadUs() - clip.startUs
-            clip.keyframeTimes.any { abs(it - time) <= Keyframes.SNAP_US }
-        }
-    }
-    val over by remember(clip, playheadUs) {
-        derivedStateOf { playheadUs() - clip.startUs in 0..clip.durationUs }
-    }
-    IconAction(
-        icon = ClipraIcons.Keyframe,
-        contentDescription = stringResource(
-            if (keyed) R.string.editor_keyframe_delete else R.string.editor_keyframe,
-        ),
-        onClick = onKeyframe,
-        enabled = over,
-        tint = if (keyed) colors.accent else colors.textPrimary,
-        modifier = Modifier.testTag("keyframe"),
-    )
 }

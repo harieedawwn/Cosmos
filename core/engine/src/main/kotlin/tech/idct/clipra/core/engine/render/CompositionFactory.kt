@@ -113,7 +113,7 @@ object CompositionFactory {
         // made (#22). Clips turned all the way down (such as a video whose sound was
         // extracted) add nothing.
         val clips = layer.clips.filter {
-            it.soundSource() != null && it.audio.volume > 0f &&
+            it.soundSource() != null && it.isHeard &&
                 (it.speed.rate > 0 || it.speed.ramp != null)
         }.sortedBy { it.startUs }
         if (clips.isEmpty()) return null
@@ -147,6 +147,7 @@ object CompositionFactory {
             // CompositionPlayer needs every item's duration: the file's, before clipping.
             val gain = ClipGain(
                 volume = clip.audio.volume,
+                volumeKeyframes = clip.volumeKeyframes,
                 fadeInUs = clip.audio.fadeInUs,
                 fadeOutUs = clip.audio.fadeOutUs,
                 durationUs = clip.durationUs,
@@ -172,6 +173,13 @@ object CompositionFactory {
         if (position < durationUs) sequence.addGap(durationUs - position)
         return sequence.build()
     }
+
+    private val RenderClip.isHeard: Boolean
+        get() = if (volumeKeyframes.isEmpty()) {
+            audio.volume > 0f
+        } else {
+            volumeKeyframes.any { it.value > 0f }
+        }
 
     private fun RenderClip.soundSource(): Pair<String, Long>? {
         // A reversed clip (#22) plays its own back-to-front file, from its start.

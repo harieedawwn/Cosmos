@@ -102,6 +102,7 @@ class TabletToolbarTest {
             onAutoColor = {},
             onPasteColor = {},
             onAudio = { _, _ -> },
+            onVolume = { _, _ -> },
             onNormalize = { _, _ -> },
             onSpeed = { _, _ -> },
             onAnimation = { _, _ -> },

@@ -16,6 +16,7 @@ import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.VoiceCleanup
 import tech.idct.clipra.core.model.cuts
+import tech.idct.clipra.core.model.lut
 import tech.idct.clipra.core.model.timelineAt
 
 /**
@@ -112,7 +113,7 @@ object ProjectRender {
                     // A clip in a mosaic cell is laid out in it and cut to it (#17).
                     val cell = Cells.rect(project.format, clip.cell)
                     // Its grade's LUT (#28), read once.
-                    val lut = clip.color?.lut?.let(media::lut)
+                    val lut = clip.lut?.let(media::lut)
                     // The voices it ducks under (#40), and the speech it ducks under itself.
                     val ducks = ducksFor(project, clip, voices)
                     if (cell == null && lut == null && ducks.isEmpty()) {
@@ -432,6 +433,8 @@ object ProjectRender {
         transformKeyframes = clip.transform.keyframes,
         opacityKeyframes = clip.opacity.keyframes,
         maskKeyframes = clip.maskKeyframes,
+        colorKeyframes = clip.colorKeyframes,
+        volumeKeyframes = clip.volumeKeyframes,
         speed = clip.speed,
         color = clip.color,
         // Text animates in its renderer, not as a whole (#33).

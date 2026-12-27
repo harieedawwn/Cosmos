@@ -65,11 +65,14 @@ import tech.idct.clipra.core.model.LoudnessTargets
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Speed
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.core.model.colorAt
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.model.edit.PasteColor
 import tech.idct.clipra.core.model.edit.takesFilters
 import tech.idct.clipra.core.model.keyframeTimes
 import tech.idct.clipra.core.model.opacityAt
 import tech.idct.clipra.core.model.transformAt
+import tech.idct.clipra.core.model.volumeAt
 import tech.idct.clipra.feature.editor.EditorCallbacks
 import tech.idct.clipra.feature.editor.EditorTool
 import tech.idct.clipra.feature.editor.R
@@ -95,6 +98,7 @@ class InspectorActions(
     val onAutoColor: (clipId: String) -> Unit,
     val onPasteColor: (clipId: String) -> Unit,
     val onAudio: (clipId: String, AudioSettings) -> Unit,
+    val onVolume: (clipId: String, Float) -> Unit,
     val onNormalize: (clipId: String, on: Boolean) -> Unit,
     val onSpeed: (clipId: String, Speed) -> Unit,
     val onAnimation: (clipId: String, Animation) -> Unit,
@@ -184,11 +188,11 @@ internal fun Inspector(
             when (shown) {
                 InspectorTab.Clip -> ClipTab(project, clip, playheadUs, callbacks, actions)
 
-                InspectorTab.Color -> ColorTab(project, clip, actions) {
+                InspectorTab.Color -> ColorTab(project, clip, playheadUs, actions) {
                     callbacks.onTool(EditorTool.Color)
                 }
 
-                InspectorTab.Audio -> AudioTab(clip, callbacks, actions)
+                InspectorTab.Audio -> AudioTab(clip, playheadUs, callbacks, actions)
 
                 InspectorTab.Speed -> SpeedControls(clip.speed, { actions.onSpeed(clip.id, it) })
 
@@ -256,7 +260,7 @@ private fun ClipTab(
             contentDescription = stringResource(
                 if (keyed) R.string.editor_keyframe_delete else R.string.editor_keyframe,
             ),
-            onClick = callbacks.onKeyframe,
+            onClick = { callbacks.onKeyframe(KeyframeTarget.All) },
             tint = if (keyed) colors.accent else colors.textSecondary,
             modifier = Modifier.testTag("inspector-keyframe"),
         )
@@ -473,14 +477,15 @@ private fun SquareButton(
 private fun ColorTab(
     project: Project,
     clip: Clip,
+    playheadUs: Long,
     actions: InspectorActions,
     onPickLut: () -> Unit,
 ) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
-    val committed = clip.color ?: ColorGrade()
+    val committed = clip.colorAt((playheadUs - clip.startUs).coerceIn(0, clip.durationUs))
     var grade by remember(committed) { mutableStateOf(committed) }
-    val commit = { g: ColorGrade -> actions.onColor(clip.id, g.takeIf { !it.isNeutral }) }
+    val commit = { g: ColorGrade -> actions.onColor(clip.id, g) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -552,7 +557,7 @@ private fun ColorTab(
         )
     }
     val others = PasteColor.targets(project, clip.id)
-    if (others > 0 && clip.color != null) {
+    if (others > 0 && !committed.isNeutral) {
         Surface(
             onClick = { actions.onPasteColor(clip.id) },
             modifier = Modifier
@@ -585,17 +590,23 @@ private fun ColorTab(
 
 /** Volume, fades, normalize, then cleanup in the Audio screen and Detach. */
 @Composable
-private fun AudioTab(clip: Clip, callbacks: EditorCallbacks, actions: InspectorActions) {
+private fun AudioTab(
+    clip: Clip,
+    playheadUs: Long,
+    callbacks: EditorCallbacks,
+    actions: InspectorActions,
+) {
     val colors = ClipraTheme.colors
     val type = ClipraTheme.typography
     val audio = clip.audio
     val locale = LocalConfiguration.current.locales[0]
-    var volume by remember(audio.volume) { mutableFloatStateOf(audio.volume) }
+    val committed = clip.volumeAt((playheadUs - clip.startUs).coerceIn(0, clip.durationUs))
+    var volume by remember(committed) { mutableFloatStateOf(committed) }
     LabelledSlider(
         label = stringResource(R.string.editor_tablet_volume),
         value = volume,
         onValueChange = { volume = it },
-        onValueChangeFinished = { actions.onAudio(clip.id, audio.copy(volume = volume)) },
+        onValueChangeFinished = { actions.onVolume(clip.id, volume) },
         valueText = decibels(volume, locale),
         valueRange = 0f..2f,
         labelWidth = 72.dp,

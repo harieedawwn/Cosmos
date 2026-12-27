@@ -40,6 +40,7 @@ import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.ShapeSpec
 import tech.idct.clipra.core.model.Speed
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.feature.editor.EditorUiState
 import tech.idct.clipra.feature.editor.R
 import tech.idct.clipra.feature.editor.tools.moreAtEnd
@@ -50,13 +51,18 @@ import tech.idct.clipra.feature.editor.track.TrackPictures
  * The panels that change the chosen clip, in the place of the tools. A [whole] one takes the
  * timeline's room too; one [onPicture] changes what is seen, so the clip has to be on screen.
  */
-enum class EditorPanel(val whole: Boolean = false, val onPicture: Boolean = false) {
-    Volume,
+enum class EditorPanel(
+    val whole: Boolean = false,
+    val onPicture: Boolean = false,
+    /** What it changes that can have keyframes. */
+    val keys: KeyframeTarget? = null,
+) {
+    Volume(keys = KeyframeTarget.Volume),
     Speed,
-    Motion(whole = true, onPicture = true),
+    Motion(whole = true, onPicture = true, keys = KeyframeTarget.Transform),
     Shape(onPicture = true),
-    Blend(onPicture = true),
-    Color(onPicture = true),
+    Blend(onPicture = true, keys = KeyframeTarget.Opacity),
+    Color(onPicture = true, keys = KeyframeTarget.Color),
 }
 
 /** What a panel shows: the chosen [clip], and the timeline's own pieces for its strip. */
@@ -79,6 +85,9 @@ class PanelScene(
 class PanelActions(
     val onClose: () -> Unit,
     val onAudio: (clipId: String, AudioSettings) -> Unit = { _, _ -> },
+    val onVolume: (clipId: String, Float) -> Unit = { _, _ -> },
+    /** Adds a keyframe at the playhead, or deletes the one there. */
+    val onKeyframe: (KeyframeTarget) -> Unit = {},
     val onSpeed: (clipId: String, Speed) -> Unit = { _, _ -> },
     /** The whole Audio screen, and the speed curves. */
     val onMoreAudio: () -> Unit = {},
@@ -113,7 +122,7 @@ fun ClipPanel(
         ) {
             val fill = if (panel.whole) Modifier.weight(1f) else Modifier.height(PAD_HEIGHT)
             when (panel) {
-                EditorPanel.Volume -> VolumePanel(clip, actions, fill)
+                EditorPanel.Volume -> VolumePanel(scene, actions, fill)
                 EditorPanel.Speed -> SpeedPanel(clip, actions, fill)
                 EditorPanel.Shape -> ShapePanel(clip, actions, fill)
                 EditorPanel.Blend -> BlendPanel(scene, actions, fill)

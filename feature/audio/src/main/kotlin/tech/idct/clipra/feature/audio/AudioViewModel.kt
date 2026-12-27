@@ -40,6 +40,7 @@ import tech.idct.clipra.core.model.VoiceCleanup
 import tech.idct.clipra.core.model.VoiceEngine
 import tech.idct.clipra.core.model.edit.ApplyVoiceCleanupToAll
 import tech.idct.clipra.core.model.edit.SetAudio
+import tech.idct.clipra.core.model.edit.SetVolume
 import tech.idct.clipra.core.models.ModelCatalog
 import tech.idct.clipra.core.models.ModelManager
 import tech.idct.clipra.core.models.ModelStatus
@@ -89,6 +90,9 @@ class AudioViewModel @Inject constructor(
 ) : ViewModel() {
     private val projectId: String? = savedState["projectId"]
 
+    /** Where the editor's playhead was. */
+    val playheadUs: Long = savedState["playheadUs"] ?: 0L
+
     /** The clip whose sound this is; the tablet editor's inspector (#70) follows its selection. */
     private val clipId = MutableStateFlow<String?>(savedState["clipId"])
     private var session: ProjectSession? = null
@@ -136,7 +140,13 @@ class AudioViewModel @Inject constructor(
         clipId.value = id
     }
 
-    /** Commits the clip's volume and fades. */
+    /** The clip's volume; one with volume keyframes gets it in the keyframe at [atUs] (#21). */
+    fun setVolume(volume: Float, atUs: Long) {
+        val clip = state.value.clip ?: return
+        session?.edit(SetVolume(clip.id, volume, atUs))
+    }
+
+    /** Commits the clip's fades and loudness. */
     fun setAudio(audio: AudioSettings) {
         val clip = state.value.clip ?: return
         if (clip.audio != audio) session?.edit(SetAudio(clip.id, audio))

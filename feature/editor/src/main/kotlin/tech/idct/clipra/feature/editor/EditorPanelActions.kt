@@ -18,6 +18,8 @@ internal fun panelActions(host: EditorHost): PanelActions {
     return PanelActions(
         onClose = { host.panel = null },
         onAudio = viewModel::setAudio,
+        onVolume = viewModel::setVolume,
+        onKeyframe = host::toggleKeyframe,
         onSpeed = viewModel::setSpeed,
         onMoreAudio = { host.open(EditorTool.Audio) },
         onCurve = { host.open(EditorTool.Speed) },
@@ -26,10 +28,6 @@ internal fun panelActions(host: EditorHost): PanelActions {
             live = { host.liveTransform },
             onLive = host::transformLive,
             onTransform = viewModel::setTransform,
-            onKeyframe = {
-                host.playing = false
-                viewModel.toggleKeyframe(it)
-            },
             onCurve = viewModel::setKeyframeCurve,
         ),
         onShape = { clipId, spec -> viewModel.edit(SetShape(clipId, spec)) },
@@ -38,7 +36,7 @@ internal fun panelActions(host: EditorHost): PanelActions {
         onOpacityLive = host::opacityLive,
         color = ColorActions(
             onGrade = viewModel::setColor,
-            onLive = { clipId, grade -> host.player.setLiveColor(clipId, grade) },
+            onLive = host::colorLive,
             onAuto = viewModel::autoColor,
         ),
     )

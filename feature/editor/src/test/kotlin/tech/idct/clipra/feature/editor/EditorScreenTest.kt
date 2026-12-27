@@ -501,7 +501,6 @@ class EditorScreenTest {
                     "play" to 44.dp,
                     "undo" to 48.dp,
                     "redo" to 48.dp,
-                    "keyframe" to 48.dp,
                 ),
             )
             val row = compose.onNodeWithTag("transport").getUnclippedBoundsInRoot()

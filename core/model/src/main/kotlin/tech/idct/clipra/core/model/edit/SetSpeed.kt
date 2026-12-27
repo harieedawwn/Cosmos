@@ -46,7 +46,13 @@ data class SetSpeed(val clipId: String, val speed: Speed) : EditCommand {
             val pieceLayer = project.clipWithLayer(piece.id).first.requireUnlocked()
             pieceLayer.clips.filter { it.startUs >= piece.endUs }.map { it.id }
         }.toSet()
-        val changed = together.map { it.copy(speed = fresh, durationUs = duration) }
+        val changed = together.map { piece ->
+            // Keyframes stay on the moment of the media they were put on (#21).
+            piece.withKeyframesAt { time ->
+                val played = SpeedCurve.forwardOffset(piece.speed, span, time)
+                SpeedCurve.timelineOffset(fresh, span, played)
+            }.copy(speed = fresh, durationUs = duration)
+        }
         // The captions said in the clip (#309) go where their words play now. After a J or L
         // cut they stay with the detached sound, which keeps its speed.
         val partners = (together.flatMap { project.linkedPartners(it.id) }.toSet() - ids)

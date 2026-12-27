@@ -386,7 +386,7 @@ private val textInspector: TabletPanel = { scope, modifier ->
 }
 
 private val audioInspector: TabletPanel = { scope, modifier ->
-    scope.clipId?.let { AudioInspectorPanel(it, modifier) }
+    scope.clipId?.let { AudioInspectorPanel(it, scope.playheadUs, modifier) }
 }
 
 private val captionsLibrary: TabletPanel = { scope, modifier ->

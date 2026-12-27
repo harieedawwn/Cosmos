@@ -9,9 +9,13 @@ import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
+import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.model.edit.takesEffects
+import tech.idct.clipra.core.model.hasSound
+import tech.idct.clipra.core.model.isKeyed
 import tech.idct.clipra.feature.editor.layers.LayerTab
 import tech.idct.clipra.feature.editor.layers.isVisual
 import tech.idct.clipra.feature.editor.mine.noteUse
@@ -163,12 +167,41 @@ internal class EditorHost(
         cropping = false
     }
 
+    /** A keyframe of [target] at the playhead, or away with the one there (#21). */
+    fun toggleKeyframe(target: KeyframeTarget) {
+        val clip = selected ?: return
+        playing = false
+        viewModel.toggleKeyframe(clip.id, target)
+    }
+
+    /**
+     * A finger starts to change [target]. Where that has keyframes, the change is for the moment
+     * shown, so playing stops.
+     */
+    private fun holdStill(target: KeyframeTarget) {
+        if (playing && selected?.isKeyed(target) == true) playing = false
+    }
+
+    /** The clips draw as the project has them again: no gesture is on any more. */
+    fun dropLive() {
+        liveTransform = null
+        liveOpacity = null
+        player.dropLive(project)
+    }
+
+    fun colorLive(clipId: String, grade: ColorGrade) {
+        holdStill(KeyframeTarget.Color)
+        player.setLiveColor(clipId, grade)
+    }
+
     fun transformLive(clipId: String, transform: Transform) {
+        holdStill(KeyframeTarget.Transform)
         liveTransform = transform
         player.setLiveTransform(clipId, transform)
     }
 
     fun opacityLive(clipId: String, opacity: Float) {
+        holdStill(KeyframeTarget.Opacity)
         liveOpacity = opacity
         player.setLiveOpacity(clipId, opacity)
     }

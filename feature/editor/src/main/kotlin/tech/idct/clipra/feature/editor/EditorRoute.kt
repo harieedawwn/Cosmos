@@ -39,7 +39,6 @@ import tech.idct.clipra.feature.editor.layers.rememberDrawnPart
 import tech.idct.clipra.feature.editor.layers.sourceSize
 import tech.idct.clipra.feature.editor.mine.LocalMine
 import tech.idct.clipra.feature.editor.mine.startMode
-import tech.idct.clipra.feature.editor.panel.PanelActions
 import tech.idct.clipra.feature.editor.tablet.InspectorActions
 import tech.idct.clipra.feature.editor.tablet.TabletEditorActions
 import tech.idct.clipra.feature.editor.tablet.TabletEditorScreen
@@ -271,6 +270,7 @@ private fun tabletActions(host: EditorHost): TabletEditorActions {
             onAutoColor = viewModel::autoColor,
             onPasteColor = viewModel::pasteColor,
             onAudio = viewModel::setAudio,
+            onVolume = viewModel::setVolume,
             onNormalize = viewModel::setNormalize,
             onSpeed = viewModel::setSpeed,
             onAnimation = viewModel::setAnimation,

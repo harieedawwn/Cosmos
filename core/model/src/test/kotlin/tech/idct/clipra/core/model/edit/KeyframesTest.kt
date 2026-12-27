@@ -74,7 +74,7 @@ class KeyframesTest {
     @Test
     fun theButtonKeysTheClipAtThePlayheadAndDeletesTheKeyframeThere() {
         // At 3 s on the timeline (1 s into the clip): the clip's current place and opacity.
-        var edited = ToggleKeyframe("c", 3_000_000, KeyframeTarget.Transform).apply(project)
+        var edited = ToggleKeyframe("c", 3_000_000, KeyframeTarget.All).apply(project)
         assertEquals(listOf(1_000_000L), edited.c().keyframeTimes)
 
         // Moving the clip at 5 s keys it there and animates between the two.
@@ -89,8 +89,8 @@ class KeyframesTest {
         assertEquals(0.6f, animated.opacityAt(2_000_000), 1e-6f)
 
         // Deleting the first leaves the second; deleting that one keeps its values.
-        edited = ToggleKeyframe("c", 3_000_000, KeyframeTarget.Transform).apply(edited)
-        edited = ToggleKeyframe("c", 5_000_000, KeyframeTarget.Transform).apply(edited)
+        edited = ToggleKeyframe("c", 3_000_000, KeyframeTarget.All).apply(edited)
+        edited = ToggleKeyframe("c", 5_000_000, KeyframeTarget.All).apply(edited)
         assertTrue(edited.c().keyframeTimes.isEmpty())
         assertEquals(0.4f, edited.c().transform.value.x, 0f)
         assertEquals(0.2f, edited.c().opacity.value, 0f)

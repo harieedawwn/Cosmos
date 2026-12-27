@@ -173,6 +173,7 @@ class TabletEditorScreenTest {
             onAutoColor = { calls += "auto" },
             onPasteColor = {},
             onAudio = { _, _ -> },
+            onVolume = { _, _ -> },
             onNormalize = { _, on -> calls += "normalize:$on" },
             onSpeed = { _, _ -> },
             onAnimation = { _, _ -> },

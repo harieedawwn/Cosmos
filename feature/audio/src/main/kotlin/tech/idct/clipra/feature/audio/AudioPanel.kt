@@ -35,6 +35,7 @@ import tech.idct.clipra.core.model.ClipType
 @Composable
 fun AudioInspectorPanel(
     clipId: String,
+    playheadUs: Long,
     modifier: Modifier = Modifier,
     viewModel: AudioViewModel = hiltViewModel(key = "tablet-audio"),
 ) {
@@ -45,7 +46,8 @@ fun AudioInspectorPanel(
         Box(modifier)
         return
     }
-    AudioInspector(state, clip, audioEditing(viewModel, state, clip, onBack = {}), modifier)
+    val editing = audioEditing(viewModel, state, clip, playheadUs, onBack = {})
+    AudioInspector(state, clip, editing, modifier)
 }
 
 /** The sound settings of [clip] under its name and layer. */

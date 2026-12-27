@@ -283,8 +283,8 @@ private class LayerCompositorProgram(
         if (opacity <= 0f) return null
         val covering = covering(clip, timeUs)
         // The grade (#28) comes first; the Color board shows its own while a slider moves.
-        val liveColor = live?.color(clip.id)
-        val grading = (liveColor?.grade ?: clip.color)?.takeIf { !it.isNeutral }?.let {
+        val grading = clip.drawnGrade(timeUs, live)?.let {
+            val liveColor = live?.color(clip.id)
             Grading(it, if (liveColor != null) liveColor.lut else clip.lut, live?.split(clip.id))
         }
         // What follows the picture (the person's masks, the camera's path) follows the frame
@@ -462,8 +462,8 @@ private class LayerCompositorProgram(
         val opacity = clip.opacityAt(timeUs, keyed)
         if (opacity <= 0f) return
         val covering = covering(clip, timeUs)
-        val liveColor = live?.color(clip.id)
-        val grading = (liveColor?.grade ?: clip.color)?.takeIf { !it.isNeutral }?.let {
+        val grading = clip.drawnGrade(timeUs, live)?.let {
+            val liveColor = live?.color(clip.id)
             Grading(it, if (liveColor != null) liveColor.lut else clip.lut, live?.split(clip.id))
         }
         if (covering == null && grading == null) return
@@ -598,7 +598,7 @@ private class LayerCompositorProgram(
     private class Covering(val cover: Effect, val mask: Mask)
 
     private fun covering(clip: RenderClip, timeUs: Long): Covering? {
-        val mask = live?.mask(clip.id) ?: clip.maskAt(timeUs) ?: return null
+        val mask = clip.drawnMask(timeUs, live) ?: return null
         val cover = Covers.drawn(live?.effects(clip.id) ?: clip.effectsAt(timeUs), mask)
         return cover?.let { Covering(it, mask) }
     }

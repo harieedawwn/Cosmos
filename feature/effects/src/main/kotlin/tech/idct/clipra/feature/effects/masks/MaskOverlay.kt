@@ -369,7 +369,7 @@ private suspend fun PointerInputScope.maskGestures(
                 }
             }
             if (grab != null) event.changes.forEach { if (it.positionChanged()) it.consume() }
-            if (result != start) {
+            if (changed || result != start) {
                 changed = true
                 onChange(result)
             }

@@ -167,10 +167,12 @@ data class RenderClip(
     val clipDurationUs: Long = durationUs,
     /** Voices this clip ducks under (#40). */
     val ducks: List<RenderDuck> = emptyList(),
-    /** Keyframes (#21) of the transform, the opacity and the mask, in clip time. */
+    /** Keyframes (#21) of the transform, the opacity, the mask, the grade and the volume. */
     val transformKeyframes: List<Keyframe<Transform>> = emptyList(),
     val opacityKeyframes: List<Keyframe<Float>> = emptyList(),
     val maskKeyframes: List<Keyframe<Mask>> = emptyList(),
+    val colorKeyframes: List<Keyframe<ColorGrade>> = emptyList(),
+    val volumeKeyframes: List<Keyframe<Float>> = emptyList(),
     /** Where clip time starts: the clip's start, kept by the pieces a caption is drawn in. */
     val keyframeOriginUs: Long = startUs,
     /** The cutout (#50, #51): a chroma key, or the person cutout once its masks are made. */
@@ -200,6 +202,14 @@ data class RenderClip(
     /** The mask at [timeUs], its keyframes applied. */
     fun maskAt(timeUs: Long): Mask? =
         mask?.let { Keyframed(it, maskKeyframes).at(timeUs - keyframeOriginUs, Keyframes::mask) }
+
+    /** The grade at [timeUs], its keyframes applied. */
+    fun gradeAt(timeUs: Long): ColorGrade? = if (colorKeyframes.isEmpty()) {
+        color
+    } else {
+        Keyframed(color ?: ColorGrade(), colorKeyframes)
+            .at(timeUs - keyframeOriginUs, Keyframes::color)
+    }
 
     /** The effects at [timeUs], their keyframes applied. */
     fun effectsAt(timeUs: Long): List<Effect> = effects.at(timeUs - keyframeOriginUs)

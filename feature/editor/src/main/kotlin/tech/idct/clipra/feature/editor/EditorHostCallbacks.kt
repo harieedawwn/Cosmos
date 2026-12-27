@@ -101,10 +101,7 @@ internal fun editorCallbacks(
         onLayers = { host.layersSheet = true },
         onCrop = { host.openLayers(LayerTab.Transform, true) },
         onDismissMessage = viewModel::dismissMessage,
-        onKeyframe = {
-            host.playing = false
-            host.state.selectedClipId?.let(viewModel::toggleKeyframe)
-        },
+        onKeyframe = host::toggleKeyframe,
         onAddAdjustment = { host.whenNotRecording { viewModel.addAdjustment() } },
         onVoiceover = {
             host.playing = false

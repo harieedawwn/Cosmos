@@ -62,6 +62,7 @@ import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.SharedCopies
 import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.Transform
+import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.models.ModelStore
 import tech.idct.clipra.feature.editor.panel.EditorPanel
 import tech.idct.clipra.feature.editor.panel.turnedInto
@@ -113,10 +114,10 @@ class EditorModesTest {
         editor.awaitState { it.project!!.findClip(id) != null }
         editor.select(id)
         editor.seek(500_000)
-        panel.motion.onKeyframe(id)
+        panel.onKeyframe(KeyframeTarget.Transform)
         panel.motion.onTransform(id, Transform(x = -0.3f, y = 0.2f, scale = 0.5f))
         editor.seek(2_000_000)
-        panel.motion.onKeyframe(id)
+        panel.onKeyframe(KeyframeTarget.Transform)
         panel.motion.onTransform(id, Transform(x = 0.1f, rotation = 20f))
         panel.motion.onCurve(id, 500_000, Curve.Bounce)
         panel.color.onGrade(id, ColorGrade(contrast = 20f))

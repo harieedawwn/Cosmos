@@ -40,6 +40,51 @@ object Keyframes {
         rotation = lerp(a.rotation, b.rotation, t),
     )
 
+    /**
+     * The colours in between. The LUT is the clip's own, the same at every keyframe; a grade
+     * without one fades it in or out by its strength.
+     */
+    fun color(a: ColorGrade, b: ColorGrade, t: Float) = ColorGrade(
+        exposure = amount(a.exposure, b.exposure, t),
+        contrast = amount(a.contrast, b.contrast, t),
+        saturation = amount(a.saturation, b.saturation, t),
+        temperature = amount(a.temperature, b.temperature, t),
+        tint = amount(a.tint, b.tint, t),
+        vignette = amount(a.vignette, b.vignette, t),
+        hsl = if (a.hsl == b.hsl) a.hsl else hsl(a.hsl, b.hsl, t),
+        lut = a.lut ?: b.lut,
+        lutStrength = lerp(
+            if (a.lut == null && b.lut != null) 0f else a.lutStrength,
+            if (b.lut == null && a.lut != null) 0f else b.lutStrength,
+            t,
+        ).coerceIn(0f, 1f),
+        shadows = amount(a.shadows, b.shadows, t),
+        highlights = amount(a.highlights, b.highlights, t),
+        tone = if (a.tone == b.tone) {
+            a.tone
+        } else {
+            (a.tone ?: ToneCurve.Flat).zip(b.tone ?: ToneCurve.Flat) { from, to ->
+                lerp(from, to, t).coerceIn(0f, 1f)
+            }
+        },
+    )
+
+    private fun hsl(a: Map<HueRange, HslShift>, b: Map<HueRange, HslShift>, t: Float) =
+        (a.keys + b.keys).associateWith { range ->
+            val from = a[range] ?: HslShift()
+            val to = b[range] ?: HslShift()
+            HslShift(
+                amount(from.hue, to.hue, t),
+                amount(from.saturation, to.saturation, t),
+                amount(from.luminance, to.luminance, t),
+            )
+        }
+
+    /** One colour value, -100 to 100. */
+    private fun amount(a: Float, b: Float, t: Float) = lerp(a, b, t).coerceIn(-100f, 100f)
+
+    fun volume(a: Float, b: Float, t: Float) = lerp(a, b, t).coerceIn(0f, 2f)
+
     /** A parameter that only one of the two has keeps its value. */
     fun effect(a: EffectValues, b: EffectValues, t: Float) = EffectValues(
         // A curve may overshoot, a strength may not.
@@ -79,6 +124,13 @@ fun <T> Keyframed<T>.keyframeAt(timeUs: Long): Keyframe<T>? =
 fun <T> Keyframed<T>.set(timeUs: Long, value: T): Keyframed<T> =
     if (keyframes.isEmpty()) copy(value = value) else withKeyframe(timeUs, value)
 
+/**
+ * As [set], unless the value at [timeUs] is [value] already: then nothing changes, so touching
+ * something and leaving it as it was adds no keyframe.
+ */
+fun <T> Keyframed<T>.changed(timeUs: Long, value: T, lerp: (T, T, Float) -> T): Keyframed<T> =
+    if (at(timeUs, lerp) == value) this else set(timeUs, value)
+
 /** Adds a keyframe at [timeUs], or replaces the one there, keeping its curve. */
 fun <T> Keyframed<T>.withKeyframe(timeUs: Long, value: T, curve: Curve? = null): Keyframed<T> {
     val existing = keyframeAt(timeUs)
@@ -106,15 +158,15 @@ fun <T> Keyframed<T>.movedKeyframe(fromUs: Long, toUs: Long): Keyframed<T> {
 }
 
 /** Every keyframe [byUs] later (earlier when negative), for trims and splits. */
-fun <T> Keyframed<T>.shifted(byUs: Long): Keyframed<T> = if (keyframes.isEmpty()) {
+fun <T> Keyframed<T>.shifted(byUs: Long): Keyframed<T> = retimed { it + byUs }
+
+/** Every keyframe at the time [to] gives for its own. */
+fun <T> Keyframed<T>.retimed(to: (Long) -> Long): Keyframed<T> = if (keyframes.isEmpty()) {
     this
 } else {
     copy(
         keyframes = keyframes.map {
-            it.copy(
-                timeUs =
-                it.timeUs + byUs,
-            )
+            it.copy(timeUs = to(it.timeUs))
         },
     )
 }
@@ -135,7 +187,6 @@ fun Clip.maskAt(clipTimeUs: Long): Mask? = maskKeyframed?.at(clipTimeUs, Keyfram
 /** Where the clip has keyframes of any property, in clip time, for the markers. */
 val Clip.keyframeTimes: List<Long>
     get() = (
-        transform.keyframes.map { it.timeUs } + opacity.keyframes.map { it.timeUs } +
-            maskKeyframes.map { it.timeUs } +
+        KeyedProperties.all.flatMap { it.times(this) } +
             effects.flatMap { effect -> effect.keyframes.map { it.timeUs } }
         ).distinct().sorted()
