@@ -1,17 +1,20 @@
 package tech.idct.clipra.smoke
 
-import android.app.Activity
 import android.net.Uri
 import android.os.Debug
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import tech.idct.clipra.core.engine.export.ExportState
 import tech.idct.clipra.core.engine.preview.PreviewProbe
+import tech.idct.clipra.core.engine.preview.ScrubStage
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.feature.editor.EditorRoute
@@ -22,7 +25,7 @@ import tech.idct.clipra.feature.editor.EditorRoute
  * the export starts without its screen, which would ask for a permission.
  */
 class SmokeRun(
-    private val activity: Activity,
+    private val activity: ComponentActivity,
     private val nav: NavHostController,
     private val projects: SmokeProjects,
     private val report: SmokeReport,
@@ -98,6 +101,8 @@ class SmokeRun(
     private suspend fun open(project: Project, runs: Int = RUNS) {
         val times = (1..runs).map { run ->
             val from = System.nanoTime()
+            // As Home does on a tap.
+            activity.lifecycleScope.launch { projects.warmUp.start(project) }
             nav.navigate(EditorRoute(project.id))
             val shown = (screen.pictureAfter(from) - from) / 1e6
             if (run < runs) leave()
@@ -108,12 +113,14 @@ class SmokeRun(
 
     /**
      * Drags the timeline and holds still: the time the preview ends on is the exact one, and the
-     * first picture of it counts. Also how many different moments it showed while the finger
-     * moved.
+     * first picture of it counts, a filmstrip's not. Also how many different moments it showed
+     * while the finger moved, with the filmstrip's and without.
      */
     private suspend fun scrub(name: String) {
         val stops = ArrayList<Double>()
+        val exact = ArrayList<Double>()
         val rates = ArrayList<Double>()
+        val realRates = ArrayList<Double>()
         val gaps = ArrayList<Double>()
         repeat(RUNS) { run ->
             val (left, right) = drag()
@@ -124,27 +131,36 @@ class SmokeRun(
             val stopped = fingers.move(DRAG_MS) { at -> listOf(from + (to - from) * at) }
             delay(HOLD_MS)
             fingers.up(to)
-            val moments = moments(start)
-            val moving = moments.map { it.second }.filter { it <= stopped }
+            val moving = moments(start).map { it.second }.filter { it <= stopped }
             rates += moving.size * 1e9 / (stopped - start)
+            val real = moments(start) { it != ScrubStage.Strip }
+            realRates += real.count { it.second <= stopped } * 1e9 / (stopped - start)
             gaps += (listOf(start) + moving + stopped).zipWithNext { a, b -> (b - a) / 1e6 }.max()
             // Drawn before the last move already when the finger ended on the same frame.
-            moments.lastOrNull()?.let { stops += maxOf(0.0, (it.second - stopped) / 1e6) }
+            val late = { atNs: Long -> maxOf(0.0, (atNs - stopped) / 1e6) }
+            real.lastOrNull()?.let { stops += late(it.second) }
+            // A key frame may stand in for the last moment first, and the row above counts it.
+            moments(start) { it == ScrubStage.Exact }.lastOrNull()?.let { exact += late(it.second) }
             peakMb = maxOf(peakMb, memoryMb())
             delay(PAUSE_MS)
         }
         report.put("stop_${name}_ms", median(stops))
         report.put("stop_${name}_worst_ms", stops.maxOrNull() ?: Double.NaN)
+        report.put("stop_${name}_exact_ms", median(exact))
         report.put("scrub_${name}_pictures_per_s", median(rates))
+        report.put("scrub_${name}_real_pictures_per_s", median(realRates))
         report.put("scrub_${name}_longest_gap_ms", median(gaps))
     }
 
     /** The different moments the preview drew from [fromNs] on, and when each was on screen. */
-    private fun moments(fromNs: Long): List<Pair<Long, Long>> {
+    private fun moments(
+        fromNs: Long,
+        counts: (ScrubStage) -> Boolean = { true },
+    ): List<Pair<Long, Long>> {
         val pictures = screen.picturesIn(fromNs, Long.MAX_VALUE)
         var last = -1L
         return PreviewProbe.since(fromNs).mapNotNull { drawn ->
-            if (drawn.timeUs == last) return@mapNotNull null
+            if (drawn.timeUs == last || !counts(drawn.stage)) return@mapNotNull null
             last = drawn.timeUs
             pictures.firstOrNull { it >= drawn.atNs }?.let { drawn.timeUs to it }
         }

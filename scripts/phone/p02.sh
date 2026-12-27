@@ -2,16 +2,19 @@
 # P02 in one command: installs the benchmark APK (one tap on the phone), measures everything once,
 # with traces of the slow moments, opens the compatibility set, and writes docs/perf/p02.md and docs/perf/compat.md.
 # A step that has its numbers is not run again; --fresh starts over. --table only writes the tables.
+# --switches measures instead each switch of PreviewTuning (P12) off and on, and writes docs/perf/p12-switches.md
+# (--switches --table, --switches --fresh). One tap.
 # Drives Cosmos Test only, and only while scripts/phone/free.sh says the phone is free: it stops when somebody
 # takes the phone, throws away the step they were in the way of, and goes on from there when run again.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 export MSYS_NO_PATHCONV=1
 APK=${APK:-app/build/outputs/apk/benchmark/app-benchmark.apk}
-RUNS=app/build/smoke/p02
+RUNS=app/build/smoke/p02; kind=
+[ "${1:-}" = --switches ] && { RUNS=app/build/smoke/p12; kind=--switches; shift; }
 adb="${ANDROID_HOME:?set ANDROID_HOME}/platform-tools/adb"
 py=$(command -v python || command -v python3)
-table() { "$py" scripts/phone/p02.py $RUNS; }
+table() { "$py" scripts/phone/p02.py $RUNS $kind; }
 [ "${1:-}" = --table ] && { table; exit; }
 [ "${1:-}" = --fresh ] && rm -rf $RUNS
 mkdir -p $RUNS
@@ -27,13 +30,13 @@ if [ "$(cat $RUNS/apk 2>/dev/null)" != "$sum" ]; then
   sleep 120
 fi
 
-step() {  # name, parts, [until this row, with a trace]
-  local name=$1 parts=$2 until=${3:-}
+step() {  # name, parts, [until this row, with a trace], [switches that are on]
+  local name=$1 parts=$2 until=${3:-} tune=${4:-}
   grep -q $'^end\tok' "$RUNS/$name.tsv" 2>/dev/null && { echo "have $name"; return; }
   scripts/phone/free.sh || { echo "stopped before $name: run again when the phone is free"; table >/dev/null; exit 3; }
   local began=$SECONDS
-  echo "== $name: ${parts:-everything}"
-  local args=(--no-report); [ -n "$parts" ] && args+=(--parts "$parts")
+  echo "== $name: ${parts:-everything}, ${tune:-nothing} switched on"
+  local args=(--no-report --tune "$tune"); [ -n "$parts" ] && args+=(--parts "$parts")
   [ -n "$until" ] && args+=(--trace "$RUNS/$name.trace" --trace-until "$until")
   rm -f app/build/smoke/smoke.tsv
   scripts/phone/smoke.sh "${args[@]}" >"$RUNS/$name.log" 2>&1 || { echo "$name failed:"; tail -3 "$RUNS/$name.log"; }
@@ -50,6 +53,20 @@ step() {  # name, parts, [until this row, with a trace]
   [ -f "$RUNS/$name.trace" ] && "$py" scripts/phone/trace.py "$RUNS/$name.trace" >"$RUNS/$name-trace.md"
   sleep 20   # the phone cools a little, the same before each step
 }
+
+if [ -n "$kind" ]; then
+  # Without any at the start and at the end: a switch has to beat both, the phone varies that much.
+  step off ""
+  step sheets timeline "" Sheets
+  step clock timeline "" Clock
+  step strips scrub1,scrub3 "" Strips
+  step warm open "" Warm
+  step all "" "" all
+  step off-again scrub1,timeline,open,scrub3
+  step off-trace timeline timeline_p95_ms
+  step all-trace timeline timeline_p95_ms all
+  table; exit
+fi
 
 # before.tsv holds the numbers from before P02; it is measured once and kept in docs/perf.
 cp docs/perf/p02-before.tsv $RUNS/before.tsv

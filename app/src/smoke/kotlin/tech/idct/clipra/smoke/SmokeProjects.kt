@@ -16,6 +16,7 @@ import tech.idct.clipra.core.engine.media.MediaImporter
 import tech.idct.clipra.core.engine.media.MediaInspector
 import tech.idct.clipra.core.engine.media.Proxies
 import tech.idct.clipra.core.engine.media.ProxyWorker
+import tech.idct.clipra.core.engine.preview.ProjectWarmUp
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Effect
@@ -40,6 +41,7 @@ class SmokeProjects @Inject constructor(
     private val open: OpenProjects,
     val proxies: Proxies,
     val exports: ExportManager,
+    val warmUp: ProjectWarmUp,
 ) {
     /** The script's videos, clip1.mp4 to clip3.mp4. */
     fun videos(): List<Uri> = context.getExternalFilesDir(null)!!
