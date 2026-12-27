@@ -23,16 +23,13 @@ ROWS = [
     ('Proxies of 3 x 43 s ready, s', 'proxies_s', None, False),
     ('Export 42 s, s', 'export_s', 60, False),
 ]
-# Step, the step it is compared with, the switch it adds.
-STEPS = [
-    ('background', 'before', 'Background'),
-    ('proxies', 'before', 'Proxies'),
-    ('redraw', 'proxies', 'Redraw'),
-    ('together', 'redraw', 'Together'),
-    ('ring', 'redraw', 'Ring'),
-    ('openatonce', 'proxies', 'OpenAtOnce'),
-    ('ladder', 'proxies', 'Ladder'),
-]
+
+def sections(path):
+    # The longest sections only: the thread list names the other apps on the person's phone.
+    text = path.read_text(encoding='utf-8').split('| Thread |')[0].strip()
+    head, _, rows = text.partition('|---|')
+    kept = ('|---|' + rows).split('\n')[:15]
+    return head + '\n'.join(kept)
 
 
 def read(path):
@@ -63,7 +60,7 @@ def main():
         '# P02: before and after', '',
         f"{device.get('ro.product.brand', '?')} {device.get('ro.product.model', '?')}, commit "
         f"{device.get('commit', '?')}. Made by `scripts/phone/p02.sh`; medians of 5 except the import. "
-        'Before: every switch of `PreviewTuning` off. After: all on.', '',
+        'Before: 2026-12-27 without the changes of P02. After: with all that were kept.', '',
         '| What | Target | Before | After | Holds |', '|---|---|---|---|---|',
     ]
     for name, key, target, more in ROWS:
@@ -74,21 +71,12 @@ def main():
         goal = '' if target is None else f"{'at least' if more else 'at most'} {target:g}"
         out.append(f'| {name} | {goal} | {shown(a)} | {shown(b)} | {holds} |')
     out += ['', f"Proxies before: {before.get('proxies_kind', '?')}; after: {after.get('proxies_kind', '?')}.",
-            '', '## Each switch', '',
-            'The same phone with the switch added to the run it is compared with.', '',
-            '| Switch | What | Without | With | Better |', '|---|---|---|---|---|']
-    for step, against, switch in STEPS:
-        for name, key, _, more in ROWS:
-            a, b = number(of.get(against, {}), key), number(of.get(step, {}), key)
-            if a is None or b is None:
-                continue
-            better = 'same' if abs(b - a) <= 0.05 * abs(a) else ('yes' if (b > a) == more else '**no**')
-            out.append(f'| {switch} | {name} | {shown(a)} | {shown(b)} | {better} |')
+            '', 'Each change on its own: `p02-switches.md`.']
     failed = [f"{k}: {v.get('end', 'no end')}" for k, v in of.items() if k != 'device' and v.get('end') != 'ok']
     if failed:
         out += ['', 'Runs that did not finish: ' + '; '.join(failed) + '.']
     for name in sorted(runs.glob('*-trace.md')):
-        out += ['', f'## Trace: {name.stem[:-6]}', '', name.read_text(encoding='utf-8').strip()]
+        out += ['', f'## Trace: {name.stem[:-6]}', '', sections(name)]
     write('p02.md', out)
 
     compat = of.get('compat', {})

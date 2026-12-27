@@ -14,7 +14,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tech.idct.clipra.core.engine.preview.PreviewTuning
-import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.engine.render.PauseGate
 
 /**
@@ -41,8 +40,7 @@ class DecoderTraffic(private val uptimeMs: () -> Long = SystemClock::uptimeMilli
 
     /** Whether nothing has played or been scrubbed for [forMs]. */
     fun isQuiet(forMs: Long): Boolean = synchronized(lock) {
-        !PreviewTuning.isOn(Switch.Background) ||
-            (users.isEmpty() && uptimeMs() - quietSinceMs >= forMs)
+        users.isEmpty() && uptimeMs() - quietSinceMs >= forMs
     }
 
     /** Waits until [isQuiet] for short background work, such as one frame of a filmstrip. */
@@ -96,7 +94,7 @@ class DecoderTraffic(private val uptimeMs: () -> Long = SystemClock::uptimeMilli
     fun <T> open(open: () -> T): T = try {
         open()
     } catch (failure: Exception) {
-        if (!PreviewTuning.isOn(Switch.Background) || !makeRoom()) throw failure
+        if (!makeRoom()) throw failure
         open()
     }
 

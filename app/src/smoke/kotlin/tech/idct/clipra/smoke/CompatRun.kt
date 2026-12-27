@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import tech.idct.clipra.core.engine.export.ExportState
+import tech.idct.clipra.core.engine.media.UndecodableVideoException
 import tech.idct.clipra.core.engine.preview.PreviewProbe
 import tech.idct.clipra.core.model.export.ExportSettings
 import tech.idct.clipra.feature.editor.EditorRoute
@@ -36,6 +37,8 @@ class CompatRun(
                 "failed\t$late"
             } catch (stopped: CancellationException) {
                 throw stopped
+            } catch (refused: UndecodableVideoException) {
+                "refused at import\t${refused.message}"
             } catch (failed: Exception) {
                 "failed\t$failed"
             }

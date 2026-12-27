@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# P02 in one command: installs the benchmark APK (one tap on the phone), measures every switch of PreviewTuning
-# on and off, opens the compatibility set, and writes docs/perf/p02.md and docs/perf/compat.md.
+# P02 in one command: installs the benchmark APK (one tap on the phone), measures everything once,
+# with traces of the slow moments, opens the compatibility set, and writes docs/perf/p02.md and docs/perf/compat.md.
 # A step that has its numbers is not run again; --fresh starts over. --table only writes the tables.
 # Drives Cosmos Test only, and only while scripts/phone/free.sh says the phone is free: it stops when somebody
 # takes the phone, throws away the step they were in the way of, and goes on from there when run again.
@@ -23,15 +23,17 @@ if [ "$(cat $RUNS/apk 2>/dev/null)" != "$sum" ]; then
   echo "tap Install on the phone"
   "$adb" install -r -t "$APK" || exit 1
   echo "$sum" >$RUNS/apk
+  # Right after an install the phone is busy with it: the same app measured a third slower.
+  sleep 120
 fi
 
-step() {  # name, switches, parts, [until this row, with a trace]
-  local name=$1 tune=$2 parts=$3 until=${4:-}
+step() {  # name, parts, [until this row, with a trace]
+  local name=$1 parts=$2 until=${3:-}
   grep -q $'^end\tok' "$RUNS/$name.tsv" 2>/dev/null && { echo "have $name"; return; }
   scripts/phone/free.sh || { echo "stopped before $name: run again when the phone is free"; table >/dev/null; exit 3; }
   local began=$SECONDS
-  echo "== $name: ${parts:-everything} with ${tune:-nothing on}"
-  local args=(--no-report --tune "$tune"); [ -n "$parts" ] && args+=(--parts "$parts")
+  echo "== $name: ${parts:-everything}"
+  local args=(--no-report); [ -n "$parts" ] && args+=(--parts "$parts")
   [ -n "$until" ] && args+=(--trace "$RUNS/$name.trace" --trace-until "$until")
   rm -f app/build/smoke/smoke.tsv
   scripts/phone/smoke.sh "${args[@]}" >"$RUNS/$name.log" 2>&1 || { echo "$name failed:"; tail -3 "$RUNS/$name.log"; }
@@ -49,19 +51,11 @@ step() {  # name, switches, parts, [until this row, with a trace]
   sleep 20   # the phone cools a little, the same before each step
 }
 
-step before "" ""
-step before-import-trace "" first first10s_fps
-step before-open-trace "" open open_ms
-step background Background first
-step proxies Proxies first,scrub1,open,scrub3,playback
-step redraw Proxies,Redraw scrub1,scrub3,play
-step together Proxies,Redraw,Together scrub1,scrub3,playback
-step ring Proxies,Redraw,Ring scrub1,scrub3
-step openatonce Proxies,OpenAtOnce open
-step ladder Proxies,Ladder playback
-step after all ""
-step after-import-trace all first first10s_fps
-step after-open-trace all open open_ms
-step after-scrub-trace all scrub3 scrub_3layers_longest_gap_ms
-scripts/phone/compat.sh --push >/dev/null && step compat all compat
+# before.tsv holds the numbers from before P02; it is measured once and kept in docs/perf.
+cp docs/perf/p02-before.tsv $RUNS/before.tsv
+step after ""
+step after-import-trace first first10s_fps
+step after-open-trace open open_ms
+step after-scrub-trace scrub3 scrub_3layers_longest_gap_ms
+scripts/phone/compat.sh --push >/dev/null && step compat compat
 table

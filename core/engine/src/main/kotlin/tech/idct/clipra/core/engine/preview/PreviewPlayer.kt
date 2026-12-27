@@ -21,7 +21,6 @@ import tech.idct.clipra.core.engine.media.CutoutMasks
 import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.ProjectMediaResolver
-import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.CompositionFactory
 import tech.idct.clipra.core.engine.render.LayerCompositor
@@ -103,7 +102,8 @@ class PreviewPlayer internal constructor(
 
     /** The positions a finger drags through while paused; the player follows once it is still. */
     private val scrub = ScrubQueue(
-        draw = { timeUs ->
+        draw = { timeUs, near ->
+            live.scrubNear = near
             live.scrubUs = timeUs
             player.experimentalRedrawLastFrame()
         },
@@ -173,7 +173,7 @@ class PreviewPlayer internal constructor(
         aheadMs = null
         frameRate = timeline.frameRate
         durationUs = timeline.durationUs
-        live = LiveEdits()
+        live = LiveEdits().also { it.playing = wasPlaying }
         splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
         val canvas = canvasClip(timeline.frameRate)
         trace("cosmos:setComposition") {
@@ -282,6 +282,7 @@ class PreviewPlayer internal constructor(
         follow()
         scrub.clear()
         live.scrubUs = null
+        live.playing = true
         ladder.start()
         playing = true
         player.playWhenReady = true
@@ -291,6 +292,7 @@ class PreviewPlayer internal constructor(
         val wasPlaying = playing
         playing = false
         player.playWhenReady = false
+        live.playing = false
         if (aheadMs == null) traffic.idle(this)
         if (wasPlaying) stepLadder()
     }
@@ -309,7 +311,7 @@ class PreviewPlayer internal constructor(
     fun seekTo(positionUs: Long) {
         if (!hasComposition) return
         val ms = positionUs / 1_000
-        if (player.playWhenReady || !PreviewTuning.isOn(Switch.Redraw)) return player.seekTo(ms)
+        if (player.playWhenReady) return player.seekTo(ms)
         val frameUs = CanvasTimes.shownAt(ms, frameRate, durationUs)
         if (frameUs == scrub.latestUs) return
         aheadMs = ms
@@ -319,7 +321,7 @@ class PreviewPlayer internal constructor(
 
     /** After playing: builds the preview at the ladder's resolution when that changed. */
     private fun stepLadder() {
-        if (!PreviewTuning.isOn(Switch.Ladder) || released) return
+        if (released) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val power = context.getSystemService(PowerManager::class.java)
             ladder.onHeadroom(power.getThermalHeadroom(HEADROOM_SECONDS))
@@ -328,9 +330,7 @@ class PreviewPlayer internal constructor(
         if (wantedSide() != builtSide) setProject(project, positionUs)
     }
 
-    private fun wantedSide(): Int = PreviewTuning.shortSide(
-        auto = if (PreviewTuning.isOn(Switch.Ladder)) ladder.shortSide else PREVIEW_SHORT_SIDE,
-    )
+    private fun wantedSide(): Int = PreviewTuning.shortSide(auto = ladder.shortSide)
 
     /** Sends the player where the finger went. */
     private fun follow() {

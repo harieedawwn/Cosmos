@@ -17,8 +17,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
 import tech.idct.clipra.core.engine.preview.PreviewPlayer
-import tech.idct.clipra.core.engine.preview.PreviewTuning
-import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.model.Cut
 import tech.idct.clipra.core.model.OnScreen
 
@@ -73,7 +71,7 @@ private fun Playback(host: EditorHost) {
         host.liveOpacity = null
         if (project == null) return@LaunchedEffect
         // Edits come in bursts while dragging; rebuild once they settle.
-        if (player.hasProject || !PreviewTuning.isOn(Switch.OpenAtOnce)) delay(150)
+        if (player.hasProject) delay(150)
         player.setProject(project, host.state.playheadUs)
         if (host.playing) player.play()
     }
@@ -103,8 +101,6 @@ private fun Playback(host: EditorHost) {
     LaunchedEffect(host) {
         snapshotFlow { state.playheadUs to host.playing }.collectLatest { (playhead, playing) ->
             if (playing) return@collectLatest
-            // The player keeps up with a fast scrub by itself; seeking it had to wait here.
-            if (!PreviewTuning.isOn(Switch.Redraw)) delay(16)
             player.seekTo(playhead)
         }
     }

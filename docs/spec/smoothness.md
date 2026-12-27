@@ -2,7 +2,7 @@
 
 Numbers count only from a real phone, `benchmark` build, median of 5 runs, written to `docs/perf/<phone>-<date>.md`. The judge is the user's OPPO A38 (CPH2579): Helio G85, Mali-G52 MC2, 720 x 1612 at up to 90 Hz, Android 15. If it is smooth there it is smooth nearly everywhere.
 
-First impression of the unmodified base on that phone: about 6 to 7 fps right after importing, then thirty-something. Likely cause, to be proven in P02: original files are decoded for preview while the same decoder and the encoder make 720p proxies.
+Why the base ran at 6 to 16 fps right after importing: the preview decoded originals on the phone's one video chip while proxies were made on it. With that work held back while playing, the same ten seconds ran at 24 to 26 fps (`docs/perf/p02-switches.md`). Where each target stands: `docs/perf/p02.md`.
 
 ## Targets
 
@@ -21,10 +21,10 @@ First impression of the unmodified base on that phone: about 6 to 7 fps right af
 
 ## Rules
 1. **One compositor.** Media3 runs a single blank sequence for clock, codecs and sound; `LayerCompositor` draws every layer. Never switch to Media3's multi-input video graph: it does not support seeking.
-2. **Scrubbing has three stages**, each replacing the last: (a) nearest cached thumbnail, stretched over the preview, same frame as the touch; (b) nearest proxy key frame; (c) exact frame once the finger slows or stops. Stale results are dropped by a request number, never shown late.
+2. **Scrubbing has three stages**, each replacing the last: (a) nearest cached thumbnail, stretched over the preview, same frame as the touch; (b) nearest proxy key frame, when the finger is more than `PreviewTuning.FAST_US` ahead of the last picture; (c) exact frame once the finger slows or stops, decoded on from that key frame. Stage (a) is not built yet. `ScrubQueue` decides, and never shows an older picture after a newer one.
 3. **Proxies are built for seeking:** H.264, short side 540 where the screen is 720 wide or RAM is under 6 GB, otherwise 720, a key frame every 8 frames, no B-frames. Edit on the proxy, export from the original. The original is usable until its proxy is ready, and **touching or playing always wins over proxy making**: the job pauses at once and resumes after 2 s of quiet. Make the part around the playhead first.
 4. **At most one seek in flight.** New positions overwrite the waiting one. Start from a 120 ms floor and shorten it only if measurements allow.
-5. **Look ahead in the drag direction.** Keep a small ring of decoded frames around the playhead, larger on the side the finger is moving to, sized from `memoryClass`.
+5. **Decode what is asked for and no more.** The layers share one video chip, so a paused layer decodes up to the wanted frame and stops (`FrameDecoder.chase`); between H.264 key frames it jumps without a flush, which costs 10 to 25 ms, more than the frame. A ring of kept frames was measured: slower in every row and more memory, removed.
 6. **Decoders are a budget.** Playback owns them. Thumbnails, waveforms and proxies take leases and run one at a time, paused while the user scrubs or plays.
 7. **Degrade in this order:** preview resolution 720, 540, 360, then effect sample counts, then shown frame rate. Never sound, never the timeline. Climb back one step after 3 s without a late frame. Export ignores this ladder.
 8. **Heat:** listen to thermal headroom; go down one step before the system throttles, and tell the user only when an export will take noticeably longer.
@@ -36,6 +36,6 @@ First impression of the unmodified base on that phone: about 6 to 7 fps right af
 
 ## Compatibility
 - Android 10 and later, arm64; x86_64 in debug. Native code supports 16 KB pages.
-- Codecs: ask `MediaCodecList`, never assume. Hardware first, platform software decoder as fallback, clear message if neither can read the file.
+- Codecs: ask `MediaCodecList`, never assume. Hardware first, platform software decoder as fallback, clear message if neither can read the file. 10-bit video is refused at import when no decoder lists it: the OPPO A38 has none, not even in software (`TenBitVideo`).
 - Sources to keep in the test set: variable frame rate phone video, 60 fps, HEVC 10-bit HDR (tone-mapped to SDR), rotated, no sound, odd sizes, a 1 h file, photos over 40 MP.
 - Failed codec, full storage, app killed in the middle of an export: each ends in a state the user can continue from.

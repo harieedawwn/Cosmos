@@ -23,6 +23,14 @@ class LiveEdits {
     @Volatile
     var scrubUs: Long? = null
 
+    /** The key frame before [scrubUs] will do: the finger moves faster than exact pictures come. */
+    @Volatile
+    var scrubNear = false
+
+    /** Whether canvases follow each other; if not, each is one moment to show as soon as it can be. */
+    @Volatile
+    var playing = false
+
     private val transforms = ConcurrentHashMap<String, Transform>()
     private val opacities = ConcurrentHashMap<String, Float>()
     private val effects = ConcurrentHashMap<String, List<Effect>>()

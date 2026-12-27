@@ -5,6 +5,9 @@ object PreviewTuning {
     /** A finger still for this long has stopped: the player follows, so that Play starts at once. */
     const val SETTLE_MS = 300L
 
+    /** A finger this far from the last picture moves fast: a key frame first, then the exact one. */
+    const val FAST_US = 150_000L
+
     /** A picture asked for that didn't come by then is asked for again. */
     const val LOST_MS = 250L
     const val LOST_TIMES = 8
@@ -15,9 +18,6 @@ object PreviewTuning {
 
     /** How long the preview waits for background work to give its decoder back. */
     const val MAKE_ROOM_MS = 1_500L
-
-    /** Ring memory for each video layer: about eleven frames of a 540p proxy. */
-    const val RING_BYTES = 24L * 1024 * 1024
 
     /** The ladder: this share of late frames goes down a step; a clean stretch climbs back. */
     const val LADDER_WINDOW_MS = 2_000L
@@ -51,46 +51,5 @@ object PreviewTuning {
         Quality.Auto -> auto
         Quality.Sharp -> SHARP_SIDE
         Quality.Light -> LADDER_SIDES.last()
-    }
-
-    /**
-     * Changes not measured on the phone yet, each off until its number improves
-     * (docs/perf/p02.md). SmokeActivity's `--es tune` turns them on by name.
-     */
-    enum class Switch {
-        /** Proxies and filmstrips wait while the preview plays or is scrubbed. */
-        Background,
-
-        /** 540p proxies on small phones, with a key frame every 8 frames. */
-        Proxies,
-
-        /** Scrubbing draws on the canvas shown already instead of seeking the player. */
-        Redraw,
-
-        /** The layers' decoders seek side by side. */
-        Together,
-
-        /** Frames passed on the way to a scrubbed one are kept, for dragging back. */
-        Ring,
-
-        /** An opening project's preview starts without the wait meant for bursts of edits. */
-        OpenAtOnce,
-
-        /** The preview's resolution goes down when frames come late or the phone is hot. */
-        Ladder,
-    }
-
-    @Volatile
-    private var on: Set<Switch> = emptySet()
-
-    fun isOn(switch: Switch): Boolean = switch in on
-
-    /** Turns on the switches in [names], separated by commas, or all of them for `all`. */
-    fun set(names: String) {
-        on = if (names == "all") {
-            Switch.entries.toSet()
-        } else {
-            names.split(',').filter { it.isNotBlank() }.map { Switch.valueOf(it.trim()) }.toSet()
-        }
     }
 }

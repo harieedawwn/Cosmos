@@ -31,7 +31,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import tech.idct.clipra.core.engine.preview.PreviewTuning
-import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.EditLists
 import tech.idct.clipra.core.engine.render.LateStart
@@ -80,8 +79,7 @@ object ProxyGenerator {
 
     /** The short side of this phone's proxies. */
     fun shortSide(context: Context): Int {
-        val sharp = PreviewTuning.quality == PreviewTuning.Quality.Sharp
-        if (sharp || !PreviewTuning.isOn(Switch.Proxies)) return SHORT_SIDE
+        if (PreviewTuning.quality == PreviewTuning.Quality.Sharp) return SHORT_SIDE
         val screen = context.resources.displayMetrics
         val memory = ActivityManager.MemoryInfo()
             .also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo).totalMem
@@ -90,13 +88,16 @@ object ProxyGenerator {
         return if (small) SMALL_SIDE else SHORT_SIDE
     }
 
-    /** Videos larger than this get a proxy; smaller ones are edited as they are. */
+    /**
+     * Smaller videos are edited as they are. A 720p one is worth a proxy too: its own key frames are
+     * far apart.
+     */
     fun needsProxy(asset: MediaAsset): Boolean =
-        asset.kind == MediaKind.Video && minOf(asset.width, asset.height) > largestWithout()
+        asset.kind == MediaKind.Video && minOf(asset.width, asset.height) > SMALL_SIDE
 
-    /** With key frames this close, a 720p video is worth a proxy too: its own are far apart. */
-    private fun largestWithout() =
-        if (PreviewTuning.isOn(Switch.Proxies)) SMALL_SIDE else SHORT_SIDE
+    /** Whether older versions made a proxy of [asset]: up to 720p they went by the original. */
+    internal fun hadProxy(asset: MediaAsset): Boolean =
+        asset.kind == MediaKind.Video && minOf(asset.width, asset.height) > SHORT_SIDE
 
     /** The size of a copy of a video shown at [video]: its own, at most the proxy's. */
     internal fun size(video: Size, shortSide: Int = SHORT_SIDE): Size {
@@ -277,14 +278,8 @@ object ProxyGenerator {
         } else {
             DEFAULT_RATE
         }
-        val settings = VideoEncoderSettings.Builder()
-        if (!PreviewTuning.isOn(
-                Switch.Proxies,
-            )
-        ) {
-            return settings.setiFrameIntervalSeconds(1f).build()
-        }
-        return settings.setiFrameIntervalSeconds(KEY_EVERY.toFloat() / rate)
+        return VideoEncoderSettings.Builder()
+            .setiFrameIntervalSeconds(KEY_EVERY.toFloat() / rate)
             .setBitrate((size.width * size.height * rate * BITS_PER_PIXEL).roundToInt())
             .build()
     }

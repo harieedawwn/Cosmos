@@ -59,8 +59,18 @@ class MediaImporter @Inject constructor(
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     suspend fun import(uri: Uri): MediaAsset = withContext(Dispatchers.IO) {
+        checkDecodable(uri)
         val lasting = uri.scheme != ContentResolver.SCHEME_CONTENT || access.take(uri)
         prepare(if (lasting) MediaInspector.inspect(context, uri) else copied(uri))
+    }
+
+    /** Before anything is copied or made of a video this phone can't show. */
+    private fun checkDecodable(uri: Uri) {
+        // A photo has no tracks to read, and a file that can't be read is refused further on.
+        val format = runCatching {
+            MediaSources.read(context, uri.toString()) { videoFormat() }
+        }.getOrNull() ?: return
+        TenBitVideo.check(format)
     }
 
     /**
@@ -139,7 +149,7 @@ class MediaImporter @Inject constructor(
                 video == null && (asset.kind == MediaKind.Video || soundMime() == null) -> null
                 hadWrongTimes(context, asset.uri) -> MediaCache.Outdated.Everything
                 video?.hdrSignal() != null -> MediaCache.Outdated.Pictures
-                video == null || ProxyGenerator.needsProxy(asset) -> MediaCache.Outdated.Nothing
+                video == null || ProxyGenerator.hadProxy(asset) -> MediaCache.Outdated.Nothing
                 else -> MediaCache.Outdated.ReversedCopies
             }
         }

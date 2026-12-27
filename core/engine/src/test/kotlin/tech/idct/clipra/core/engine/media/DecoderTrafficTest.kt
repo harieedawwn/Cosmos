@@ -8,25 +8,16 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
-import tech.idct.clipra.core.engine.preview.PreviewTuning
 import java.util.concurrent.atomic.AtomicInteger
 
 /** The preview comes first at the phone's few decoders. */
 class DecoderTrafficTest {
     private val traffic = DecoderTraffic { System.nanoTime() / 1_000_000 }
-
-    @Before
-    fun turnOn() = PreviewTuning.set("Background")
-
-    @After
-    fun turnOff() = PreviewTuning.set("")
 
     /** A phone with room for [free] decoders. */
     private class Phone(var free: Int) {

@@ -2,17 +2,13 @@ package tech.idct.clipra.core.engine.render
 
 import android.content.Context
 import android.graphics.SurfaceTexture
-import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.ConditionVariable
 import android.os.Handler
-import android.os.SystemClock
-import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
-import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.model.HdrSignal
 
 /**
@@ -28,7 +24,7 @@ import tech.idct.clipra.core.model.HdrSignal
  * copy plays forwards while the media plays backwards.
  *
  * The decoder runs ahead on a thread of its own (#243): it reads the file and keeps up to
- * [LOOKAHEAD] decoded frames ready, so [frameAt] seldom waits for it. [sendNext] then sends the
+ * [FrameDecoder.LOOKAHEAD] decoded frames ready, so [frameAt] seldom waits for it. [sendNext] then sends the
  * frame after the one shown on to the texture's queue, so it has arrived when the next canvas
  * needs it. Feeding each decoder and waiting for each frame in turn, one layer after another on
  * the GL thread, took a Galaxy S9 at its idle clocks about 25 ms of every canvas of three
@@ -40,6 +36,8 @@ internal class VideoFrameSource(
     path: String,
     callbackHandler: Handler,
     private val mirrorUs: Long? = null,
+    /** Without it the decoder opens meanwhile, and a failure to open comes with the first frame. */
+    waits: Boolean = true,
 ) {
     val textureId: Int = GlUtil.createExternalTexture()
 
@@ -58,57 +56,32 @@ internal class VideoFrameSource(
     /** The media time of the frame [textureId] shows. */
     val frameTimeUs: Long get() = mirrorUs?.let { it - shownTimeUs } ?: shownTimeUs
 
-    /** The media time of the frame decoded right before the one shown; null after a seek. */
-    val frameBeforeUs: Long? get() = beforeShownUs.takeIf { it != Long.MIN_VALUE }
-
     /** How many frames [textureId] has shown; it changes with each new frame. */
     var shownFrames = 0L
         private set
 
     /**
      * How many frames the decoder has put out, shown or not: what reading the file cost. It
-     * counts the frames decoded ahead too, up to [LOOKAHEAD] more than were asked for.
+     * counts the frames decoded ahead too, up to [FrameDecoder.LOOKAHEAD] more than were asked for.
      */
-    @Volatile
-    var decodedFrames = 0L
-        private set
+    val decodedFrames: Long get() = decoder.decodedFrames
 
     private val frameAvailable = ConditionVariable()
 
-    // Ahead of the surfaces: a file that can't be opened leaves none behind.
-    private val extractor = MediaSources.open(context, path)
     private val surfaceTexture = SurfaceTexture(textureId).apply {
         setOnFrameAvailableListener({ frameAvailable.open() }, callbackHandler)
     }
     private val surface = Surface(surfaceTexture)
 
-    /**
-     * From the extractor's times, which the codec is fed and gives back, to the file's, which
-     * everything else here speaks in (#437).
-     */
-    private val offset: TrackOffset
-    private val codec: MediaCodec
-    private val format: MediaFormat
-
-    // Shared by the GL thread and the decoder thread, under [lock].
-    private val lock = Object()
-
-    /** Decoded frames not yet shown or dropped, in order: their output buffers and times. */
-    private val decoded = ArrayDeque<Decoded>()
-    private var endOfStream = false
-    private var seekRequestUs = NONE
-
-    /** The time of the key frame the last seek reached, or [NONE] at the end of the file. */
-    private var seekKeyUs = NONE
-    private var released = false
-    private var failure: Throwable? = null
-
-    private val decoder = Thread({ decode() }, "clipra-decoder")
+    private val decoder: FrameDecoder
 
     // The GL thread's own.
     private var shownTimeUs = 0L
     private var hasFrame = false
     private var needsSeek = true
+
+    /** The time [prepare] had the decoder look for while nothing plays; null when it didn't. */
+    private var chasing: Long? = null
 
     /** The time the next [frameAt] probably asks for: a frame after the last one. */
     private var nextTargetUs = NONE
@@ -122,48 +95,32 @@ internal class VideoFrameSource(
     /** The file time of the last frame taken from the decoder, shown or dropped. */
     private var lastDecodedUs = Long.MIN_VALUE
 
-    private class Decoded(val index: Int, val timeUs: Long)
-
     init {
         // When this throws, nobody gets an object to release (#504).
-        var made: MediaCodec? = null
+        var made: FrameDecoder? = null
         try {
-            val track = checkNotNull(extractor.videoTrack()) { "No picture in $path" }
-            offset = extractor.selectTimed(context, path, track)
-            val format = extractor.getTrackFormat(track)
+            decoder = FrameDecoder(context, path, surface).also { made = it }
+            val format = decoder.format
             val rotation = format.getIntegerOrDefault(MediaFormat.KEY_ROTATION)
             val rawWidth = format.getInteger(MediaFormat.KEY_WIDTH)
             val rawHeight = format.getInteger(MediaFormat.KEY_HEIGHT)
             width = if (rotation % 180 == 0) rawWidth else rawHeight
             height = if (rotation % 180 == 0) rawHeight else rawWidth
             hdr = format.hdrSignal()
-            this.format = format
-            codec = trace("cosmos:open") {
-                DecoderTraffic.shared.open {
-                    made?.release()
-                    made = null
-                    MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!).also {
-                        made = it
-                        it.configure(format, surface, null, 0)
-                    }
-                }
-            }
+            if (waits) decoder.awaitOpen()
         } catch (e: Throwable) {
             close(made)
             throw e
         }
-        // The decoder thread starts the codec at the first seek. From here on it owns the
-        // extractor and every call that feeds the codec or takes frames out of it.
-        decoder.start()
     }
 
     /**
      * Shows the last frame at or before [sourceTimeUs] (half a frame of tolerance). Returns false
      * while the source has no frame for that time yet. Seeks when the time goes backwards or
-     * jumps more than a second ahead. With [onPassed], each frame passed on the way there is
-     * shown too and [onPassed] called, instead of being dropped unseen.
+     * jumps more than a second ahead. With [still], nothing beyond that frame is decoded, and
+     * [Still.Near] is content with the key frame before it when it has to seek.
      */
-    fun frameAt(sourceTimeUs: Long, toleranceUs: Long, onPassed: (() -> Unit)? = null): Boolean {
+    fun frameAt(sourceTimeUs: Long, toleranceUs: Long, still: Still? = null): Boolean {
         // In a copy laid out back to front, the media's last frame at or before a time is the
         // copy's first frame at or after the mirrored time. The copy's frame times are whole
         // microseconds of its own frame rate and its muxer's time scale, a few off the media's,
@@ -175,9 +132,11 @@ internal class VideoFrameSource(
         val target = sourceTimeUs + toleranceUs
         // What was cut off a late picture has times in the empty edit ahead of it (#450).
         if (target < fromUs) return false
+        if (still != null) return chased(sourceTimeUs, toleranceUs, still)
+        chasing = null
         nextTargetUs = target + 2 * toleranceUs
         if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
-        awaitSeek()
+        decoder.awaitSeek()
         // The frame sent on is the next one. Once due it is shown, and a later one that is due
         // as well (the canvas skipped a frame) follows it.
         if (sentTimeUs != NONE) {
@@ -185,17 +144,12 @@ internal class VideoFrameSource(
             latchSent()
         }
         while (true) {
-            val next = awaitDecoded(0) ?: break
+            val next = decoder.await(0) ?: break
             if (next.timeUs > target) break
             // The next frame is due. Show it unless the one after it is due too.
-            val after = awaitDecoded(1)
+            val after = decoder.await(1)
             if (after != null && after.timeUs <= target) {
-                if (onPassed == null) {
-                    drop(next)
-                } else {
-                    show(next)
-                    onPassed()
-                }
+                drop(next)
                 continue
             }
             show(next)
@@ -205,12 +159,42 @@ internal class VideoFrameSource(
     }
 
     /**
-     * Starts the seek that [frameAt] would do for the same time, if any, without waiting for it:
-     * the decoders of several layers then seek and decode side by side.
+     * Starts what [frameAt] would do for the same time, without waiting for it: the decoders of
+     * several layers then seek and decode side by side.
      */
-    fun prepare(sourceTimeUs: Long, toleranceUs: Long) {
+    fun prepare(sourceTimeUs: Long, toleranceUs: Long, still: Still? = null) {
         if (mirrorUs != null || sourceTimeUs + toleranceUs < fromUs) return
-        if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
+        if (still != null) {
+            startChase(sourceTimeUs, toleranceUs, still)
+        } else {
+            chasing = null
+            if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
+        }
+    }
+
+    private fun startChase(sourceTimeUs: Long, toleranceUs: Long, still: Still) {
+        // A frame on its way to the texture would come out after a seek: take it now.
+        if (sentTimeUs != NONE) latchSent()
+        val seeks = needsSeekTo(sourceTimeUs, toleranceUs)
+        val near = still == Still.Near && hasFrame
+        decoder.chase(sourceTimeUs + toleranceUs, seeks, near, shownTimeUs)
+        chasing = sourceTimeUs
+        needsSeek = seeks
+    }
+
+    /** [frameAt] while nothing plays. */
+    private fun chased(sourceTimeUs: Long, toleranceUs: Long, still: Still): Boolean {
+        if (chasing != sourceTimeUs) startChase(sourceTimeUs, toleranceUs, still)
+        chasing = null
+        val frame = decoder.awaitChased()
+        if (frame != null) {
+            needsSeek = false
+            show(frame)
+        } else if (still == Still.Exact) {
+            // The picture stands: what follows is made ready for Play.
+            decoder.runOn()
+        }
+        return hasFrame
     }
 
     private fun needsSeekTo(sourceTimeUs: Long, toleranceUs: Long): Boolean {
@@ -229,21 +213,16 @@ internal class VideoFrameSource(
      */
     fun sendNext() {
         if (sentTimeUs != NONE || !hasFrame || nextTargetUs == NONE) return
-        val next: Decoded
-        synchronized(lock) {
-            next = decoded.firstOrNull() ?: return
-            val after = decoded.getOrNull(1)
+        val next = decoder.takeIf { next, after ->
             val passedOver = if (mirrorUs != null) {
                 after != null && next.timeUs < nextTargetUs
             } else {
                 after != null && after.timeUs <= nextTargetUs
             }
-            if (passedOver) return
-            decoded.removeFirst()
-            lock.notifyAll()
-        }
+            !passedOver
+        } ?: return
         frameAvailable.close()
-        codec.releaseOutputBuffer(next.index, true)
+        decoder.giveBack(next, show = true)
         sentTimeUs = next.timeUs
     }
 
@@ -253,8 +232,7 @@ internal class VideoFrameSource(
      * time, below 0 when the video was cut after it.
      */
     fun seekToKeyFrame(timeUs: Long): Long {
-        seekTo(timeUs)
-        val keyUs = synchronized(lock) { seekKeyUs }
+        val keyUs = seekTo(timeUs)
         return keyUs.takeIf { it != NONE } ?: timeUs
     }
 
@@ -267,40 +245,24 @@ internal class VideoFrameSource(
         check(sentTimeUs == NONE) { "A frame was sent on: read on with frameAt" }
         // Read from the start when nothing has moved the decoder yet.
         if (needsSeek) seekTo(0)
-        return awaitDecoded(0)?.timeUs
+        return decoder.await(0)?.timeUs
     }
 
     /** Shows the frame [nextFrameUs] decoded in [textureId]. */
     fun showNext() {
-        show(checkNotNull(firstDecoded()) { "No frame is decoded" })
+        show(checkNotNull(decoder.first()) { "No frame is decoded" })
     }
 
     /** Drops the frame [nextFrameUs] decoded without drawing it. */
     fun skipNext() {
-        drop(checkNotNull(firstDecoded()) { "No frame is decoded" })
+        drop(checkNotNull(decoder.first()) { "No frame is decoded" })
     }
 
-    fun release() {
-        synchronized(lock) {
-            released = true
-            lock.notifyAll()
-        }
-        decoder.join()
-        // The decoder thread has ended, so its state can be read here.
-        try {
-            if (started) codec.stop()
-        } catch (e: IllegalStateException) {
-            // A decoder can fail as it stops, on a busy device. Its frames were drawn already,
-            // and the rest is still to be released.
-            Log.w("VideoFrameSource", "The decoder failed as it stopped", e)
-        }
-        close(codec)
-    }
+    fun release() = close(decoder)
 
-    /** Releases what the file was opened with; [codec] is null when no decoder was made. */
-    private fun close(codec: MediaCodec?) {
-        codec?.release()
-        extractor.release()
+    /** Releases what the file was opened with; [decoder] is null when it was not made. */
+    private fun close(decoder: FrameDecoder?) {
+        decoder?.release()
         surface.release()
         surfaceTexture.release()
         GlUtil.deleteTexture(textureId)
@@ -326,9 +288,9 @@ internal class VideoFrameSource(
             if (sent >= timeUs) return true
         }
         while (true) {
-            val next = awaitDecoded(0) ?: break
+            val next = decoder.await(0) ?: break
             // An earlier frame is passed over, unless the file ends after it.
-            if (next.timeUs < timeUs && awaitDecoded(1) != null) {
+            if (next.timeUs < timeUs && decoder.await(1) != null) {
                 drop(next)
                 continue
             }
@@ -339,17 +301,17 @@ internal class VideoFrameSource(
     }
 
     /** Shows [frame], the first decoded one, in [textureId]. */
-    private fun show(frame: Decoded) {
-        take(frame)
+    private fun show(frame: FrameDecoder.Decoded) {
+        decoder.take(frame)
         frameAvailable.close()
-        codec.releaseOutputBuffer(frame.index, true)
+        decoder.giveBack(frame, show = true)
         latch(frame.timeUs)
     }
 
     /** Drops [frame], the first decoded one, without drawing it. */
-    private fun drop(frame: Decoded) {
-        take(frame)
-        codec.releaseOutputBuffer(frame.index, false)
+    private fun drop(frame: FrameDecoder.Decoded) {
+        decoder.take(frame)
+        decoder.giveBack(frame, show = false)
         lastDecodedUs = frame.timeUs
     }
 
@@ -372,182 +334,33 @@ internal class VideoFrameSource(
         lastDecodedUs = timeUs
     }
 
-    private fun seekTo(timeUs: Long) {
+    private fun seekTo(timeUs: Long): Long {
         startSeek(timeUs)
-        awaitSeek()
+        return decoder.awaitSeek()
     }
 
-    /** Has the decoder thread seek; [awaitSeek] before anything else is asked of the decoder. */
+    /** Has the decoder seek; wait for it before anything else is asked of it. */
     private fun startSeek(timeUs: Long) {
         // A frame on its way to the texture would come out after the seek: take it now.
         if (sentTimeUs != NONE) latchSent()
-        synchronized(lock) {
-            seekRequestUs = timeUs
-            lock.notifyAll()
-        }
+        decoder.seek(timeUs)
         needsSeek = false
         shownTimeUs = timeUs
         lastDecodedUs = Long.MIN_VALUE
-    }
-
-    private fun awaitSeek() = synchronized(lock) {
-        while (seekRequestUs != NONE) {
-            failure?.let { throw IllegalStateException("The decoder failed", it) }
-            lock.wait()
-        }
-    }
-
-    /** The first decoded frame, if the decoder has one ready. */
-    private fun firstDecoded(): Decoded? = synchronized(lock) { decoded.firstOrNull() }
-
-    /**
-     * The decoded frame at [position] in the queue, once the decoder has it; null at the end of
-     * the stream.
-     */
-    private fun awaitDecoded(position: Int): Decoded? {
-        val deadline = SystemClock.uptimeMillis() + DECODE_TIMEOUT_MS
-        synchronized(lock) {
-            while (true) {
-                decoded.getOrNull(position)?.let { return it }
-                failure?.let { throw IllegalStateException("The decoder failed", it) }
-                if (endOfStream) return null
-                val left = deadline - SystemClock.uptimeMillis()
-                check(left > 0) { "The decoder produced no frame" }
-                lock.wait(left)
-            }
-        }
-    }
-
-    /** Takes [frame], the first decoded one, out of the queue for the GL thread to release. */
-    private fun take(frame: Decoded) {
-        synchronized(lock) {
-            check(decoded.removeFirst() === frame)
-            lock.notifyAll()
-        }
-    }
-
-    // The decoder thread's own.
-    private var started = false
-    private var inputDone = false
-    private var inputQueued = false
-    private val info = MediaCodec.BufferInfo()
-
-    /** Feeds the codec and queues its frames, up to [LOOKAHEAD], until [release]. */
-    private fun decode() {
-        try {
-            while (true) {
-                val seekUs = synchronized(lock) {
-                    while (!released && seekRequestUs == NONE &&
-                        (!started || endOfStream || decoded.size >= LOOKAHEAD)
-                    ) {
-                        lock.wait()
-                    }
-                    if (released) return
-                    seekRequestUs
-                }
-                if (seekUs != NONE) {
-                    trace("cosmos:seek") { seek(seekUs) }
-                } else {
-                    feedInput()
-                    takeOutput()
-                }
-            }
-        } catch (e: Throwable) {
-            synchronized(lock) {
-                failure = e
-                lock.notifyAll()
-            }
-        }
-    }
-
-    private fun seek(timeUs: Long) {
-        // The GL thread waits meanwhile; a flush gives the frames held back to the codec.
-        synchronized(lock) {
-            decoded.clear()
-            endOfStream = false
-        }
-        if (!started) {
-            startCodec()
-            started = true
-        } else if (inputQueued) {
-            // Flushing before any input would drop the codec-specific data given at configure().
-            codec.flush()
-        }
-        inputQueued = false
-        val keyUs = extractor.seekToKeyFrameOf(offset.toExtractor(timeUs))?.let(offset::toFile)
-        inputDone = false
-        synchronized(lock) {
-            seekKeyUs = keyUs ?: NONE
-            // A newer request may have come meanwhile: that one is still to be done.
-            if (seekRequestUs == timeUs) seekRequestUs = NONE
-            lock.notifyAll()
-        }
-    }
-
-    /** A phone out of decoders says so at the first start: background work then gives way. */
-    private fun startCodec() {
-        var failed = false
-        DecoderTraffic.shared.open {
-            if (failed) {
-                codec.reset()
-                codec.configure(format, surface, null, 0)
-            }
-            failed = true
-            codec.start()
-        }
-    }
-
-    private fun feedInput() {
-        while (!inputDone) {
-            val index = codec.dequeueInputBuffer(0)
-            if (index < 0) return
-            val buffer = codec.getInputBuffer(index)!!
-            val size = extractor.readSampleData(buffer, 0)
-            if (size < 0) {
-                codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                inputDone = true
-            } else {
-                codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
-                extractor.advance()
-                inputQueued = true
-            }
-        }
-    }
-
-    private fun takeOutput() {
-        val index = codec.dequeueOutputBuffer(info, DEQUEUE_TIMEOUT_US)
-        if (index < 0) return
-        val endsStream = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-        if (endsStream) codec.releaseOutputBuffer(index, false)
-        synchronized(lock) {
-            if (endsStream) {
-                endOfStream = true
-            } else {
-                decoded.addLast(Decoded(index, offset.toFile(info.presentationTimeUs)))
-                decodedFrames++
-            }
-            lock.notifyAll()
-        }
     }
 
     private fun MediaFormat.getIntegerOrDefault(key: String): Int =
         if (containsKey(key)) getInteger(key) else 0
 
     private companion object {
-        const val DEQUEUE_TIMEOUT_US = 10_000L
-        const val DECODE_TIMEOUT_MS = 5_000L
         const val FRAME_TIMEOUT_MS = 2_000L
         const val SEEK_AHEAD_US = 1_000_000L
 
         /** Far more than timestamps round by, far less than a frame lasts at 240 fps. */
         const val MIRROR_ROUNDING_US = 200L
-
-        /**
-         * Decoded frames kept ready. The GL thread never waits for more than three of the
-         * codec's output buffers at once (the one shown, then the one sent on or the next one,
-         * and one more), as many as decoding frame by frame on the GL thread held.
-         */
-        const val LOOKAHEAD = 2
         const val NONE = Long.MIN_VALUE
     }
 }
+
+/** How a picture is looked for while nothing plays. */
+internal enum class Still { Near, Exact }
