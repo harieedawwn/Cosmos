@@ -162,8 +162,8 @@ class EditorMissingMediaTest {
         editor.awaitState { "gone" in it.previewOnlyMedia }
 
         // In the background, the system clears the proxy and another original goes.
-        cache.proxy("gone").delete()
-        original("tram").delete()
+        cache.proxy("gone").deleteOnceFree()
+        original("tram").deleteOnceFree()
         editor.recheckMedia()
 
         val state = editor.awaitState { "tram" in it.missingMedia }
@@ -427,7 +427,7 @@ class EditorMissingMediaTest {
         assertEquals(takenAt, video.takenAtMillis)
 
         // The project keeps the name: with the file gone, it still says which one to find.
-        file.delete()
+        file.deleteOnceFree()
         editor.recheckMedia()
         val state = editor.awaitState { video.id in it.missingMedia }
         val missing = missingFiles(state.project!!, state.missingMedia).single()
