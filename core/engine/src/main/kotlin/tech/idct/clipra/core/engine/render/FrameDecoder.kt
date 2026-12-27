@@ -88,6 +88,8 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
         }
     }
 
+    val hasFailed: Boolean get() = synchronized(lock) { failure != null }
+
     /** Goes to the key frame before [timeUs]; [awaitSeek] before anything else is asked. */
     fun seek(timeUs: Long) = synchronized(lock) {
         chased = null

@@ -19,6 +19,10 @@ object PreviewTuning {
     /** How long the preview waits for background work to give its decoder back. */
     const val MAKE_ROOM_MS = 1_500L
 
+    /** Decoders opened ahead for a tapped project: how long they wait for it, and how many. */
+    const val WARM_MS = 3_000L
+    const val WARM_MOST = 3
+
     /** The ladder: this share of late frames goes down a step; a clean stretch climbs back. */
     const val LADDER_WINDOW_MS = 2_000L
     const val LADDER_LATE_SHARE = 0.1f

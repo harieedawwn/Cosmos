@@ -19,6 +19,7 @@ import tech.idct.clipra.core.data.project.ProjectRepository
 import tech.idct.clipra.core.data.project.ProjectSummary
 import tech.idct.clipra.core.data.project.WallClock
 import tech.idct.clipra.core.engine.export.ProjectFileTransfer
+import tech.idct.clipra.core.engine.preview.ProjectWarmUp
 import java.io.FileNotFoundException
 import javax.inject.Inject
 
@@ -34,6 +35,8 @@ class HomeViewModel @Inject constructor(
     private val clock: WallClock,
     /** The pictures in the project frames. */
     val pictures: CachedProjectPictures,
+    /** Opens a tapped project's decoders while its screen is built. */
+    private val warmUp: ProjectWarmUp,
 ) : ViewModel() {
     /** Recent projects, last edited first; null until the index has loaded. */
     val recent: StateFlow<List<ProjectSummary>?> = projects.observeRecent()
@@ -92,7 +95,9 @@ class HomeViewModel @Inject constructor(
     fun open(id: String, onReady: (String) -> Unit) {
         if (opening?.isActive == true) return
         opening = attempt(HomeProblem.OpenFailed) {
-            projects.load(id) ?: throw FileNotFoundException(id)
+            val project = projects.load(id) ?: throw FileNotFoundException(id)
+            // Beside the editor's first composition, which doesn't wait for it.
+            viewModelScope.launch { warmUp.start(project) }
             onReady(id)
         }
     }

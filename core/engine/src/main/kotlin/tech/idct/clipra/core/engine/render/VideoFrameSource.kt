@@ -3,6 +3,8 @@ package tech.idct.clipra.core.engine.render
 import android.content.Context
 import android.graphics.SurfaceTexture
 import android.media.MediaFormat
+import android.opengl.GLES11Ext
+import android.opengl.GLES20
 import android.os.ConditionVariable
 import android.os.Handler
 import android.view.Surface
@@ -38,8 +40,10 @@ internal class VideoFrameSource(
     private val mirrorUs: Long? = null,
     /** Without it the decoder opens meanwhile, and a failure to open comes with the first frame. */
     waits: Boolean = true,
+    /** The same file opened beforehand, looking for its first frame; this owns it from here on. */
+    warm: WarmVideo? = null,
 ) {
-    val textureId: Int = GlUtil.createExternalTexture()
+    val textureId: Int = if (warm == null) GlUtil.createExternalTexture() else adopt(warm)
 
     /** Maps unit quad coordinates to the texture, from [SurfaceTexture.getTransformMatrix]. */
     val textureMatrix = FloatArray(16).also { GlUtil.setToIdentity(it) }
@@ -68,10 +72,10 @@ internal class VideoFrameSource(
 
     private val frameAvailable = ConditionVariable()
 
-    private val surfaceTexture = SurfaceTexture(textureId).apply {
+    private val surfaceTexture = (warm?.surfaceTexture ?: SurfaceTexture(textureId)).apply {
         setOnFrameAvailableListener({ frameAvailable.open() }, callbackHandler)
     }
-    private val surface = Surface(surfaceTexture)
+    private val surface = warm?.surface ?: Surface(surfaceTexture)
 
     private val decoder: FrameDecoder
 
@@ -81,7 +85,7 @@ internal class VideoFrameSource(
     private var needsSeek = true
 
     /** The time [prepare] had the decoder look for while nothing plays; null when it didn't. */
-    private var chasing: Long? = null
+    private var chasing: Long? = warm?.sourceTimeUs
     private var chasingHow = Still.Exact
 
     /** The time the next [frameAt] probably asks for: a frame after the last one. */
@@ -100,7 +104,7 @@ internal class VideoFrameSource(
         // When this throws, nobody gets an object to release (#504).
         var made: FrameDecoder? = null
         try {
-            decoder = FrameDecoder(context, path, surface).also { made = it }
+            decoder = (warm?.decoder ?: FrameDecoder(context, path, surface)).also { made = it }
             val format = decoder.format
             val rotation = format.getIntegerOrDefault(MediaFormat.KEY_ROTATION)
             val rawWidth = format.getInteger(MediaFormat.KEY_WIDTH)
@@ -357,6 +361,14 @@ internal class VideoFrameSource(
         if (containsKey(key)) getInteger(key) else 0
 
     private companion object {
+        /** Gives the picture queue of [warm] a texture of this thread's GL context. */
+        fun adopt(warm: WarmVideo): Int {
+            val texture = IntArray(1).also { GLES20.glGenTextures(1, it, 0) }[0]
+            warm.surfaceTexture.attachToGLContext(texture)
+            GlUtil.bindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture, GLES20.GL_LINEAR)
+            return texture
+        }
+
         const val FRAME_TIMEOUT_MS = 2_000L
         const val SEEK_AHEAD_US = 1_000_000L
 

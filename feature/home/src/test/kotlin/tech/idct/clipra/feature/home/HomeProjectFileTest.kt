@@ -42,6 +42,7 @@ import tech.idct.clipra.core.data.project.WallClock
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.engine.export.ProjectFileTransfer
 import tech.idct.clipra.core.engine.media.MediaCache
+import tech.idct.clipra.core.engine.preview.ProjectWarmUp
 import tech.idct.clipra.core.model.AspectRatio
 import tech.idct.clipra.core.model.Layout
 import tech.idct.clipra.core.model.Project
@@ -213,6 +214,7 @@ class HomeProjectFileTest {
             transfer = ProjectFileTransfer(context),
             clock = WallClock { 0L },
             pictures = CachedProjectPictures(context, cache, repository),
+            warmUp = ProjectWarmUp(context, cache),
         )
         models += model
         return model

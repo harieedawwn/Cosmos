@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
 import tech.idct.clipra.core.engine.media.StripStore
+import tech.idct.clipra.core.engine.preview.WarmDecoders
 import kotlin.math.roundToInt
 
 /**
@@ -81,7 +82,9 @@ internal class VideoPictures(
     private fun sourceOf(clip: RenderClip, source: RenderSource.Video) = sources.getOrPut(clip.id) {
         val copy = clip.reversedVideoPath.takeIf { isReversed(clip) }
         val mirrorUs = copy?.let { source.inPointUs + clip.sourceSpanUs }
-        VideoFrameSource(context, copy ?: source.path, callbackHandler, mirrorUs, waits = false)
+        // The preview only: an export opens its own.
+        val warm = if (live == null || copy != null) null else WarmDecoders.shared.take(source.path)
+        VideoFrameSource(context, copy ?: source.path, callbackHandler, mirrorUs, false, warm)
     }
 
     /**
