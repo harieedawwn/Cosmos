@@ -8,18 +8,21 @@ import org.junit.Test
 /** One picture at a time, always the newest, never an older one after it. */
 class ScrubQueueTest {
     private val asked = mutableListOf<Long>()
-    private val near = mutableListOf<Boolean>()
+    private val stages = mutableListOf<ScrubStage>()
+    private val near get() = stages.map { it == ScrubStage.Near }
+    private var strips = false
     private val settled = mutableListOf<Long>()
     private val timers = mutableListOf<Pair<Long, () -> Unit>>()
     private var nowMs = 0L
 
     private val queue = ScrubQueue(
-        draw = { timeUs, near ->
+        draw = { timeUs, stage ->
             asked += timeUs
-            this.near += near
+            stages += stage
         },
         settle = { settled += it },
         after = { delayMs, task -> timers += nowMs + delayMs to task },
+        hasStrip = { strips },
     )
 
     private fun pass(ms: Long) {
@@ -79,6 +82,57 @@ class ScrubQueueTest {
         }
 
         assertEquals(List(5) { false }, near)
+    }
+
+    @Test
+    fun theFilmstripsPictureComesFirstAndTheExactFrameRightAfterIt() {
+        strips = true
+        val far = 2 * PreviewTuning.FAST_US
+        queue.request(1)
+        queue.onDrawn(1)
+        queue.request(far)
+        queue.onDrawn(far)
+        queue.onDrawn(far)
+        pass(PreviewTuning.SETTLE_MS)
+
+        assertEquals(listOf(1L, far, far), asked)
+        assertEquals(listOf(ScrubStage.Exact, ScrubStage.Strip, ScrubStage.Exact), stages)
+        assertEquals(listOf(far), settled)
+    }
+
+    /** However fast the finger, every other picture is a real one, and none goes back in time. */
+    @Test
+    fun aFilmstripPictureNeverCoversANewerRealFrameNorHoldsRealOnesUp() {
+        strips = true
+        val step = 2 * PreviewTuning.FAST_US
+        val shown = mutableListOf<Pair<Long, ScrubStage>>()
+        fun draw() {
+            shown += asked.last() to stages.last()
+            queue.onDrawn(asked.last())
+        }
+        for (position in 1L..60L) {
+            queue.request(position * step)
+            if (position % 3 == 0L) draw()
+        }
+        while (shown.last() != 60 * step to ScrubStage.Exact) draw()
+
+        assertEquals("Never back", shown.map { it.first }.sorted(), shown.map { it.first })
+        shown.zipWithNext { a, b ->
+            assertTrue("$a, $b", a.second != ScrubStage.Strip || b.second != ScrubStage.Strip)
+            assertTrue("$b covers $a", b.second != ScrubStage.Strip || b.first > a.first)
+        }
+        assertTrue(shown.any { it.second == ScrubStage.Strip })
+    }
+
+    @Test
+    fun aSlowFingerGetsNoFilmstripPictures() {
+        strips = true
+        for (position in 1L..5L) {
+            queue.request(position)
+            queue.onDrawn(position)
+        }
+
+        assertEquals(List(5) { ScrubStage.Exact }, stages)
     }
 
     @Test

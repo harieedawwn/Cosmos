@@ -102,8 +102,9 @@ class PreviewPlayer internal constructor(
 
     /** The positions a finger drags through while paused; the player follows once it is still. */
     private val scrub = ScrubQueue(
-        draw = { timeUs, near ->
-            live.scrubNear = near
+        draw = { timeUs, stage ->
+            live.scrubNear = stage == ScrubStage.Near
+            live.scrubStrip = stage == ScrubStage.Strip
             live.scrubUs = timeUs
             player.experimentalRedrawLastFrame()
         },
@@ -112,7 +113,10 @@ class PreviewPlayer internal constructor(
             if (!player.playWhenReady) traffic.idle(this)
         },
         after = { delayMs, task -> main.postDelayed(task, delayMs) },
+        hasStrip = { PreviewTuning.isOn(PreviewTuning.Switch.Strips) && strips.has(project, it) },
     )
+
+    private val strips = ScrubStrips()
 
     /** Where the finger is while the player hasn't been sent there yet; null when it has. */
     private var aheadMs: Long? = null
@@ -128,7 +132,7 @@ class PreviewPlayer internal constructor(
     private val draws = object : LayerCompositor.Listener {
         override fun onFrameDrawn(presentationTimeUs: Long, drawTimeNs: Long) {
             listener?.onFrameDrawn(presentationTimeUs, drawTimeNs)
-            PreviewProbe.add(presentationTimeUs)
+            PreviewProbe.add(presentationTimeUs, live.stage)
             if (playing) ladder.onFrame(SystemClock.uptimeMillis(), 1_000f / frameRate)
             if (live.scrubUs != null) main.post { scrub.onDrawn(presentationTimeUs) }
         }
@@ -175,6 +179,7 @@ class PreviewPlayer internal constructor(
         durationUs = timeline.durationUs
         live = LiveEdits().also { it.playing = wasPlaying }
         splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
+        live.strips = strips.of(project, media::source)
         val canvas = canvasClip(timeline.frameRate)
         trace("cosmos:setComposition") {
             player.setComposition(
@@ -282,6 +287,7 @@ class PreviewPlayer internal constructor(
         follow()
         scrub.clear()
         live.scrubUs = null
+        live.scrubStrip = false
         live.playing = true
         ladder.start()
         playing = true
@@ -414,6 +420,14 @@ class PreviewPlayer internal constructor(
     private var released = false
 
     private val shows = { isPlaying }
+
+    private val LiveEdits.stage: ScrubStage
+        get() = when {
+            scrubUs == null -> ScrubStage.Exact
+            scrubStrip -> ScrubStage.Strip
+            scrubNear -> ScrubStage.Near
+            else -> ScrubStage.Exact
+        }
 
     /** Between [play] and [pause], for the GL thread. */
     @Volatile

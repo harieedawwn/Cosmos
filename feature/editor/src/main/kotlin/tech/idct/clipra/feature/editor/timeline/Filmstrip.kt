@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -21,7 +22,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tech.idct.clipra.core.engine.media.MediaCache
+import tech.idct.clipra.core.engine.media.StripStore
 import tech.idct.clipra.core.engine.media.Thumbnails
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.mediaTimeAt
@@ -51,6 +54,10 @@ class FilmstripLoader(private val context: Context, private val cache: MediaCach
                 ?.asImageBitmap()
         } ?: return null
         frames.put(key, bitmap)
+        // The preview shows it while a fast finger waits for the real frame.
+        if (PreviewTuning.isOn(PreviewTuning.Switch.Strips)) {
+            StripStore.shared.put(mediaId, index, bitmap.asAndroidBitmap())
+        }
         return bitmap
     }
 

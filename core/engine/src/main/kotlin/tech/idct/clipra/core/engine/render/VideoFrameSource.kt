@@ -82,6 +82,7 @@ internal class VideoFrameSource(
 
     /** The time [prepare] had the decoder look for while nothing plays; null when it didn't. */
     private var chasing: Long? = null
+    private var chasingHow = Still.Exact
 
     /** The time the next [frameAt] probably asks for: a frame after the last one. */
     private var nextTargetUs = NONE
@@ -173,12 +174,15 @@ internal class VideoFrameSource(
     }
 
     private fun startChase(sourceTimeUs: Long, toleranceUs: Long, still: Still) {
+        // Already on its way, begun while a stand-in was shown.
+        if (chasing == sourceTimeUs && chasingHow == still) return
         // A frame on its way to the texture would come out after a seek: take it now.
         if (sentTimeUs != NONE) latchSent()
         val seeks = needsSeekTo(sourceTimeUs, toleranceUs)
         val near = still == Still.Near && hasFrame
         decoder.chase(sourceTimeUs + toleranceUs, seeks, near, shownTimeUs)
         chasing = sourceTimeUs
+        chasingHow = still
         needsSeek = seeks
     }
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import tech.idct.clipra.core.engine.media.MediaCache
+import tech.idct.clipra.core.engine.media.StripStore
 import tech.idct.clipra.core.engine.media.Waveform
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
@@ -92,6 +93,7 @@ class TrackPictures(private val films: FilmstripLoader?, private val waves: Wave
     fun forget() {
         frames.clear()
         sounds.clear()
+        StripStore.shared.clear()
     }
 
     /** Brings what [model]'s clips show from [fromUs] to [toUs], the middle of the view first. */
