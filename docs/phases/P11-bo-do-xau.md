@@ -24,13 +24,19 @@ The user finds the effects, transitions and templates ugly and wants them gone. 
 - P10 owns the keyframe files and `ColorPanel.kt`; P12 owns the timeline. Ask in the notes.
 
 ## Done when
-- [ ] `git grep` finds no removed kind outside the migration and its test; APK size before and after in the Log
-- [ ] an old project with a removed transition, effect and template opens and exports
-- [ ] both flaky tests pass 10 times in a row
-- [ ] `scripts/release/apk.sh` makes a file whose name, manifest and settings show the same number
-- [ ] `scripts/check.sh` passes, `docs/notes/P11.md` is filled in
+- [x] `git grep` finds no removed kind outside the migration and its test; APK size before and after in the Log
+- [x] an old project with a removed transition, effect and template opens and exports
+- [x] both flaky tests pass 10 times in a row
+- [x] `scripts/release/apk.sh` makes a file whose name, manifest and settings show the same number
+- [x] `scripts/check.sh` passes, `docs/notes/P11.md` is filled in
 
 ## Not now
 - new effects of any kind
 
 ## Log
+- Gone: 175,956 lines in 1,439 files. `git grep` on the 82 old ids finds only other things of the same name (clip motions, the vignette adjustment, icons), the migration and its two tests.
+- APK (`daily`): 61,135,063 bytes before, 60,899,211 after. Most of what went was in `reference/`, which never shipped.
+- `OldProjectExportTest` on the emulator: a schema 2 project with a cube transition, a mono effect and a neon text opens and exports.
+- `ExportScreenRestoreTest` and `FeedbackStoreTest`: 10 of 10. Causes in the notes.
+- `scripts/release/apk.sh` made `C:/dev/apk/Cosmos-0.1.2.apk`, manifest 0.1.2.
+- The LUT golden test fails on the emulator by the same numbers as before this phase.

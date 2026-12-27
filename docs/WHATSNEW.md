@@ -1,6 +1,6 @@
 # Có gì mới
 
-## 0.1.2
+## 0.1.2 · 2026-12-27
 - Bỏ hết hiệu ứng, bộ lọc, mẫu chữ và chuyển cảnh trang trí. Dự án cũ vẫn mở được.
 - Nút thứ sáu ở thanh Edit giờ là Chuyển cảnh: Mờ dần, Qua màn đen và độ dài.
 - Số bản nằm ngay dưới chữ Cosmos ở màn hình chính.
