@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-27T04:11Z
 Needs: P07
 Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/track/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/timeline/**, core/engine/src/test/**
 Model: Opus 5.6 · medium — decoders and per-frame work, without the phone to lean on
