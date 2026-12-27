@@ -36,6 +36,15 @@ class ChaseGoalTest {
     }
 
     @Test
+    fun aFewFramesAreEnoughNearAMovingFinger() {
+        val goal = ChaseGoal(targetUs = 75, near = true, shownUs = 0, most = 2)
+
+        // The key frame is on screen already: two more, however far the finger is.
+        assertEquals(3, goal.feed(listOf(0L, 10L, 20L, 30L, 40L, 50L)))
+        assertEquals(20L, goal.us)
+    }
+
+    @Test
     fun framesOnTheWayToAFarGoalAreLetGoBeforeItIsReached() {
         val goal = ChaseGoal(targetUs = 1_000, near = false, shownUs = 0)
 

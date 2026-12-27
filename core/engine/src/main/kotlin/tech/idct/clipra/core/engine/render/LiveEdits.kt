@@ -1,7 +1,5 @@
 package tech.idct.clipra.core.engine.render
 
-import android.graphics.Bitmap
-import tech.idct.clipra.core.engine.media.StripStore
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.CubeLut
 import tech.idct.clipra.core.model.Cutout
@@ -28,14 +26,6 @@ class LiveEdits {
     /** The key frame before [scrubUs] will do: the finger moves faster than exact pictures come. */
     @Volatile
     var scrubNear = false
-
-    /** The filmstrip's picture near [scrubUs] will do, where it is nearer than the one shown. */
-    @Volatile
-    var scrubStrip = false
-
-    /** The filmstrip's picture of the video at a path nearest to a time of it; null without one. */
-    @Volatile
-    var strips: ((path: String, timeUs: Long) -> StripStore.Strip<Bitmap>?)? = null
 
     /** Whether canvases follow each other; if not, each is one moment to show as soon as it can be. */
     @Volatile

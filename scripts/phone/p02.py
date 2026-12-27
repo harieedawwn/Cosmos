@@ -1,4 +1,4 @@
-"""Writes docs/perf/p02.md and compat.md, or p12-switches.md, from the runs of scripts/phone/p02.sh."""
+"""Writes docs/perf/p02.md and compat.md, or switches.md, from the runs of scripts/phone/p02.sh."""
 
 import sys
 from pathlib import Path
@@ -26,15 +26,13 @@ ROWS = [
 
 # Rows only the switches need, besides those above.
 SWITCH_ROWS = ROWS + [
-    ('Scrub 1 layer, pictures/s without filmstrip ones', 'scrub_1layer_real_pictures_per_s', None, True),
-    ('Scrub 3 layers, pictures/s without filmstrip ones', 'scrub_3layers_real_pictures_per_s', None, True),
     ('Scrub 1 layer, longest freeze ms', 'scrub_1layer_longest_gap_ms', None, False),
     ('Scrub 3 layers, longest freeze ms', 'scrub_3layers_longest_gap_ms', None, False),
     ('Finger stops, 1 layer, exact and no key frame, ms', 'stop_1layer_exact_ms', None, False),
     ('Finger stops, 3 layers, exact and no key frame, ms', 'stop_3layers_exact_ms', None, False),
     ('Timeline, longest gap ms', 'timeline_longest_gap_ms', None, False),
 ]
-SWITCHES = [('sheets', 'Sheets'), ('clock', 'Clock'), ('strips', 'Strips'), ('warm', 'Warm'), ('all', 'all four')]
+SWITCHES = [('on', 'Short'), ('on-again', 'Short')]
 
 
 def sections(path):
@@ -79,7 +77,7 @@ def unfinished(of):
 
 def switches(runs, of):
     device = of.get('device', {})
-    out = ['# P12: each switch of PreviewTuning', '',
+    out = ['# The switches of PreviewTuning', '',
            f"{device.get('ro.product.brand', '?')} {device.get('ro.product.model', '?')}, commit "
            f"{device.get('commit', '?')}. Made by `scripts/phone/p02.sh --switches`; medians of 5. "
            'Off is measured at the start and at the end; better means better than both by over 5 %.', '',
@@ -96,7 +94,7 @@ def switches(runs, of):
     out += unfinished(of)
     for name in sorted(runs.glob('*-trace.md')):
         out += ['', f'## Trace: {name.stem[:-6]}', '', sections(name)]
-    write('p12-switches.md', out)
+    write('switches.md', out)
 
 
 def main():

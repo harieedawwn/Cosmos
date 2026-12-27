@@ -113,14 +113,12 @@ class SmokeRun(
 
     /**
      * Drags the timeline and holds still: the time the preview ends on is the exact one, and the
-     * first picture of it counts, a filmstrip's not. Also how many different moments it showed
-     * while the finger moved, with the filmstrip's and without.
+     * first picture of it counts. Also how many different moments it showed while the finger moved.
      */
     private suspend fun scrub(name: String) {
         val stops = ArrayList<Double>()
         val exact = ArrayList<Double>()
         val rates = ArrayList<Double>()
-        val realRates = ArrayList<Double>()
         val gaps = ArrayList<Double>()
         repeat(RUNS) { run ->
             val (left, right) = drag()
@@ -131,14 +129,13 @@ class SmokeRun(
             val stopped = fingers.move(DRAG_MS) { at -> listOf(from + (to - from) * at) }
             delay(HOLD_MS)
             fingers.up(to)
-            val moving = moments(start).map { it.second }.filter { it <= stopped }
+            val all = moments(start)
+            val moving = all.map { it.second }.filter { it <= stopped }
             rates += moving.size * 1e9 / (stopped - start)
-            val real = moments(start) { it != ScrubStage.Strip }
-            realRates += real.count { it.second <= stopped } * 1e9 / (stopped - start)
             gaps += (listOf(start) + moving + stopped).zipWithNext { a, b -> (b - a) / 1e6 }.max()
             // Drawn before the last move already when the finger ended on the same frame.
             val late = { atNs: Long -> maxOf(0.0, (atNs - stopped) / 1e6) }
-            real.lastOrNull()?.let { stops += late(it.second) }
+            all.lastOrNull()?.let { stops += late(it.second) }
             // A key frame may stand in for the last moment first, and the row above counts it.
             moments(start) { it == ScrubStage.Exact }.lastOrNull()?.let { exact += late(it.second) }
             peakMb = maxOf(peakMb, memoryMb())
@@ -148,7 +145,6 @@ class SmokeRun(
         report.put("stop_${name}_worst_ms", stops.maxOrNull() ?: Double.NaN)
         report.put("stop_${name}_exact_ms", median(exact))
         report.put("scrub_${name}_pictures_per_s", median(rates))
-        report.put("scrub_${name}_real_pictures_per_s", median(realRates))
         report.put("scrub_${name}_longest_gap_ms", median(gaps))
     }
 

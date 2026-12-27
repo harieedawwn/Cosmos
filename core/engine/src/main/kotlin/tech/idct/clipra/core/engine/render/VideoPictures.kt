@@ -6,7 +6,6 @@ import android.os.HandlerThread
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
-import tech.idct.clipra.core.engine.media.StripStore
 import tech.idct.clipra.core.engine.preview.WarmDecoders
 import kotlin.math.roundToInt
 
@@ -31,15 +30,12 @@ internal class VideoPictures(
 
     /** Each clip's latest frame, copied out of its decoder's texture ([frame]). */
     private val copies = HashMap<String, FrameCopy>()
-    private val strips = StripTextures()
     private val drawer = VideoFrameDrawer()
     private val toleranceUs = 500_000L / timeline.frameRate
     private val identity = GlUtil.create4x4IdentityMatrix()
 
     /** A clip's copied frame, and which of its decoder's frames it holds. */
-    private class FrameCopy(val target: Target, var frames: Long = -1) {
-        var shown: ClipFrame? = null
-    }
+    private class FrameCopy(val target: Target, var frames: Long = -1)
 
     /** Has the decoders of all the clips at [timeUs] open and look for their frames side by side. */
     fun prepare(timeUs: Long) {
@@ -99,9 +95,6 @@ internal class VideoPictures(
         if (isReadBackwards(clip)) return reversedFrame(clip, source, sourceTimeUs)
         val video = sourceOf(clip, source)
         val still = still()
-        if (still != null && live?.scrubStrip == true) {
-            standIn(clip, source, video, sourceTimeUs)?.let { return it }
-        }
         if (!video.frameAt(sourceTimeUs, toleranceUs, still)) {
             listener?.onPictureMissing(clip.id)
             return null
@@ -125,24 +118,7 @@ internal class VideoPictures(
             video.width,
             video.height,
             video.frameTimeUs,
-        ).also { copy.shown = it }
-    }
-
-    /**
-     * What shows the clip near [timeUs] without a wait, while its decoder looks for the real frame:
-     * the filmstrip's picture, or the last real frame where that is nearer. Null when there is no
-     * picture for it, and the real frame has to be waited for.
-     */
-    private fun standIn(
-        clip: RenderClip,
-        source: RenderSource.Video,
-        video: VideoFrameSource,
-        timeUs: Long,
-    ): ClipFrame? {
-        val strip = live?.strips?.invoke(source.path, timeUs) ?: return null
-        val shown = copies[clip.id]?.shown
-        if (!StripStore.standsIn(strip.timeUs, shown?.mediaUs, timeUs)) return shown
-        return strips.frame(clip.id, strip, video.width, video.height)
+        )
     }
 
     /**
@@ -183,7 +159,6 @@ internal class VideoPictures(
         reversedSources.keys.filter { it !in active }.forEach {
             reversedSources.remove(it)?.release()
         }
-        strips.keepOnly(active)
         copies.keys.filter { it !in active }.forEach { copies.remove(it)?.target?.delete() }
     }
 

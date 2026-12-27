@@ -49,8 +49,6 @@ import tech.idct.clipra.core.designsystem.feel.isTalkBackOn
 import tech.idct.clipra.core.designsystem.feel.pressScale
 import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
-import tech.idct.clipra.core.engine.preview.PreviewTuning
-import tech.idct.clipra.core.engine.preview.PreviewTuning.Switch
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ShapeKind
 import tech.idct.clipra.core.model.edit.Edge
@@ -167,7 +165,7 @@ fun PhoneTimeline(
     val painter = remember(colors, type, measurer, pictures, missing, original, gutter) {
         TrackPainter(colors, type, measurer, pictures, missing, original, gutter)
     }
-    val sheets = if (PreviewTuning.isOn(Switch.Sheets)) rememberTrackSheets() else null
+    val sheets = rememberTrackSheets()
     SideEffect { track.rowsHeight = model.height }
     LaunchedEffect(model, track, state.selectedClipId) {
         // The main track is in view when the editor opens; a chosen clip stays in view, also
@@ -194,11 +192,7 @@ fun PhoneTimeline(
                 .drawBehind {
                     // A panel can leave a strip too low to show a track: better nothing in it.
                     if (look == TrackLook.Strip || size.height >= LEAST_DP * density) {
-                        if (sheets != null) {
-                            with(sheets) { draw(painter, model, track, choice) }
-                        } else {
-                            with(painter) { draw(model, track, choice) }
-                        }
+                        with(sheets) { draw(painter, model, track, choice) }
                     }
                 }
                 .pointerInput(track) { trackGestures(track) { touch() } }

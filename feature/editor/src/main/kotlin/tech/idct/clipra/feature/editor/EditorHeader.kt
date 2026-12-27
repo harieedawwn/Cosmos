@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,12 +26,9 @@ import tech.idct.clipra.core.designsystem.component.SmallAction
 import tech.idct.clipra.core.designsystem.feel.rememberHaptics
 import tech.idct.clipra.core.designsystem.icon.ClipraIcons
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
-import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.feature.editor.mine.LocalMine
 import tech.idct.clipra.feature.editor.mine.holding
 import tech.idct.clipra.feature.editor.track.DrawnTimeAndTotal
-import tech.idct.clipra.feature.editor.track.clockTenths
-import tech.idct.clipra.feature.editor.track.clockTime
 
 /** Back, the two modes, and Export. */
 @Composable
@@ -220,10 +216,5 @@ internal fun Transport(
 
 @Composable
 private fun PlayheadTime(playheadUs: () -> Long, durationUs: Long, modifier: Modifier) {
-    if (PreviewTuning.isOn(PreviewTuning.Switch.Clock)) {
-        return DrawnTimeAndTotal(playheadUs, durationUs, modifier)
-    }
-    val time by remember(playheadUs) { derivedStateOf { clockTenths(playheadUs()) } }
-    val strong = ClipraTheme.typography.button.fontWeight
-    TimeAndTotal(time, "/ " + clockTime(durationUs), modifier, strong)
+    DrawnTimeAndTotal(playheadUs, durationUs, modifier)
 }

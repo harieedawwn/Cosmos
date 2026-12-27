@@ -32,6 +32,7 @@ import tech.idct.clipra.core.engine.render.RenderTimeline
 import tech.idct.clipra.core.engine.render.drawn
 import tech.idct.clipra.core.engine.render.trace
 import tech.idct.clipra.core.model.CaptionSpec
+import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.ColorGrade
 import tech.idct.clipra.core.model.CubeLut
 import tech.idct.clipra.core.model.Cutout
@@ -106,7 +107,6 @@ class PreviewPlayer internal constructor(
     private val scrub = ScrubQueue(
         draw = { timeUs, stage ->
             live.scrubNear = stage == ScrubStage.Near
-            live.scrubStrip = stage == ScrubStage.Strip
             live.scrubUs = timeUs
             player.experimentalRedrawLastFrame()
         },
@@ -115,10 +115,8 @@ class PreviewPlayer internal constructor(
             if (!player.playWhenReady) traffic.idle(this)
         },
         after = { delayMs, task -> main.postDelayed(task, delayMs) },
-        hasStrip = { PreviewTuning.isOn(PreviewTuning.Switch.Strips) && strips.has(project, it) },
+        fastUs = ::fastUs,
     )
-
-    private val strips = ScrubStrips()
 
     /** Where the finger is while the player hasn't been sent there yet; null when it has. */
     private var aheadMs: Long? = null
@@ -183,7 +181,6 @@ class PreviewPlayer internal constructor(
         durationUs = timeline.durationUs
         live = LiveEdits().also { it.playing = wasPlaying }
         splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
-        live.strips = strips.of(project, media::source)
         val canvas = canvasClip(timeline.frameRate)
         trace("cosmos:setComposition") {
             player.setComposition(
@@ -291,7 +288,6 @@ class PreviewPlayer internal constructor(
         follow()
         scrub.clear()
         live.scrubUs = null
-        live.scrubStrip = false
         live.playing = true
         ladder.start()
         playing = true
@@ -341,6 +337,16 @@ class PreviewPlayer internal constructor(
     }
 
     private fun wantedSide(): Int = PreviewTuning.shortSide(auto = ladder.shortSide)
+
+    /** The layers' videos at [timeUs] share one chip: the more, the sooner a key frame has to do. */
+    private fun fastUs(timeUs: Long): Long {
+        if (!PreviewTuning.isOn(PreviewTuning.Switch.Short)) return PreviewTuning.FAST_US
+        val videos = project?.layers.orEmpty().filterNot { it.hidden }
+            .sumOf { layer ->
+                layer.clips.count { it.type == ClipType.Video && it.contains(timeUs) }
+            }
+        return PreviewTuning.FAST_US / maxOf(1, videos)
+    }
 
     /** Sends the player where the finger went. */
     private fun follow() {
@@ -439,7 +445,6 @@ class PreviewPlayer internal constructor(
     private val LiveEdits.stage: ScrubStage
         get() = when {
             scrubUs == null -> ScrubStage.Exact
-            scrubStrip -> ScrubStage.Strip
             scrubNear -> ScrubStage.Near
             else -> ScrubStage.Exact
         }

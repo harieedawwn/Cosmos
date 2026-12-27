@@ -20,7 +20,6 @@ class ProjectWarmUp @Inject constructor(
 ) {
     /** Returns once the decoders are opening. */
     suspend fun start(project: Project): Unit = withContext(Dispatchers.IO) {
-        if (!PreviewTuning.isOn(PreviewTuning.Switch.Warm)) return@withContext
         val media = ProjectMediaResolver(context, cache, forExport = false, maxImageSide = 0)
         val firsts = firstVideos(project).mapNotNull { first ->
             project.asset(first.mediaId)?.let(media::source)?.let { it to first.timeUs }

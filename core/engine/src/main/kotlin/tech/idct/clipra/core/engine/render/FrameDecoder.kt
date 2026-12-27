@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import tech.idct.clipra.core.engine.media.DecoderTraffic
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 
 /**
  * Reads and decodes one video on a thread of its own, for [VideoFrameSource]. It works in two ways:
@@ -28,7 +29,7 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
     private class Chase(
         val targetUs: Long,
         val seek: Boolean,
-        /** After the seek its key frame will do, unless that is the one at [shownUs] already. */
+        /** After a seek its key frame will do, unless that is the one at [shownUs] already. */
         val near: Boolean,
         val shownUs: Long,
     )
@@ -310,10 +311,14 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
     /** Decodes up to the frame [chase] wants. */
     private fun run(chase: Chase) {
         val ordered = reader.inOrder
-        val far = ordered && lastFedUs != NONE && chase.targetUs - lastFedUs > JUMP_AHEAD_US
+        val short = chase.near && PreviewTuning.isOn(PreviewTuning.Switch.Short)
+        // A picture near a moving finger takes any key frame on the way, and few frames without one.
+        val jumpUs = if (short) 0 else JUMP_AHEAD_US
+        val far = ordered && lastFedUs != NONE && chase.targetUs - lastFedUs > jumpUs
         val seeks = chase.seek || !started || (far && reader.hasKeyFrameAhead(chase.targetUs))
         if (seeks) goTo(chase.targetUs, mayJump = true)
-        val goal = ChaseGoal(chase.targetUs, chase.near && seeks, chase.shownUs)
+        val most = if (short) PreviewTuning.NEAR_FRAMES else Int.MAX_VALUE
+        val goal = ChaseGoal(chase.targetUs, chase.near && seeks, chase.shownUs, most)
         if (!seeks) {
             synchronized(lock) { decoded.forEach { goal.onFed(it.timeUs) } }
             inside.forEach(goal::onFed)

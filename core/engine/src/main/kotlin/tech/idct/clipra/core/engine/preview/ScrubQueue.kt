@@ -4,10 +4,7 @@ import kotlin.math.abs
 
 /** How good a picture of a scrubbed moment has to be (docs/spec/smoothness.md, rule 2). */
 enum class ScrubStage {
-    /** The filmstrip's picture, which is there at once. */
-    Strip,
-
-    /** The key frame near it. */
+    /** A frame near it: a key frame, or as far on the way as a few frames go. */
     Near,
 
     Exact,
@@ -18,25 +15,24 @@ enum class ScrubStage {
  * replaces the one that waits, so the preview is never behind by more than one picture and never
  * goes back to an older one. [draw] asks for the picture of the newest position, which the
  * compositor reads as it starts to draw; it reports each picture to [onDrawn]. While the finger
- * is far ahead of the pictures a key frame near it will do ([ScrubStage.Near]), and the exact one
- * follows, decoded on from there. With [hasStrip] the filmstrip's picture comes before either, at
- * most one between two real ones, so that it never holds them up. A finger slow enough for exact pictures gets only those. Once the finger is
- * still and its exact picture is there, [settle] is called. Use it on one thread; [after] runs a
- * task on that thread later.
+ * is more than [fastUs] ahead of the pictures a frame near it will do ([ScrubStage.Near]), and the
+ * exact one follows, decoded on from there. A finger slow enough for exact pictures gets only
+ * those. Once the finger is still and its exact picture is there, [settle] is called. Use it on
+ * one thread; [after] runs a task on that thread later.
  */
 internal class ScrubQueue(
     private val draw: (timeUs: Long, stage: ScrubStage) -> Unit,
     private val settle: (timeUs: Long) -> Unit,
     private val after: (delayMs: Long, task: () -> Unit) -> Unit,
-    /** Whether the filmstrip has a picture for a moment. */
-    private val hasStrip: (timeUs: Long) -> Boolean = { false },
+    /** How far from the last picture a moment is too far for an exact one at once. */
+    private val fastUs: (timeUs: Long) -> Long = { PreviewTuning.FAST_US },
 ) {
     /** The newest position asked for; null when nothing is scrubbed. */
     var latestUs: Long? = null
         private set
     private var underWay = false
 
-    /** The last real picture. */
+    /** The last picture. */
     private var drawnUs: Long? = null
     private var stage = ScrubStage.Exact
     private var lost = 0
@@ -54,11 +50,6 @@ internal class ScrubQueue(
     /** The compositor drew the picture of [timeUs]. */
     fun onDrawn(timeUs: Long) {
         val latest = latestUs ?: return
-        if (underWay && stage == ScrubStage.Strip) {
-            // The real one next. The finger rests on it: the exact one, begun already.
-            val moved = timeUs != latest && isFar(latest)
-            return start(latest, if (moved) ScrubStage.Near else ScrubStage.Exact)
-        }
         drawnUs = timeUs
         if (!underWay) return
         if (timeUs != latest) return start(latest, firstStage(latest))
@@ -66,14 +57,9 @@ internal class ScrubQueue(
         stop(latest)
     }
 
-    private fun firstStage(timeUs: Long) = when {
-        !isFar(timeUs) -> ScrubStage.Exact
-        hasStrip(timeUs) -> ScrubStage.Strip
-        else -> ScrubStage.Near
-    }
+    private fun firstStage(timeUs: Long) = if (isFar(timeUs)) ScrubStage.Near else ScrubStage.Exact
 
-    private fun isFar(timeUs: Long) =
-        drawnUs?.let { abs(timeUs - it) > PreviewTuning.FAST_US } ?: false
+    private fun isFar(timeUs: Long) = drawnUs?.let { abs(timeUs - it) > fastUs(timeUs) } ?: false
 
     private fun stop(timeUs: Long) {
         underWay = false

@@ -8,6 +8,9 @@ object PreviewTuning {
     /** A finger this far from the last picture moves fast: a key frame first, then the exact one. */
     const val FAST_US = 150_000L
 
+    /** The most frames a video decodes for a picture near a moving finger. */
+    const val NEAR_FRAMES = 2
+
     /** A picture asked for that didn't come by then is asked for again. */
     const val LOST_MS = 250L
     const val LOST_TIMES = 8
@@ -62,17 +65,8 @@ object PreviewTuning {
      * `--es tune` turns them on by name, and `scripts/phone/p02.sh --switches` measures each.
      */
     enum class Switch {
-        /** The timeline is drawn from sheets recorded beforehand, which only move while scrubbing. */
-        Sheets,
-
-        /** The transport's time is drawn from ready digits instead of composed. */
-        Clock,
-
-        /** A fast finger gets the filmstrip's picture first, and the real one after it. */
-        Strips,
-
-        /** A project's decoders open as it is tapped, beside its screen. */
-        Warm,
+        /** A moving finger's pictures take a few frames of each video at most, and more layers sooner. */
+        Short,
     }
 
     @Volatile

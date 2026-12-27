@@ -2,7 +2,7 @@
 # P02 in one command: installs the benchmark APK (one tap on the phone), measures everything once,
 # with traces of the slow moments, opens the compatibility set, and writes docs/perf/p02.md and docs/perf/compat.md.
 # A step that has its numbers is not run again; --fresh starts over. --table only writes the tables.
-# --switches measures instead each switch of PreviewTuning (P12) off and on, and writes docs/perf/p12-switches.md
+# --switches measures instead each switch of PreviewTuning off and on, and writes docs/perf/switches.md
 # (--switches --table, --switches --fresh). One tap.
 # Drives Cosmos Test only, and only while scripts/phone/free.sh says the phone is free: it stops when somebody
 # takes the phone, throws away the step they were in the way of, and goes on from there when run again.
@@ -11,7 +11,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 export MSYS_NO_PATHCONV=1
 APK=${APK:-app/build/outputs/apk/benchmark/app-benchmark.apk}
 RUNS=app/build/smoke/p02; kind=
-[ "${1:-}" = --switches ] && { RUNS=app/build/smoke/p12; kind=--switches; shift; }
+[ "${1:-}" = --switches ] && { RUNS=app/build/smoke/switches; kind=--switches; shift; }
 adb="${ANDROID_HOME:?set ANDROID_HOME}/platform-tools/adb"
 py=$(command -v python || command -v python3)
 table() { "$py" scripts/phone/p02.py $RUNS $kind; }
@@ -55,16 +55,11 @@ step() {  # name, parts, [until this row, with a trace], [switches that are on]
 }
 
 if [ -n "$kind" ]; then
-  # Without any at the start and at the end: a switch has to beat both, the phone varies that much.
-  step off ""
-  step sheets timeline "" Sheets
-  step clock timeline "" Clock
-  step strips scrub1,scrub3 "" Strips
-  step warm open "" Warm
-  step all "" "" all
-  step off-again scrub1,timeline,open,scrub3
-  step off-trace timeline timeline_p95_ms
-  step all-trace timeline timeline_p95_ms all
+  # Off and on in turns: a switch has to beat both times without it, the phone varies that much.
+  step off scrub1,scrub3
+  step on scrub1,scrub3 "" Short
+  step off-again scrub1,scrub3
+  step on-again scrub1,scrub3 "" Short
   table; exit
 fi
 
