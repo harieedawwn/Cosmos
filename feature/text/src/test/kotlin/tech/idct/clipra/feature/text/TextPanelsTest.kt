@@ -80,7 +80,7 @@ class TextPanelsTest {
 
     private val library = TextLibraryActions(
         onAdd = { picked += "add" },
-        onEffect = { picked += it },
+        onSpec = { picked += it.effect },
     )
 
     private fun show(selected: Clip?) {

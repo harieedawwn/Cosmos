@@ -38,12 +38,13 @@ import androidx.compose.ui.text.style.TextAlign as ComposeTextAlign
 /**
  * None, outline, shadow and background as tiles: "Aa" in the clip's font, colours and card,
  * drawn by the renderer that draws the clip, so each tile shows exactly what the effect does.
+ * Under them, the colour of the outline or the shadow.
  */
 @Composable
-internal fun EffectGrid(spec: TextSpec, onEffect: (String?) -> Unit) {
+internal fun EffectGrid(spec: TextSpec, onSpec: (TextSpec) -> Unit) {
     val context = LocalContext.current
     val effects = listOf<String?>(null) + TextEffects.all
-    val tiles = remember(spec.font, spec.weight, spec.color, spec.background) {
+    val tiles = remember(spec.copy(text = "", size = 0f, align = TextAlign.Center)) {
         effects.associateWith { effect ->
             TextRenderer.render(
                 context,
@@ -53,6 +54,7 @@ internal fun EffectGrid(spec: TextSpec, onEffect: (String?) -> Unit) {
                     align = TextAlign.Center,
                     background = spec.background ?: TextColors.BLACK,
                     effect = effect,
+                    effectColor = spec.effectColor.takeIf { effect == spec.effect },
                 ),
                 card = true,
                 TILE_WIDTH,
@@ -76,13 +78,33 @@ internal fun EffectGrid(spec: TextSpec, onEffect: (String?) -> Unit) {
                         name = stringResource(effectName(effect)),
                         tile = tiles.getValue(effect),
                         selected = spec.effect == effect,
-                        onClick = { onEffect(effect) },
+                        onClick = {
+                            // Another effect starts from a colour of its own.
+                            val color = spec.effectColor.takeIf { effect == spec.effect }
+                            onSpec(spec.copy(effect = effect, effectColor = color))
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .testTag("effect:${effect ?: "none"}"),
                     )
                 }
             }
+        }
+        val own = TextEffects.ownColor(spec.effect)
+        if (own != null) {
+            Swatches(
+                title = stringResource(
+                    if (spec.effect == "outline") {
+                        R.string.text_outline_color
+                    } else {
+                        R.string.text_shadow_color
+                    },
+                ),
+                selected = spec.effectColor ?: own,
+                allowNone = false,
+                onPick = { onSpec(spec.copy(effectColor = it)) },
+                tag = "text-effect-color",
+            )
         }
     }
 }

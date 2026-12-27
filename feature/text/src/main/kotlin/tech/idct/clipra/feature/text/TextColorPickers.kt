@@ -67,7 +67,7 @@ internal fun TextColorPickers(spec: TextSpec, actions: TextActions) {
  * video), and the last opens a custom colour.
  */
 @Composable
-private fun Swatches(
+internal fun Swatches(
     title: String,
     selected: Long?,
     allowNone: Boolean,

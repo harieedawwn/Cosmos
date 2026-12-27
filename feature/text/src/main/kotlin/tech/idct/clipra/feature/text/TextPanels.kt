@@ -63,14 +63,14 @@ fun TextLibraryPanel(
         spec = spec,
         actions = TextLibraryActions(
             onAdd = { viewModel.addText(newWords, playheadUs)?.let(onSelect) },
-            onEffect = { effect -> spec?.let { viewModel.setSpec(it.copy(effect = effect)) } },
+            onSpec = viewModel::setSpec,
         ),
         modifier = modifier,
     )
 }
 
 /** What the Text library can do (#70). */
-class TextLibraryActions(val onAdd: () -> Unit, val onEffect: (String?) -> Unit)
+class TextLibraryActions(val onAdd: () -> Unit, val onSpec: (TextSpec) -> Unit)
 
 /** The Text library: Add text, and the styles of the selected text, [spec]. */
 @Composable
@@ -98,7 +98,7 @@ internal fun TextLibrary(
             AddTextButton(actions.onAdd)
         }
         if (spec != null) {
-            EffectGrid(spec, onEffect = actions.onEffect)
+            EffectGrid(spec, actions.onSpec)
         } else {
             Text(
                 text = stringResource(R.string.text_library_hint),

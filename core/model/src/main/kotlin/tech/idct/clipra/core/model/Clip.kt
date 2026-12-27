@@ -323,6 +323,8 @@ data class TextSpec(
     val align: TextAlign = TextAlign.Center,
     /** A text effect (#32) from `TextEffects.all`; null for None. */
     val effect: String? = null,
+    /** The colour of the outline or the shadow; null for the effect's own. */
+    val effectColor: Long? = null,
 )
 
 /** Outline, shadow and background of the words (#32), in the order the Text board shows them. */
@@ -332,6 +334,13 @@ object TextEffects {
         "shadow",
         "box",
     )
+
+    /** The colour [effect] has until one is picked; null for one that takes none. */
+    fun ownColor(effect: String?): Long? = when (effect) {
+        "outline" -> 0xFFFF5A36
+        "shadow" -> TextColors.BLACK
+        else -> null
+    }
 }
 
 @Serializable

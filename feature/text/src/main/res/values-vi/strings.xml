@@ -34,6 +34,8 @@
     <string name="text_effect_outline">Viền</string>
     <string name="text_effect_shadow">Đổ bóng</string>
     <string name="text_effect_box">Khung nền</string>
+    <string name="text_outline_color">Màu viền</string>
+    <string name="text_shadow_color">Màu bóng</string>
     <string name="text_animation_in">Chữ vào</string>
     <string name="text_animation_out">Chữ ra</string>
     <string name="text_animation_length">Thời lượng</string>

@@ -7,6 +7,7 @@ import android.graphics.RectF
 import android.text.StaticLayout
 import android.text.TextPaint
 import tech.idct.clipra.core.model.TextColors
+import tech.idct.clipra.core.model.TextEffects
 import tech.idct.clipra.core.model.TextSpec
 import kotlin.math.max
 
@@ -24,19 +25,21 @@ internal class TextEffectPainter(
 ) {
     private val em = paint.textSize
     private val text = spec.color.toInt()
+    private val effectColor =
+        (spec.effectColor ?: TextEffects.ownColor(spec.effect) ?: TextColors.BLACK).toInt()
 
     fun draw(canvas: Canvas) {
         when (spec.effect) {
             "outline" -> {
                 // The letters over a stroke twice as wide: the same line outside them, and no
                 // lines inside where the font's outlines overlap.
-                stroke(canvas, ORANGE, 3f)
+                stroke(canvas, effectColor, 3f)
                 fill(canvas, text)
             }
 
             "shadow" -> {
-                shadow(canvas, 0f, 8f, 18f, 0x8C000000.toInt())
-                shadow(canvas, 0f, 3f, 0f, 0x59000000)
+                shadow(canvas, 0f, 8f, 18f, effectColor.at(0x8C))
+                shadow(canvas, 0f, 3f, 0f, effectColor.at(0x59))
                 fill(canvas, text)
             }
 
@@ -50,6 +53,9 @@ internal class TextEffectPainter(
             else -> fill(canvas, text)
         }
     }
+
+    /** The colour, as see-through as [alpha] of 255. */
+    private fun Int.at(alpha: Int): Int = (this and 0xFFFFFF) or (alpha shl 24)
 
     /** [px] of the design's 30 px text, in pixels of this text. */
     private fun px(px: Float): Float = px / DESIGN_EM * em
@@ -112,7 +118,6 @@ internal class TextEffectPainter(
 
         const val WHITE = 0xFFFFFFFF.toInt()
         const val YELLOW = 0xFFFFD23F.toInt()
-        const val ORANGE = 0xFFFF5A36.toInt()
         const val INK = 0xFF141210.toInt()
     }
 }

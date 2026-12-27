@@ -146,7 +146,7 @@ fun TextScreen(
             ) {
                 TextWords(spec, draft, actions)
                 TextColorPickers(spec, actions)
-                EffectGrid(spec, onEffect = { actions.onSpec(spec.copy(effect = it)) })
+                EffectGrid(spec, actions.onSpec)
                 TextAnimations(clip.animation ?: Animation(), clip.durationUs, actions)
                 TextSizeAndWeight(spec, output.height, actions)
             }

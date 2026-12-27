@@ -36,6 +36,8 @@
     <string name="text_effect_outline">Outline</string>
     <string name="text_effect_shadow">Shadow</string>
     <string name="text_effect_box">Box</string>
+    <string name="text_outline_color">Outline color</string>
+    <string name="text_shadow_color">Shadow color</string>
     <!-- Text animations (#33) -->
     <string name="text_animation_in">Animation in</string>
     <string name="text_animation_out">Animation out</string>

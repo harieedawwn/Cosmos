@@ -1,9 +1,14 @@
 package tech.idct.clipra.feature.text
 
+import android.content.Context
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,15 +19,18 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.designsystem.ClipraTheme
+import tech.idct.clipra.core.engine.render.TextRenderer
 import tech.idct.clipra.core.model.Animation
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
@@ -116,6 +124,64 @@ class TextScreenTest {
         assertEquals("outline", specs.last().effect)
         compose.onNodeWithTag("effect:none").performClick()
         assertEquals(null, specs.last().effect)
+    }
+
+    /** The outline and the shadow take a colour from the same swatches as the letters (P13). */
+    @Test
+    fun outlineAndShadowHaveAColour() {
+        shown.value = card.copy(effect = "outline")
+        showLive()
+        // Orange, as it always was, until one is picked.
+        pick("text-effect-color", "Blue")
+        assertEquals(TextColors.BLUE, shown.value.effectColor)
+        assertEquals(TextColors.WHITE, shown.value.color)
+        assertTrue(count(shown.value) { b, r -> b > 180 && r < 90 } > 100)
+
+        compose.onNodeWithTag("effect:shadow").performScrollTo().performClick()
+        // Another style starts from its own colour.
+        assertEquals(null, shown.value.effectColor)
+        pick("text-effect-color", "Red")
+        assertEquals(TextColors.RED, shown.value.effectColor)
+        assertTrue(count(shown.value) { b, r -> r in 60..200 && b < 60 } > 100)
+
+        compose.onNodeWithTag("effect:box").performScrollTo().performClick()
+        compose.onNodeWithTag("text-effect-color").assertDoesNotExist()
+        compose.onNodeWithTag("effect:none").performScrollTo().performClick()
+        compose.onNodeWithTag("text-effect-color").assertDoesNotExist()
+    }
+
+    private val shown = mutableStateOf(card)
+
+    /** The screen on [shown], which takes each change. */
+    private fun showLive() {
+        Locale.setDefault(Locale.US)
+        compose.setContent {
+            val project = project(shown.value)
+            ClipraTheme {
+                TextScreen(
+                    state = TextUiState(project, project.layers[2].clips[0], loaded = true),
+                    draft = shown.value.text,
+                    actions = TextActions({}, {}, onSpec = { shown.value = it }),
+                    preview = {},
+                )
+            }
+        }
+    }
+
+    private fun pick(swatches: String, color: String) {
+        compose.onNode(hasContentDescription(color) and hasAnyAncestor(hasTestTag(swatches)))
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+    }
+
+    /** How many pixels of [spec], as the clip is drawn, have the blue and red asked for. */
+    private fun count(spec: TextSpec, match: (blue: Int, red: Int) -> Boolean): Int {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val drawn = TextRenderer.render(context, spec, card = true, 540, 960)
+        val pixels = IntArray(540 * 960)
+        drawn.getPixels(pixels, 0, 540, 0, 0, 540, 960)
+        return pixels.count { match(it and 0xFF, (it shr 16) and 0xFF) }
     }
 
     /** Animation in and out (#33). */
