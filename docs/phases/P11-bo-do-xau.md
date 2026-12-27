@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-27T04:11Z
 Needs: P08
 Touches: feature/effects/**, feature/text/**, feature/home/**, app/**, core/model/src/main/kotlin/tech/idct/clipra/core/model/Transitions.kt, core/model/src/main/kotlin/tech/idct/clipra/core/model/Filters.kt, core/model/src/main/kotlin/tech/idct/clipra/core/model/TextTemplates.kt, core/model/src/main/kotlin/tech/idct/clipra/core/model/Animations.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/transitions/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/EffectsPanel.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/EffectKinds.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/EffectPictures.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/tools/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/find/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/arrange/**, scripts/release/**
 Model: Opus 5.6 · low — removal across modules that the compiler and tests check
