@@ -38,7 +38,7 @@ class TrackPainter(
     private val colors: ClipraColors,
     type: ClipraTypography,
     measurer: TextMeasurer,
-    private val pictures: TrackPictures,
+    internal val pictures: TrackPictures,
     missingText: String,
     originalMissingText: String,
     private val gutter: GutterPainter? = null,
@@ -68,15 +68,11 @@ class TrackPainter(
         if (ruler > 0) clipRect(left = left) { with(words) { drawRuler(state, left) } }
         clipRect(left = left, top = ruler * density) {
             model.rows.forEach { row -> drawRowGround(row, state, drag, model) }
-            model.rows.forEach { row ->
-                for (i in row.clips.indices) {
-                    val clip = row.clips[i]
-                    if (clip.id == choice.selectedId) continue
-                    drawClip(model, row, clip, state, choice, drag)
-                }
+            eachClip(model, choice) { row, clip ->
+                drawClip(model, row, clip, state, choice, drag)
             }
             with(marks) { model.rows.forEach { row -> drawCuts(row, state) } }
-            model.clip(choice.selectedId)?.let {
+            chosen(model, choice)?.let {
                 drawClip(model, model.rows[it.row], it, state, choice, drag)
                 if (model.look != TrackLook.Strip) {
                     with(marks) { drawHandles(model.rows[it.row], it, state, drag) }
@@ -87,6 +83,85 @@ class TrackPainter(
                 drawLine(colors.accent, Offset(x, 0f), Offset(x, size.height), 1.5f * density)
             }
         }
+        drawFixed(model, state, choice)
+    }
+
+    /** What a sheet of the timeline holds: all that only moves along with the time. */
+    internal fun DrawScope.drawSheet(model: TrackModel, state: TrackState, choice: TrackChoice) {
+        val ruler = model.look.ruler
+        // Beside the names a time is whole or not there, which depends on where it stands.
+        if (rulerMoves(model)) clipRect { with(words) { drawRuler(state, 0f) } }
+        clipRect(top = ruler * density) {
+            eachClip(model, choice) { row, clip ->
+                drawClip(model, row, clip, state, choice, null, Part.Sheet)
+            }
+            with(marks) { for (i in model.rows.indices) drawCuts(model.rows[i], state) }
+            chosen(model, choice)?.let {
+                drawClip(model, model.rows[it.row], it, state, choice, null, Part.Sheet)
+            }
+        }
+    }
+
+    /** What follows the view or the playhead, drawn over the sheets in every frame. */
+    internal fun DrawScope.drawOver(model: TrackModel, state: TrackState, choice: TrackChoice) {
+        val ruler = model.look.ruler
+        val left = model.look.gutter * density
+        if (ruler > 0 && !rulerMoves(model)) {
+            clipRect(left = left) { with(words) { drawRuler(state, left) } }
+        }
+        clipRect(left = left, top = ruler * density) {
+            eachClip(model, choice) { row, clip ->
+                if (hasLabel(model, clip) || marksFollow(model, clip)) {
+                    drawClip(model, row, clip, state, choice, null, Part.Over)
+                }
+            }
+            chosen(model, choice)?.let {
+                drawClip(model, model.rows[it.row], it, state, choice, null, Part.Over)
+                if (model.look != TrackLook.Strip) {
+                    with(marks) { drawHandles(model.rows[it.row], it, state, null) }
+                }
+            }
+        }
+        drawFixed(model, state, choice)
+    }
+
+    private fun rulerMoves(model: TrackModel) = model.look.ruler > 0 && model.look.gutter == 0f
+
+    private fun hasLabel(model: TrackModel, track: TrackClip): Boolean {
+        val warning = track.missing || track.previewOnly
+        if (warning) return true
+        if (track.clip.isPicture || track.clip.type == ClipType.Audio) return false
+        return model.look == TrackLook.Tracks
+    }
+
+    /** Its keyframes light up at the playhead, or lie over its words. */
+    private fun marksFollow(model: TrackModel, track: TrackClip): Boolean =
+        track.keyframesUs.isNotEmpty() &&
+            (model.look != TrackLook.Tracks || hasLabel(model, track))
+
+    private inline fun eachClip(
+        model: TrackModel,
+        choice: TrackChoice,
+        draw: (TrackRow, TrackClip) -> Unit,
+    ) {
+        for (i in model.rows.indices) {
+            val row = model.rows[i]
+            for (n in row.clips.indices) {
+                val clip = row.clips[n]
+                if (clip.id != choice.selectedId) draw(row, clip)
+            }
+        }
+    }
+
+    private fun chosen(model: TrackModel, choice: TrackChoice): TrackClip? {
+        val id = choice.selectedId ?: return null
+        for (i in model.clips.indices) if (model.clips[i].id == id) return model.clips[i]
+        return null
+    }
+
+    /** The names at the left and the playhead: they stand while the clips run. */
+    private fun DrawScope.drawFixed(model: TrackModel, state: TrackState, choice: TrackChoice) {
+        val ruler = model.look.ruler
         gutter?.let { with(it) { draw(model, state, choice) } }
         val middle = state.middle * density
         drawLine(
@@ -140,6 +215,7 @@ class TrackPainter(
         state: TrackState,
         choice: TrackChoice,
         drag: TrackDrag?,
+        part: Part = Part.All,
     ) {
         val held = drag?.takeIf { it.clip.id == track.id }
         val moved = held != null && held.grab == Grab.Move
@@ -155,40 +231,35 @@ class TrackPainter(
         val selected = track.id == choice.selectedId
         val alpha = if (row.faint) 0.4f else 1f
         translate(left, top) {
-            clipPath(outline) {
-                drawRect(ground(model.project, track.clip), Offset.Zero, Size(width, height), alpha)
-                // What is trimmed away or brought back shifts the pictures with the edge.
-                val shift = (state.x(track.clip.startUs) - state.x(startUs)) * density
-                val from = if (held?.grab == Grab.TrimStart) shift else 0f
-                when {
-                    track.missing && !track.previewOnly -> Unit
-
-                    track.clip.isPicture ->
-                        drawFrames(model.project, track, state, from, left, width, height, alpha)
-
-                    track.clip.type == ClipType.Audio ->
-                        drawBars(model.project, track, state, from, left, width, height, alpha)
-
-                    track.clip.type == ClipType.Adjustment -> drawHatch(left, width, height)
+            val length = endUs - startUs
+            if (part == Part.Over) {
+                clipRect(right = width, bottom = height) {
+                    drawWords(model, row, track, left, width, height, length, selected)
                 }
-                drawBeats(track, state, startUs, height)
-                val named = model.look == TrackLook.Tracks || track.missing || track.previewOnly
-                if (named) with(words) { drawLabel(track, left, width, height, alpha) }
-                if (selected && !moved && row.kind == RowKind.Main &&
-                    named
-                ) {
-                    with(words) { drawLength(endUs - startUs, left, width) }
+            } else {
+                clipPath(outline) {
+                    // What is trimmed away or brought back shifts the pictures with the edge.
+                    val shift = (state.x(track.clip.startUs) - state.x(startUs)) * density
+                    val from = if (held?.grab == Grab.TrimStart) shift else 0f
+                    drawGround(model.project, track, state, from, left, width, height, alpha)
+                    drawBeats(track, state, startUs, height)
+                    if (part == Part.All) {
+                        val measured = selected && !moved
+                        drawWords(model, row, track, left, width, height, length, measured)
+                    }
                 }
             }
             val strokes = strokes?.takeIf { it.density == density }
                 ?: Strokes(density).also { strokes = it }
-            if (selected) {
+            if (selected && part != Part.Sheet) {
                 drawPath(outline, colors.accent, style = strokes.chosen)
-            } else if (track.id in choice.linked) {
+            } else if (!selected && part != Part.Over && track.id in choice.linked) {
                 drawPath(outline, colors.accent, style = strokes.linked)
             }
         }
         if (moved) return
+        val follows = selected || marksFollow(model, track)
+        if (part != Part.All && follows != (part == Part.Over)) return
         with(marks) {
             val y = if (model.look == TrackLook.Tracks) {
                 top + height - (keyframeRadius(selected) + 3) * density
@@ -196,6 +267,50 @@ class TrackPainter(
                 top + height / 2
             }
             drawKeyframes(track, state, y, selected, held)
+        }
+    }
+
+    /** The clip's colour and what it shows on it: its pictures, its sound or its stripes. */
+    private fun DrawScope.drawGround(
+        project: Project,
+        track: TrackClip,
+        state: TrackState,
+        from: Float,
+        left: Float,
+        width: Float,
+        height: Float,
+        alpha: Float,
+    ) {
+        drawRect(ground(project, track.clip), Offset.Zero, Size(width, height), alpha)
+        when {
+            track.missing && !track.previewOnly -> Unit
+
+            track.clip.isPicture ->
+                drawFrames(project, track, state, from, left, width, height, alpha)
+
+            track.clip.type == ClipType.Audio ->
+                drawBars(project, track, state, from, left, width, height, alpha)
+
+            track.clip.type == ClipType.Adjustment -> drawHatch(left, width, height)
+        }
+    }
+
+    /** The words on a clip, and the length of a chosen one: they stay in sight as it passes. */
+    private fun DrawScope.drawWords(
+        model: TrackModel,
+        row: TrackRow,
+        track: TrackClip,
+        left: Float,
+        width: Float,
+        height: Float,
+        durationUs: Long,
+        measured: Boolean,
+    ) {
+        if (model.look != TrackLook.Tracks && !track.missing && !track.previewOnly) return
+        val alpha = if (row.faint) 0.4f else 1f
+        with(words) {
+            drawLabel(track, left, width, height, alpha)
+            if (measured && row.kind == RowKind.Main) drawLength(durationUs, left, width)
         }
     }
 
@@ -318,6 +433,9 @@ class TrackPainter(
             drawCircle(colors.clip.beatMarker, 1.75f * density, Offset(x, height - 5 * density))
         }
     }
+
+    /** All of a clip, or the part of it that a sheet holds, or what is drawn over the sheets. */
+    private enum class Part { All, Sheet, Over }
 
     companion object {
         /** Between two clips that touch. */

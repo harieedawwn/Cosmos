@@ -29,7 +29,7 @@ internal class TrackMarks(private val colors: ClipraColors) {
         edge.diamond(r + 2 * density)
         for (i in track.keyframesUs.indices) {
             val time = track.keyframesUs[i]
-            val at = state.playheadUs()
+            val at = state.nowUs
             val dragged = held?.grab == Grab.Keyframe && held.fromUs == time
             val x = state.x(if (dragged) held.timeUs else time) * density
             if (x < -r || x > size.width + r) continue

@@ -74,13 +74,41 @@ class TrackState(
     /** Where the playhead stands. */
     val middle: Float get() = (look.gutter + size.width) / 2
 
-    fun x(timeUs: Long): Float = middle + (timeUs - playheadUs()) / 1_000_000f * dpPerSecond()
+    /** Set while a frame is drawn: the time and zoom are read once, not for every clip's edge. */
+    private var held = false
+    private var heldUs = 0L
+    private var heldDps = 0f
 
-    fun width(durationUs: Long): Float = durationUs / 1_000_000f * dpPerSecond()
+    val nowUs: Long get() = if (held) heldUs else playheadUs()
+    val dpNow: Float get() = if (held) heldDps else dpPerSecond()
 
-    fun time(x: Float): Long = playheadUs() + ((x - middle) / dpPerSecond() * 1_000_000).toLong()
+    /** Stands at [timeUs] and [dps] until [letGo], wherever the playhead goes. */
+    fun holdAt(timeUs: Long, dps: Float) {
+        heldUs = timeUs
+        heldDps = dps
+        held = true
+    }
 
-    fun duration(dp: Float): Long = (dp / dpPerSecond() * 1_000_000).toLong()
+    fun letGo() {
+        held = false
+    }
+
+    inline fun holding(draw: () -> Unit) {
+        holdAt(playheadUs(), dpPerSecond())
+        try {
+            draw()
+        } finally {
+            letGo()
+        }
+    }
+
+    fun x(timeUs: Long): Float = middle + (timeUs - nowUs) / 1_000_000f * dpNow
+
+    fun width(durationUs: Long): Float = durationUs / 1_000_000f * dpNow
+
+    fun time(x: Float): Long = nowUs + ((x - middle) / dpNow * 1_000_000).toLong()
+
+    fun duration(dp: Float): Long = (dp / dpNow * 1_000_000).toLong()
 
     /** The y of a row in the view. */
     fun y(top: Float): Float = look.ruler + top - scroll
