@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.adaptive.ProvideWindowLayout
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.feature.home.MainRoute
 import tech.idct.clipra.navigation.ClipraNavHost
 import javax.inject.Inject
@@ -32,6 +33,7 @@ class SmokeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        PreviewTuning.set(intent.getStringExtra("tune").orEmpty())
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             val nav = rememberNavController()

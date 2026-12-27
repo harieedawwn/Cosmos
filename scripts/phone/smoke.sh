@@ -15,11 +15,12 @@ APP=app.cosmos.editor.test
 REMOTE=/sdcard/Android/data/$APP/files
 WORK=app/build/smoke
 SECONDS_LONG=43
-note=""; report=yes; parts=""; trace=""; until=""
+note=""; report=yes; parts=""; tune=""; trace=""; until=""
 while [ $# -gt 0 ]; do case "$1" in
   --note) note=$2; shift 2 ;;
   --no-report) report=no; shift ;;
   --parts) parts=$2; report=no; shift 2 ;;   # see SmokeRun.run; "first" imports afresh
+  --tune) tune=$2; report=no; shift 2 ;;     # switches of PreviewTuning, for comparing
   --trace-until) until=$2; shift 2 ;;        # the trace ends when this row is there
   --trace) trace=$2; shift 2 ;;              # a system trace as text, for scripts/phone/trace.py
   *) echo "usage: scripts/phone/smoke.sh [--note TEXT] [--no-report]"; exit 2 ;;
@@ -60,7 +61,7 @@ rm -f $WORK/smoke.tsv $WORK/export.mp4
 if [ -n "$trace" ]; then
   "$adb" shell "atrace --async_start -c -b 65536 -a $APP sched freq gfx view video am >/dev/null 2>&1" </dev/null
 fi
-"$adb" shell am start -W -n $APP/tech.idct.clipra.smoke.SmokeActivity --es parts "'$parts'" </dev/null | grep -iE "error|exception" && exit 1
+"$adb" shell am start -W -n $APP/tech.idct.clipra.smoke.SmokeActivity --es parts "'$parts'" --es tune "'$tune'" </dev/null | grep -iE "error|exception" && exit 1
 started=$SECONDS
 stop_trace() { "$adb" exec-out atrace --async_stop </dev/null >"$trace"; until=""; traced=yes; }
 traced=no

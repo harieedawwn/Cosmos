@@ -52,4 +52,36 @@ object PreviewTuning {
         Quality.Sharp -> SHARP_SIDE
         Quality.Light -> LADDER_SIDES.last()
     }
+
+    /**
+     * Changes not measured on the phone yet, each off until its number improves. SmokeActivity's
+     * `--es tune` turns them on by name, and `scripts/phone/p02.sh --switches` measures each.
+     */
+    enum class Switch {
+        /** The timeline is drawn from sheets recorded beforehand, which only move while scrubbing. */
+        Sheets,
+
+        /** The transport's time is drawn from ready digits instead of composed. */
+        Clock,
+
+        /** A fast finger gets the filmstrip's picture first, and the real one after it. */
+        Strips,
+
+        /** A project's decoders open as it is tapped, beside its screen. */
+        Warm,
+    }
+
+    @Volatile
+    private var on: Set<Switch> = emptySet()
+
+    fun isOn(switch: Switch): Boolean = switch in on
+
+    /** Turns on the switches in [names], separated by commas, or all of them for `all`. */
+    fun set(names: String) {
+        on = if (names == "all") {
+            Switch.entries.toSet()
+        } else {
+            names.split(',').filter { it.isNotBlank() }.map { Switch.valueOf(it.trim()) }.toSet()
+        }
+    }
 }
