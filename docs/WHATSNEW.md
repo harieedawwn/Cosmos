@@ -1,6 +1,6 @@
 # Có gì mới
 
-## 0.1.3
+## 0.1.3 · 2026-12-27
 - Keyframe chạy ngay từ lần đầu: nút ghi rõ đang khóa gì, thêm keyframe cho màu và âm lượng, có nút tới keyframe trước và sau.
 - Kéo rồi thả về chỗ cũ không còn làm clip đứng im.
 
