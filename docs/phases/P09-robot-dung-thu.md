@@ -1,5 +1,5 @@
 Status: TODO
-Needs: P02, P07, P08
+Needs: P02, P10, P11, P12
 Touches: app/**, core/**, feature/**, ml/**, benchmark/**, scripts/**, docs/**
 Model: Opus 5.6 · low — fresh eyes that find and prove bugs on the phone; a new session, not the builder's
 Chain: no
@@ -17,7 +17,7 @@ Someone who did not build it proves on the OPPO that a real video can be made fr
 - First `scripts/feedback/pull.sh`: the user's own notes come before anything the robot finds.
 
 ## Done when
-- [ ] a scripted run by real touches, a screenshot after each step on one sheet: new project, 5 clips, split, reorder, speed, layer, title with keyframes in Effect, back to Edit, music, sound from a video, transition, auto colour, arrange the tools, export 1080p and 4K; no crash or freeze in the log
+- [ ] a scripted run by real touches, a screenshot after each step on one sheet: new project, 5 clips, split, reorder, speed, layer, title with keyframes in Effect, back to Edit, music, sound from a video, Mờ dần, auto colour, arrange the tools, export 1080p and 4K; no crash or freeze in the log
 - [ ] every `THỬ TRÊN MÁY` line in `docs/notes/` answered
 - [ ] 10 minutes of random touches in the editor without a crash
 - [ ] the app is killed at 10 random moments and twice during export: the project opens with everything but the last gesture

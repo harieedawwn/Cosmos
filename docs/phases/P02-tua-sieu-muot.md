@@ -48,3 +48,4 @@ On the OPPO A38, dragging the timeline feels glued to the finger, playback holds
 - Compatibility: 7 of 8 files play, scrub and export; 10-bit HEVC is refused at import, the phone has no decoder for it. Dragging an original without a proxy shows only 2 to 3 pictures.
 - Moving the video code out of `LayerCompositor` is in the same commit as the change, not one of its own.
 - Left: 1. stage (a) of scrubbing, cached thumbnails; 2. open the layers' decoders when a project is tapped; 3. measure again; 4. the `THỬ TRÊN MÁY` lines of P05 to P08, none of them run yet; 5. tick, DONE.
+- 2026-12-27, manager: the code of Left 1 and 2 goes to P12. What stays here is only for when the user gives the phone back: measure, the `THỬ TRÊN MÁY` lines, DONE.

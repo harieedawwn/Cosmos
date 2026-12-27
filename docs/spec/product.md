@@ -26,7 +26,7 @@ Like Premiere and After Effects inside one app. A switch at the top, **Edit | Ef
 | For | cutting, sound, text, colour, export | motion: layers, keyframes, curves, shapes, masks, blend |
 | Colour | orange | violet blue |
 | Timeline | one main track that closes its gaps, other tracks above it, sound below | one row per layer: name on the left, bar with its keyframes on the right |
-| Tools | Cắt, Âm thanh, Chữ, Layer, Màu, Hiệu ứng | Chuyển động, Shape, Mask, Blend, Effect |
+| Tools | Cắt, Âm thanh, Chữ, Layer, Màu, Chuyển cảnh | Chuyển động, Shape, Mask, Blend, Màu |
 
 - Both read and write the **same project document**. Nothing is converted, copied or rendered when switching. Selection, playhead, zoom and undo history stay.
 - Edit shows keyframes as small diamonds on the clip; tapping one opens it in Effect. "Mở Effect" in the petal menu does the same for a clip.
@@ -50,6 +50,11 @@ Good defaults, nothing locked. A beginner never needs the settings; someone who 
 ## Words
 Vietnamese, short, the words editors really use. Keep English where Vietnamese sounds forced: Edit, Effect, Layer, Keyframe, Mask, Blend, Shape, Filter, Curves, HSL. Never a literal translation such as "Lớp phủ chuyển sắc".
 
+## No ready-made looks
+The user saw the first set of effects, transitions and text templates and threw them out: they looked cheap. Cosmos gives good tools, not decoration.
+- Kept: a plain cut, Mờ dần and Qua màn đen between clips; own keyframes, curves, shapes, mask, blend; own colour, HSL, curves and imported LUTs.
+- Gone: decorative transitions, the effect list, text templates. Nothing of the kind comes back unless the user picks it from real examples first.
+
 ## First version
-Import several clips as main track or layers · trim, split, reorder, delete · extract sound from a video · text · music · speed · volume · one-tap auto colour, adjustments, HSL, curves, filters and LUT · transitions · keyframes with curves · mask and blend · background removal · 1080p and 4K export · Vietnamese and English.
+Import several clips as main track or layers · trim, split, reorder, delete · extract sound from a video · text · music · speed · volume · one-tap auto colour, adjustments, HSL, curves and LUT · two plain transitions · keyframes with curves · mask and blend · background removal · 1080p and 4K export · Vietnamese and English.
 Later: templates, community, cloud, iPhone. Not planned: 3D layers, cameras and 3D effects.
