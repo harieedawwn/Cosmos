@@ -125,11 +125,6 @@
     <string name="editor_keyframe_delete">Xóa keyframe</string>
     <!-- What a keyframe keeps while no panel is open: place, opacity, colour, volume and mask. -->
     <string name="editor_keyframe_all">Tất cả</string>
-    <!-- For screen readers: "Add keyframe" or "Delete keyframe", and of what. -->
-    <string name="editor_keyframe_of">%1$s: %2$s</string>
-    <string name="editor_keyframe_named">Keyframe · %1$s</string>
-    <string name="editor_keyframe_before">Keyframe trước</string>
-    <string name="editor_keyframe_after">Keyframe sau</string>
     <string name="editor_keyframe_marker">Keyframe</string>
     <string name="editor_keyframe_add_at">Thêm keyframe tại %1$s</string>
     <string name="editor_keyframe_delete_at">Xóa keyframe tại %1$s</string>

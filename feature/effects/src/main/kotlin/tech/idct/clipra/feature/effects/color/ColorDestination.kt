@@ -44,7 +44,13 @@ internal fun ColorDestination(onDone: () -> Unit, viewModel: ColorViewModel = hi
     LaunchedEffect(state.project) {
         live = null
         val project = state.project ?: return@LaunchedEffect
-        player.setProject(project, viewModel.playheadUs)
+        player.setProject(project, viewModel.state.value.playheadUs)
+    }
+    // Another keyframe: its own colour, not the one a slider left.
+    LaunchedEffect(state.playheadUs) {
+        live = null
+        player.dropLive(state.project)
+        if (player.hasProject) player.seekTo(state.playheadUs)
     }
     if (state.loaded && state.clip == null) {
         LaunchedEffect(Unit) { onDone() }
@@ -77,6 +83,8 @@ internal fun ColorDestination(onDone: () -> Unit, viewModel: ColorViewModel = hi
             onPaste = viewModel::paste,
             onImport = { pickLut.launch(arrayOf("*/*")) },
             onDismissError = viewModel::dismissImportError,
+            onKeyframe = viewModel::toggleKeyframe,
+            onSeek = viewModel::seek,
         ),
         preview = {
             VideoSurface(

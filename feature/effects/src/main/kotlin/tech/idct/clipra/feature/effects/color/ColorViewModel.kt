@@ -32,6 +32,7 @@ import tech.idct.clipra.core.model.colorAt
 import tech.idct.clipra.core.model.edit.KeyframeTarget
 import tech.idct.clipra.core.model.edit.PasteColor
 import tech.idct.clipra.core.model.edit.SetColor
+import tech.idct.clipra.core.model.edit.ToggleKeyframe
 import tech.idct.clipra.core.model.isKeyed
 import javax.inject.Inject
 
@@ -69,12 +70,13 @@ class ColorViewModel @Inject constructor(
     private val projectId: String? = savedState["projectId"]
     private val clipId: String? = savedState["clipId"]
 
-    /** Where the editor's playhead was; the preview looks at this moment. */
-    val playheadUs: Long = savedState["playheadUs"] ?: 0L
+    /** The moment shown and changed: the editor's playhead, until the user goes to a keyframe. */
+    private val playheadUs: Long get() = state.value.playheadUs
 
     private val library = LutLibrary.of(context)
     private var session: ProjectSession? = null
-    private val mutableState = MutableStateFlow(ColorUiState(playheadUs = playheadUs))
+    private val mutableState =
+        MutableStateFlow(ColorUiState(playheadUs = savedState["playheadUs"] ?: 0L))
 
     val state: StateFlow<ColorUiState> = mutableState.asStateFlow()
 
@@ -104,6 +106,15 @@ class ColorViewModel @Inject constructor(
         val clip = state.value.clip ?: return
         if (grade != state.value.grade) session?.edit(SetColor(clip.id, grade, playheadUs))
     }
+
+    /** A colour keyframe at the moment shown, or away with the one there (#21). */
+    fun toggleKeyframe() {
+        val clip = state.value.clip ?: return
+        session?.edit(ToggleKeyframe(clip.id, playheadUs, KeyframeTarget.Color))
+    }
+
+    /** Goes to [timeUs], a keyframe of the clip. */
+    fun seek(timeUs: Long) = mutableState.update { it.copy(playheadUs = timeUs) }
 
     fun reset() {
         val clip = state.value.clip ?: return

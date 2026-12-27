@@ -94,11 +94,14 @@ class ColorActions(
     val onPaste: () -> Unit,
     val onImport: () -> Unit,
     val onDismissError: () -> Unit = {},
+    /** The diamond, and the ways to the keyframes before and after. */
+    val onKeyframe: () -> Unit = {},
+    val onSeek: (timeUs: Long) -> Unit = {},
 )
 
 /**
  * The Color board (#28): the clip at the editor's playhead split into before and after (drag
- * the divider), and three tabs: Adjust (six sliders), HSL (eight hue ranges) and LUT (built-in
+ * the divider), its colour keyframes, and three tabs: Adjust (six sliders), HSL (eight hue ranges) and LUT (built-in
  * looks and imported `.cube` files, with strength). Auto, Reset and Paste to the other clips sit
  * at the bottom.
  */
@@ -156,6 +159,7 @@ fun ColorScreen(
             SplitOverlay(state, asset?.displaySize ?: Size(0, 0), split, actions.onSplit)
         },
         controls = { fill ->
+            ColorKeyframes(clip, state.playheadUs, actions)
             SegmentedControl(
                 segments = listOf(
                     Segment(stringResource(R.string.effects_color_tab_adjust)),

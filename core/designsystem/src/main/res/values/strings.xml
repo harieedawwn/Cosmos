@@ -22,4 +22,11 @@
     <string name="designsystem_accent_orchid">Orchid</string>
     <string name="designsystem_accent_sky">Sky</string>
     <string name="designsystem_accent_lilac">Lilac</string>
+    <string name="designsystem_keyframe_add">Add keyframe</string>
+    <string name="designsystem_keyframe_delete">Delete keyframe</string>
+    <!-- For screen readers: "Add keyframe" or "Delete keyframe", and of what. -->
+    <string name="designsystem_keyframe_of">%1$s: %2$s</string>
+    <string name="designsystem_keyframe_named">Keyframe · %1$s</string>
+    <string name="designsystem_keyframe_before">Previous keyframe</string>
+    <string name="designsystem_keyframe_after">Next keyframe</string>
 </resources>

@@ -19,4 +19,11 @@
     <string name="designsystem_accent_orchid">Tím lan</string>
     <string name="designsystem_accent_sky">Xanh trời</string>
     <string name="designsystem_accent_lilac">Tím hồng</string>
+    <string name="designsystem_keyframe_add">Thêm keyframe</string>
+    <string name="designsystem_keyframe_delete">Xóa keyframe</string>
+    <!-- For screen readers: "Add keyframe" or "Delete keyframe", and of what. -->
+    <string name="designsystem_keyframe_of">%1$s: %2$s</string>
+    <string name="designsystem_keyframe_named">Keyframe · %1$s</string>
+    <string name="designsystem_keyframe_before">Keyframe trước</string>
+    <string name="designsystem_keyframe_after">Keyframe sau</string>
 </resources>
