@@ -14,7 +14,7 @@
 2. **Nothing is ever lost.** Every edit is on disk within 1 s. Killing the app at any moment loses at most the last gesture.
 3. **Few tools, then depth.** The bar shows six tools. More lives one hold away (petal menu) or one tap away. No screen shows a control that does nothing for the current selection.
 4. **Petal menu is the signature.** Hold a clip: six petals open under the thumb. Slide to one and let go. Tapping works too. The order never changes, so the hand learns it.
-5. **One value, two depths.** A slider sets a value. The diamond beside it turns the same value into keyframes. Curves start from four named shapes, handles are optional.
+5. **One value, two depths.** A slider sets a value. The diamond above it turns the same value into keyframes and says which value it keys: what the open panel changes, or everything the clip has while none is open. From the first keyframe on, a change anywhere else adds the next one; the keyframes before and after are one tap away, and what a control shows is the value at the playhead. Curves start from four named shapes, handles are optional.
 6. **Honest export.** Real size and time before starting. Nothing blocks at the end. No watermark, no account.
 7. **No tutorial.** The app opens on the projects, with no welcome screen. If a screen needs a hint, the screen is wrong.
 

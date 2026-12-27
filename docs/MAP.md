@@ -18,7 +18,9 @@
 | `feature/editor/…/tools/`, `…/panel/` | lists of tools, groups and petals; the pad panels under them |
 | `feature/editor/…/frame/` | how preview, line and timeline share the screen |
 | `feature/editor/…/arrange/`, `…/find/` | putting the tools in one's own order; Tìm lệnh |
+| `feature/editor/…/keys/` | the keyframe row: the diamond and the ways to the keyframes beside it |
 | `feature/editor/…/mine/` | quick hands: finger taps, copying a look, the last panel, jumping between cuts |
 | `ml/*` | on-device captions, cutout, translation |
+| `scripts/emulator/` | the Android emulator for proving behaviour without the phone: start it, touch the app by its words |
 | `benchmark/`, `scripts/` | measurements, checks, setup; `scripts/release/apk.sh` makes the APK with the next number; `scripts/feedback/pull.sh` brings testers' notes to `docs/INBOX.md` |
 | `reference/` | other people's code to learn from, never compiled |
