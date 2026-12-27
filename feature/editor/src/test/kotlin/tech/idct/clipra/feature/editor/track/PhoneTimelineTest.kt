@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -28,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import tech.idct.clipra.core.designsystem.ClipraTheme
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.model.edit.Edge
 import tech.idct.clipra.feature.editor.EditorCallbacks
 import tech.idct.clipra.feature.editor.EditorScreen
@@ -230,6 +233,19 @@ class PhoneTimelineTest {
         composesNothing(at(118 + 136 + 88 + 12f, 24 + 3 * 44 + 18))
     }
 
+    /** With the switches of P12 not even the clock. */
+    @Test
+    fun notEvenTheClockComposesWithReadyPictures() {
+        PreviewTuning.set("Sheets,Clock")
+        composesNothing(at(195 + 88 + 12f, PhoneScene.MAIN_Y), clock = 0)
+        // A screen reader hears the time once it stands still.
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag("timecode").assertTextEquals(clockTenths(playhead))
+    }
+
+    @After
+    fun switchesOff() = PreviewTuning.set("")
+
     private fun at(x: Float, y: Int) = x to y
 
     /** The middle of row [row] in Effect. */
@@ -301,7 +317,7 @@ class PhoneTimelineTest {
     }
 
     @OptIn(InternalComposeTracingApi::class)
-    private fun composesNothing(edge: Pair<Float, Int>) {
+    private fun composesNothing(edge: Pair<Float, Int>, clock: Int? = null) {
         show("middle")
         val (x, y) = edge
         val composed = mutableListOf<String>()
@@ -337,8 +353,10 @@ class PhoneTimelineTest {
                 repeat(30) { moveBy(Offset(2.dp.toPx(), 0f), delayMillis = 16) }
             }
             // Only the clock's text, ten times a second of the video.
-            val scrubbing = composed.filter { "feature.editor" in it }
-                .filterNot { "PlayheadTime" in it || "(TransportTime.kt" in it }
+            val (time, scrubbing) = composed.filter { "feature.editor" in it }
+                .partition { "PlayheadTime" in it || "(TransportTime.kt" in it }
+            println("the clock composed ${time.size} times in 30 moves")
+            if (clock != null) assertEquals("the clock", clock, time.size)
             touch { up() }
             assertTrue("it scrubbed", abs(playhead - before) > 1_000_000)
             assertEquals("while scrubbing", emptyList<String>(), scrubbing)

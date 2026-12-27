@@ -75,6 +75,8 @@ internal fun TimeAndTotal(
     total: String,
     modifier: Modifier = Modifier,
     timeWeight: FontWeight? = null,
+    /** Shows the time in place of a text, in the style it is given; [time] is then its room. */
+    drawnTime: (@Composable (TextStyle) -> Unit)? = null,
 ) {
     val colors = ClipraTheme.colors
     val style = transportTextStyle()
@@ -89,18 +91,25 @@ internal fun TimeAndTotal(
             maxWidth = constraints.maxWidth,
             maxHeight = constraints.maxHeight,
         )
+        val playhead: @Composable () -> Unit = {
+            if (drawnTime != null) {
+                drawnTime(strong.copy(color = colors.textPrimary))
+            } else {
+                OneLine(time, strong, colors.textPrimary, "timecode")
+            }
+        }
         when (form) {
             TimeForm.Inline -> Row(horizontalArrangement = Arrangement.spacedBy(TIME_GAP.dp)) {
-                OneLine(time, strong, colors.textPrimary, "timecode")
+                playhead()
                 OneLine(total, style, colors.textTertiary, "duration")
             }
 
             TimeForm.Stacked -> Column {
-                OneLine(time, strong, colors.textPrimary, "timecode")
+                playhead()
                 OneLine(total, style, colors.textTertiary, "duration")
             }
 
-            TimeForm.TimeOnly -> OneLine(time, strong, colors.textPrimary, "timecode")
+            TimeForm.TimeOnly -> playhead()
 
             TimeForm.None -> Unit
         }
