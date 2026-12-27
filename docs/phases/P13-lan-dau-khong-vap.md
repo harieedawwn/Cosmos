@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-27T06:41Z
 Needs: P10, P11
 Touches: feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/keys/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/layers/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/tools/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorBench.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPanelActions.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorViewModel.kt, feature/editor/src/test/**, feature/editor/src/main/res/**, feature/effects/**, feature/text/**
 Model: Opus 5.6 · low — small known things in the editor that touch tests prove
