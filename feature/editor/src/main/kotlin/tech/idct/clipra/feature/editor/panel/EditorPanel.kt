@@ -60,7 +60,9 @@ enum class EditorPanel(
     Volume(keys = KeyframeTarget.Volume),
     Speed,
     Motion(whole = true, onPicture = true, keys = KeyframeTarget.Transform),
-    Shape(onPicture = true),
+
+    /** Its own values have none; its place, which a finger changes meanwhile, does. */
+    Shape(onPicture = true, keys = KeyframeTarget.Transform),
     Blend(onPicture = true, keys = KeyframeTarget.Opacity),
     Color(onPicture = true, keys = KeyframeTarget.Color),
 }

@@ -60,9 +60,6 @@ import tech.idct.clipra.core.model.MediaRef
 import tech.idct.clipra.core.model.Project
 import tech.idct.clipra.core.model.Speed
 import tech.idct.clipra.core.model.Stabilization
-import tech.idct.clipra.core.model.TextColors
-import tech.idct.clipra.core.model.TextFonts
-import tech.idct.clipra.core.model.TextSpec
 import tech.idct.clipra.core.model.VoiceCleanup
 import tech.idct.clipra.core.model.VoiceEngine
 import tech.idct.clipra.core.model.colorAt
@@ -70,7 +67,6 @@ import tech.idct.clipra.core.model.edit.AddAdjustment
 import tech.idct.clipra.core.model.edit.AddClip
 import tech.idct.clipra.core.model.edit.AddLayer
 import tech.idct.clipra.core.model.edit.AddSound
-import tech.idct.clipra.core.model.edit.AddText
 import tech.idct.clipra.core.model.edit.CopiedClips
 import tech.idct.clipra.core.model.edit.CutClip
 import tech.idct.clipra.core.model.edit.DeleteClip
@@ -785,32 +781,6 @@ class EditorViewModel @Inject constructor(
 
     fun setCell(clipId: String, cell: Int?) = edit(SetCell(clipId, cell))
 
-    /**
-     * Adds text saying [words] at the playhead, for three seconds, over the video; returns its
-     * clip id, or null when it couldn't be added.
-     */
-    fun addText(words: String): String? {
-        val project = state.value.project ?: return null
-        val start = state.value.playheadUs.coerceIn(0, maxOf(0, project.durationUs))
-        val clip = Clip(
-            id = randomId(),
-            type = ClipType.Text,
-            startUs = start,
-            durationUs = TEXT_DURATION_US,
-            text = TextSpec(
-                text = words,
-                font = TextFonts.BRICOLAGE,
-                weight = 800,
-                size = 0.08f,
-                color = TextColors.WHITE,
-            ),
-        )
-        val session = session ?: return null
-        val refused = session.edit(AddText(clip)) ?: return clip.id
-        mutableState.update { it.copy(message = refused.toMessage()) }
-        return null
-    }
-
     /** Selects the clip [layerId] shows at the playhead, if any. */
     fun selectOnLayer(layerId: String) {
         val project = state.value.project ?: return
@@ -866,6 +836,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             // A share is imported as the editor opens: the project comes first.
             state.first { it.loaded }
+            val before = session?.project
             for (uri in uris) {
                 val asset = try {
                     importMedia(uri, shared)
@@ -885,6 +856,9 @@ class EditorViewModel @Inject constructor(
                     else -> Place.Free
                 }
                 edit { project -> place(project, asset, now, to, mine.now) }
+            }
+            if (!thenCaptions && !soundOnly) {
+                session?.project?.addedSince(before, state.value.playheadUs, above)?.let(::choose)
             }
             // The session has every edit already; the state's project can follow a moment later.
             val sound = session?.project?.hasSound == true
@@ -1001,6 +975,10 @@ class EditorViewModel @Inject constructor(
         state.value.selectedClipId?.let { edit(command(it)) }
     }
 
+    /** Chooses [clipId], which was just added; a link being made is let go of. */
+    internal fun choose(clipId: String) =
+        mutableState.update { it.copy(selectedClipId = clipId, linkingFrom = null) }
+
     /** Whether the project has [clipId] by now, also when [state] is still behind. */
     internal fun has(clipId: String): Boolean = session?.project?.findClip(clipId) != null
 
@@ -1037,7 +1015,6 @@ class EditorViewModel @Inject constructor(
     }
 
     private companion object {
-        const val TEXT_DURATION_US = 3_000_000L
         const val METER_INTERVAL_MS = 50L
 
         /** About two seconds of levels on the meter. */

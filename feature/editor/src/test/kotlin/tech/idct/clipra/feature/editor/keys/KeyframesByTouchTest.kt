@@ -36,6 +36,7 @@ import tech.idct.clipra.core.engine.render.DrawnValues
 import tech.idct.clipra.core.engine.render.MediaResolver
 import tech.idct.clipra.core.engine.render.ProjectRender
 import tech.idct.clipra.core.engine.render.drawn
+import tech.idct.clipra.core.model.Animation
 import tech.idct.clipra.core.model.Clip
 import tech.idct.clipra.core.model.ClipType
 import tech.idct.clipra.core.model.Keyframe
@@ -155,7 +156,7 @@ class KeyframesByTouchTest {
     fun aGestureThatChangesNothingLeavesNothingFrozen() {
         val moving = Keyframed(
             Transform(),
-            listOf(Keyframe(FROM, Transform(x = -0.2f)), Keyframe(TO, Transform(x = 0.25f))),
+            listOf(Keyframe(FROM, Transform(x = -0.2f)), Keyframe(TO, Transform())),
         )
         val editor = open(
             project.copy(
@@ -165,6 +166,73 @@ class KeyframesByTouchTest {
                 },
             ),
         )
+        val host = showPreview(editor)
+        val loaded = editor.project
+        editor.choose("title")
+        editor.goTo(TO)
+        compose.waitUntil(5_000) { host.player.drawn("title", TO) != null }
+
+        compose.onNodeWithTag("transform-overlay").performTouchInput {
+            // Away and back to the middle, where the picture snaps to exactly where it was.
+            val eighth = Offset(width / 8f, 0f)
+            down(center)
+            moveBy(-eighth)
+            moveBy(-eighth)
+            moveBy(eighth)
+            // The way it took before the drag began doesn't count.
+            moveBy(eighth - Offset(viewConfiguration.touchSlop, 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(loaded, editor.project)
+
+        editor.goTo(FROM)
+        assertEquals(-0.2f, host.player.drawn("title", FROM)!!.transform.x, 1e-4f)
+        assertEquals(null, host.liveTransform)
+        compose.runOnIdle { host.player.release() }
+    }
+
+    /** A title that fades in is drawn in many pieces, which all follow the finger (P13). */
+    @Test
+    fun aTitleThatFadesInFollowsTheFinger() {
+        val editor = open(
+            project.copy(
+                layers = project.layers.takeLast(1).map { layer ->
+                    layer.copy(
+                        clips = layer.clips.map {
+                            it.copy(animation = Animation(enter = "fade", exit = "fade"))
+                        },
+                    )
+                },
+            ),
+        )
+        val host = showPreview(editor)
+        editor.choose("title")
+        // While it comes in, in the middle, and while it goes out.
+        listOf(200_000L, MIDDLE, END - 200_000L).forEach { at ->
+            editor.goTo(at)
+            compose.waitUntil(5_000) { host.player.drawn("title", at) != null }
+            val before = host.player.drawn("title", at)!!.transform.x
+            compose.onNodeWithTag("transform-overlay").performTouchInput {
+                down(center)
+                repeat(5) { moveBy(Offset(width / 20f, 0f)) }
+            }
+            // The player may be building the project once more; the finger's next step is drawn.
+            compose.waitUntil(5_000) {
+                compose.onNodeWithTag("transform-overlay")
+                    .performTouchInput { moveBy(Offset(1f, 0f)) }
+                host.player.drawn("title", at)!!.transform == host.liveTransform
+            }
+            val drawn = host.player.drawn("title", at)!!.transform
+            assertTrue("at $at from $before to ${drawn.x}", drawn.x > before + 0.05f)
+            compose.onNodeWithTag("transform-overlay").performTouchInput { cancel() }
+            compose.waitForIdle()
+        }
+        compose.runOnIdle { host.player.release() }
+    }
+
+    /** Only the preview's handles on the title, with the player that would draw it. */
+    private fun showPreview(editor: RealEditor): EditorHost {
         val context: Context = ApplicationProvider.getApplicationContext()
         val host = EditorHost(editor.viewModel, PreviewPlayer(context, editor.cache))
         val loaded = editor.awaitState { true }.project!!
@@ -177,27 +245,7 @@ class KeyframesByTouchTest {
                 }
             }
         }
-        editor.choose("title")
-        editor.goTo(TO)
-        compose.waitUntil(5_000) { host.player.drawn("title", TO) != null }
-
-        compose.onNodeWithTag("transform-overlay").performTouchInput {
-            // An eighth of the picture at a time, which adds up to nothing without rounding.
-            val eighth = Offset(width / 8f, 0f)
-            down(center)
-            moveBy(-eighth)
-            moveBy(-eighth)
-            moveBy(eighth)
-            moveBy(eighth)
-            up()
-        }
-        compose.waitForIdle()
-        assertEquals(loaded, editor.project)
-
-        editor.goTo(FROM)
-        assertEquals(-0.2f, host.player.drawn("title", FROM)!!.transform.x, 1e-4f)
-        assertEquals(null, host.liveTransform)
-        compose.runOnIdle { host.player.release() }
+        return host
     }
 
     /** The diamond at [FROM] with one change, then at [TO] only another change. */

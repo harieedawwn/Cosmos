@@ -65,6 +65,9 @@ internal suspend fun PointerInputScope.transformGestures(
         var changed = false
         // Two fingers that come and go undo; what they move meanwhile doesn't count.
         val tap = FingerTap(viewConfiguration.touchSlop, down.uptimeMillis)
+        val begin = GestureStart(viewConfiguration.touchSlop)
+        val snapX = Snap(SNAP.toPx())
+        val snapY = Snap(SNAP.toPx())
         var ignored = false
         do {
             val event = awaitPointerEvent()
@@ -73,21 +76,26 @@ internal suspend fun PointerInputScope.transformGestures(
             if (ignored) continue
             val pressed = event.changes.count { it.pressed }
             if (grab == null && pressed >= 2 && mode == OverlayMode.Transform) grab = Grab.Picture
-            val position = event.changes.first().position
+            if (grab == null || !begin.on(event)) continue
+            if (begin.justNow) {
+                // A picture already in the middle leaves it along the finger's way at once.
+                snapX.start(start.x * box.width, freed = begin.isAlong(begin.over.x))
+                snapY.start(start.y * box.height, freed = begin.isAlong(begin.over.y))
+            }
+            // Where the finger would be had the gesture begun without the slop.
+            val position = event.changes.first().position - begin.slop
             result = when (val held = grab) {
-                null -> result
-
                 Grab.Picture -> {
-                    val pan = event.calculatePan()
+                    val pan = if (begin.justNow) begin.over else event.calculatePan()
                     x += pan.x / box.width
                     y += pan.y / box.height
-                    scale = (scale * event.calculateZoom()).coerceIn(MIN_SCALE, MAX_SCALE)
-                    rotation += event.calculateRotation()
-                    val snapX = SNAP.toPx() / box.width
-                    val snapY = SNAP.toPx() / box.height
+                    if (!begin.justNow) {
+                        scale = (scale * event.calculateZoom()).coerceIn(MIN_SCALE, MAX_SCALE)
+                        rotation += event.calculateRotation()
+                    }
                     start.copy(
-                        x = if (abs(x) < snapX) 0f else x,
-                        y = if (abs(y) < snapY) 0f else y,
+                        x = snapX.at(x * box.width) / box.width,
+                        y = snapY.at(y * box.height) / box.height,
                         scale = scale,
                         rotation = snapAngle(rotation),
                     )
@@ -106,11 +114,14 @@ internal suspend fun PointerInputScope.transformGestures(
                 }
 
                 is Grab.CropCorner -> {
-                    val to = ClipGeometry.toSource(start, area, source, box.frame(position))
+                    // The corner itself, however far beside it the finger came down.
+                    val corner = box.view(ClipGeometry.corners(start, area, source)[held.index])
+                    val at = box.frame(position + corner - down.position)
+                    val to = ClipGeometry.toSource(start, area, source, at)
                     crop(start, held.index, to)
                 }
             }
-            if (grab != null) event.changes.forEach { if (it.positionChanged()) it.consume() }
+            event.changes.forEach { if (it.positionChanged()) it.consume() }
             if (changed || result != start) {
                 changed = true
                 onChange(result)

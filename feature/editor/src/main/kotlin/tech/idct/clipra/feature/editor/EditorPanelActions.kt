@@ -1,13 +1,6 @@
 package tech.idct.clipra.feature.editor
 
-import tech.idct.clipra.core.model.Clip
-import tech.idct.clipra.core.model.ClipType
-import tech.idct.clipra.core.model.Project
-import tech.idct.clipra.core.model.ShapeKind
-import tech.idct.clipra.core.model.ShapeSpec
-import tech.idct.clipra.core.model.edit.AddShape
 import tech.idct.clipra.core.model.edit.SetShape
-import tech.idct.clipra.core.model.edit.randomId
 import tech.idct.clipra.feature.editor.panel.ColorActions
 import tech.idct.clipra.feature.editor.panel.MotionActions
 import tech.idct.clipra.feature.editor.panel.PanelActions
@@ -41,22 +34,3 @@ internal fun panelActions(host: EditorHost): PanelActions {
         ),
     )
 }
-
-/** Adds a [kind] of shape at the playhead, over everything, and chooses it. */
-internal fun EditorViewModel.addShape(kind: ShapeKind): Boolean {
-    val project = state.value.project ?: return false
-    val clip = Clip(
-        id = randomId(),
-        type = ClipType.Shape,
-        startUs = state.value.playheadUs.coerceIn(0, maxOf(0, project.durationUs)),
-        durationUs = SHAPE_US,
-        shape = ShapeSpec.new(kind),
-    )
-    edit(AddShape(clip))
-    // The session has the edit at once; the state follows a moment later.
-    if (!has(clip.id)) return false
-    select(clip.id)
-    return true
-}
-
-private const val SHAPE_US = 3_000_000L
