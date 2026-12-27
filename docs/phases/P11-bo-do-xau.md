@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-27T04:11Z
+Status: DONE
 Needs: P08
 Touches: feature/effects/**, feature/text/**, feature/home/**, app/**, core/model/src/main/kotlin/tech/idct/clipra/core/model/Transitions.kt, core/model/src/main/kotlin/tech/idct/clipra/core/model/Filters.kt, core/model/src/main/kotlin/tech/idct/clipra/core/model/TextTemplates.kt, core/model/src/main/kotlin/tech/idct/clipra/core/model/Animations.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/Shaders.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/transitions/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/EffectsPanel.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/EffectKinds.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/panel/EffectPictures.kt, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/tools/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/find/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/arrange/**, scripts/release/**
 Model: Opus 5.6 · low — removal across modules that the compiler and tests check
@@ -38,5 +38,5 @@ The user finds the effects, transitions and templates ugly and wants them gone. 
 - APK (`daily`): 61,135,063 bytes before, 60,899,211 after. Most of what went was in `reference/`, which never shipped.
 - `OldProjectExportTest` on the emulator: a schema 2 project with a cube transition, a mono effect and a neon text opens and exports.
 - `ExportScreenRestoreTest` and `FeedbackStoreTest`: 10 of 10. Causes in the notes.
-- `scripts/release/apk.sh` made `C:/dev/apk/Cosmos-0.1.2.apk`, manifest 0.1.2.
+- `scripts/release/apk.sh` made `C:/dev/apk/Cosmos-0.1.2.apk`, manifest 0.1.2. Home and Settings read the number from the installed manifest; not seen on a screen from this file, because it is arm only and the emulator is x86.
 - The LUT golden test fails on the emulator by the same numbers as before this phase.
