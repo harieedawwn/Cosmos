@@ -48,7 +48,6 @@ internal class ScrubQueue(
         lost = 0
         val stage = firstStage(timeUs)
         if (!underWay) return start(timeUs, stage)
-        if (!PreviewTuning.isOn(PreviewTuning.Switch.Fresh)) return
         // The compositor may draw twice for one request: the second picture is of the new position.
         this.stage = stage
         aim(timeUs, stage)

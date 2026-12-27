@@ -61,13 +61,11 @@ object PreviewTuning {
     }
 
     /**
-     * Changes not measured on the phone yet, each off until its number improves. SmokeActivity's
-     * `--es tune` turns them on by name, and `scripts/phone/p02.sh --switches` measures each.
+     * Changes not measured on the phone yet, each off until its number improves; none now.
+     * SmokeActivity's `--es tune` turns them on by name, and `scripts/phone/p02.sh --switches NAME`
+     * measures one.
      */
-    enum class Switch {
-        /** A picture begun while the finger moves is of its newest position. */
-        Fresh,
-    }
+    enum class Switch
 
     @Volatile
     private var on: Set<Switch> = emptySet()

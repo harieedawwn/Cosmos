@@ -32,7 +32,6 @@ SWITCH_ROWS = ROWS + [
     ('Finger stops, 3 layers, exact and no key frame, ms', 'stop_3layers_exact_ms', None, False),
     ('Timeline, longest gap ms', 'timeline_longest_gap_ms', None, False),
 ]
-SWITCHES = [('on', 'Fresh'), ('on-again', 'Fresh')]
 
 
 def sections(path):
@@ -75,14 +74,14 @@ def unfinished(of):
     return ['', 'Runs that did not finish: ' + '; '.join(failed) + '.'] if failed else []
 
 
-def switches(runs, of):
+def switches(runs, of, switch):
     device = of.get('device', {})
     out = ['# The switches of PreviewTuning', '',
            f"{device.get('ro.product.brand', '?')} {device.get('ro.product.model', '?')}, commit "
            f"{device.get('commit', '?')}. Made by `scripts/phone/p02.sh --switches`; medians of 5. "
            'Off is measured at the start and at the end; better means better than both by over 5 %.', '',
            '| Switch | What | Off | Off again | On | Better |', '|---|---|---|---|---|---|']
-    for step, switch in SWITCHES:
+    for step in ('on', 'on-again'):
         for name, key, _, more in SWITCH_ROWS:
             offs = [number(of.get(run, {}), key) for run in ('off', 'off-again')]
             on = number(of.get(step, {}), key)
@@ -102,7 +101,7 @@ def main():
     runs = Path(sys.argv[1])
     of = {p.stem: read(p) for p in runs.glob('*.tsv')}
     if '--switches' in sys.argv:
-        return switches(runs, of)
+        return switches(runs, of, sys.argv[-1])
     before, after, device = of.get('before', {}), of.get('after', {}), of.get('device', {})
     out = [
         '# P02: before and after', '',

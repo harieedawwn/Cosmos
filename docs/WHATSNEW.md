@@ -1,6 +1,9 @@
 # Có gì mới
 
 ## 0.1.4
+- Kéo timeline bám tay hơn: hình luôn lấy vị trí mới nhất, dừng tay là thấy đúng khung nhanh gần gấp đôi khi có nhiều lớp.
+- Mở dự án nhanh hơn, khoảng 0,6 giây là có hình.
+- Timeline và đồng hồ trượt đều hơn khi kéo.
 - Chữ, hình hay ảnh vừa thêm được chọn sẵn, đặt keyframe được ngay.
 - Màn Màu có nút keyframe, kèm nút tới keyframe trước và sau.
 - Chạm nhẹ lên hình không còn làm clip xê dịch, kéo thì đi êm từ đầu.

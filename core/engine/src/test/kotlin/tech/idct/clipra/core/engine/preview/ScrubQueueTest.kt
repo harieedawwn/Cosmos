@@ -111,7 +111,6 @@ class ScrubQueueTest {
     /** Media3 draws twice for one request: the second picture must not be of the old position. */
     @Test
     fun aPictureBegunWhileTheFingerMovesIsOfTheNewestPosition() {
-        PreviewTuning.set("Fresh")
         queue.request(1)
         queue.onDrawn(1)
         queue.request(2)
@@ -119,7 +118,6 @@ class ScrubQueueTest {
 
         assertEquals(3 * PreviewTuning.FAST_US to ScrubStage.Near, aimed)
         assertEquals("Still one request", listOf(1L, 2L), asked)
-        PreviewTuning.set("")
     }
 
     @Test
