@@ -105,11 +105,12 @@ class PreviewPlayer internal constructor(
 
     /** The positions a finger drags through while paused; the player follows once it is still. */
     private val scrub = ScrubQueue(
-        draw = { timeUs, stage ->
+        // The time last: the compositor reads it first, so it never has it with an older stage.
+        aim = { timeUs, stage ->
             live.scrubNear = stage == ScrubStage.Near
             live.scrubUs = timeUs
-            player.experimentalRedrawLastFrame()
         },
+        draw = { player.experimentalRedrawLastFrame() },
         settle = {
             follow()
             if (!player.playWhenReady) traffic.idle(this)
@@ -340,7 +341,6 @@ class PreviewPlayer internal constructor(
 
     /** The layers' videos at [timeUs] share one chip: the more, the sooner a key frame has to do. */
     private fun fastUs(timeUs: Long): Long {
-        if (!PreviewTuning.isOn(PreviewTuning.Switch.Short)) return PreviewTuning.FAST_US
         val videos = project?.layers.orEmpty().filterNot { it.hidden }
             .sumOf { layer ->
                 layer.clips.count { it.type == ClipType.Video && it.contains(timeUs) }

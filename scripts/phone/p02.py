@@ -32,7 +32,7 @@ SWITCH_ROWS = ROWS + [
     ('Finger stops, 3 layers, exact and no key frame, ms', 'stop_3layers_exact_ms', None, False),
     ('Timeline, longest gap ms', 'timeline_longest_gap_ms', None, False),
 ]
-SWITCHES = [('on', 'Short'), ('on-again', 'Short')]
+SWITCHES = [('on', 'Fresh'), ('on-again', 'Fresh')]
 
 
 def sections(path):

@@ -57,9 +57,9 @@ step() {  # name, parts, [until this row, with a trace], [switches that are on]
 if [ -n "$kind" ]; then
   # Off and on in turns: a switch has to beat both times without it, the phone varies that much.
   step off scrub1,scrub3
-  step on scrub1,scrub3 "" Short
+  step on scrub1,scrub3 "" Fresh
   step off-again scrub1,scrub3
-  step on-again scrub1,scrub3 "" Short
+  step on-again scrub1,scrub3 "" Fresh
   table; exit
 fi
 

@@ -10,15 +10,17 @@ class ScrubQueueTest {
     private val asked = mutableListOf<Long>()
     private val stages = mutableListOf<ScrubStage>()
     private val near get() = stages.map { it == ScrubStage.Near }
+    private var aimed: Pair<Long, ScrubStage>? = null
     private var fastUs = PreviewTuning.FAST_US
     private val settled = mutableListOf<Long>()
     private val timers = mutableListOf<Pair<Long, () -> Unit>>()
     private var nowMs = 0L
 
     private val queue = ScrubQueue(
-        draw = { timeUs, stage ->
-            asked += timeUs
-            stages += stage
+        aim = { timeUs, stage -> aimed = timeUs to stage },
+        draw = {
+            asked += aimed!!.first
+            stages += aimed!!.second
         },
         settle = { settled += it },
         after = { delayMs, task -> timers += nowMs + delayMs to task },
@@ -104,6 +106,20 @@ class ScrubQueueTest {
         queue.request(2 * PreviewTuning.FAST_US)
 
         assertEquals(listOf(false, true), near)
+    }
+
+    /** Media3 draws twice for one request: the second picture must not be of the old position. */
+    @Test
+    fun aPictureBegunWhileTheFingerMovesIsOfTheNewestPosition() {
+        PreviewTuning.set("Fresh")
+        queue.request(1)
+        queue.onDrawn(1)
+        queue.request(2)
+        queue.request(3 * PreviewTuning.FAST_US)
+
+        assertEquals(3 * PreviewTuning.FAST_US to ScrubStage.Near, aimed)
+        assertEquals("Still one request", listOf(1L, 2L), asked)
+        PreviewTuning.set("")
     }
 
     @Test

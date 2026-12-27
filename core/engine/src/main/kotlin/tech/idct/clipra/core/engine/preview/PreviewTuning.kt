@@ -65,8 +65,8 @@ object PreviewTuning {
      * `--es tune` turns them on by name, and `scripts/phone/p02.sh --switches` measures each.
      */
     enum class Switch {
-        /** A moving finger's pictures take a few frames of each video at most, and more layers sooner. */
-        Short,
+        /** A picture begun while the finger moves is of its newest position. */
+        Fresh,
     }
 
     @Volatile

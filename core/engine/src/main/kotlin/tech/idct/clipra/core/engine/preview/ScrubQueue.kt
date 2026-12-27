@@ -21,7 +21,9 @@ enum class ScrubStage {
  * one thread; [after] runs a task on that thread later.
  */
 internal class ScrubQueue(
-    private val draw: (timeUs: Long, stage: ScrubStage) -> Unit,
+    /** Says which moment the next picture is of. */
+    private val aim: (timeUs: Long, stage: ScrubStage) -> Unit,
+    private val draw: () -> Unit,
     private val settle: (timeUs: Long) -> Unit,
     private val after: (delayMs: Long, task: () -> Unit) -> Unit,
     /** How far from the last picture a moment is too far for an exact one at once. */
@@ -44,7 +46,12 @@ internal class ScrubQueue(
         if (timeUs == latestUs) return
         latestUs = timeUs
         lost = 0
-        if (!underWay) start(timeUs, firstStage(timeUs))
+        val stage = firstStage(timeUs)
+        if (!underWay) return start(timeUs, stage)
+        if (!PreviewTuning.isOn(PreviewTuning.Switch.Fresh)) return
+        // The compositor may draw twice for one request: the second picture is of the new position.
+        this.stage = stage
+        aim(timeUs, stage)
     }
 
     /** The compositor drew the picture of [timeUs]. */
@@ -77,7 +84,8 @@ internal class ScrubQueue(
     private fun start(timeUs: Long, stage: ScrubStage) {
         underWay = true
         this.stage = stage
-        draw(timeUs, stage)
+        aim(timeUs, stage)
+        draw()
         val mine = ++turn
         // The player drops a redraw while it seeks: then it is asked for again, though not
         // forever, as when the preview has no surface.

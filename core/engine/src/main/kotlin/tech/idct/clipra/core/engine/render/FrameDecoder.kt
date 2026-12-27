@@ -311,13 +311,12 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
     /** Decodes up to the frame [chase] wants. */
     private fun run(chase: Chase) {
         val ordered = reader.inOrder
-        val short = chase.near && PreviewTuning.isOn(PreviewTuning.Switch.Short)
         // A picture near a moving finger takes any key frame on the way, and few frames without one.
-        val jumpUs = if (short) 0 else JUMP_AHEAD_US
+        val jumpUs = if (chase.near) 0 else JUMP_AHEAD_US
         val far = ordered && lastFedUs != NONE && chase.targetUs - lastFedUs > jumpUs
         val seeks = chase.seek || !started || (far && reader.hasKeyFrameAhead(chase.targetUs))
         if (seeks) goTo(chase.targetUs, mayJump = true)
-        val most = if (short) PreviewTuning.NEAR_FRAMES else Int.MAX_VALUE
+        val most = if (chase.near) PreviewTuning.NEAR_FRAMES else Int.MAX_VALUE
         val goal = ChaseGoal(chase.targetUs, chase.near && seeks, chase.shownUs, most)
         if (!seeks) {
             synchronized(lock) { decoded.forEach { goal.onFed(it.timeUs) } }
