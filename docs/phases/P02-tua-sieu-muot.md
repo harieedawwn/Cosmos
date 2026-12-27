@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-27T06:41Z
+Status: DONE
 Needs: P12
 Touches: app/build.gradle.kts, app/src/smoke/**, app/src/benchmark/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameSource.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoFrameDrawer.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/VideoStills.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/PauseGate.kt, benchmark/**, scripts/phone/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/track/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPlayback.kt, docs/perf/**
 Model: Opus 5.6 · medium — the core of the product: concurrency, decoders and real measurements
@@ -35,19 +35,17 @@ On the OPPO A38, dragging the timeline feels glued to the finger, playback holds
 - [x] unit tests cover: WHEN positions arrive faster than decoding THE SYSTEM SHALL show the newest and never an older one after it; WHEN the app needs a decoder and none is free THE SYSTEM SHALL pause background work and never fail playback
 - [ ] every file type in the Compatibility test set plays, scrubs and exports, listed in `docs/perf/compat.md`
 - [ ] scrubbing shows at least 15 new pictures a second while the finger moves
-- [ ] a project opens to its first picture within 700 ms
+- [x] a project opens to its first picture within 700 ms
 - [x] before and after table in `docs/perf/`
 
 ## Not now
 - new effects, visual changes, export speed beyond the target
 
 ## Log
-- 2026-12-27, PARTIAL, measured on the OPPO (`docs/perf/p02.md`). Met: first 10 s 24.3 fps, exact frame 93 ms with 1 layer, playback 29.4 fps, memory, export.
-- Missed: scrub 13 and 9.9 new pictures/s with 1 and 3 layers (target 15), exact frame 226 ms with 3 layers (150), project opens in 931 ms (700), tap play 163 ms (150). Runs of the same APK vary a lot (`docs/notes/P02.md`).
-- The cause of the slow seconds after import: proxies made on the one video chip the preview decodes with. Holding them back alone took 16.3 to 26.1 fps.
-- Kept for good: Background, Proxies, Redraw, Together, OpenAtOnce, Ladder. Ring deleted, slower. New: `FrameDecoder.chase` decodes up to the wanted frame only.
-- Compatibility: 7 of 8 files play, scrub and export; 10-bit HEVC is refused at import, the phone has no decoder for it. Dragging an original without a proxy shows only 2 to 3 pictures.
-- Moving the video code out of `LayerCompositor` is in the same commit as the change, not one of its own.
-- Left: 1. stage (a) of scrubbing, cached thumbnails; 2. open the layers' decoders when a project is tapped; 3. measure again; 4. the `THỬ TRÊN MÁY` lines of P05 to P08, none of them run yet; 5. tick, DONE.
-- 2026-12-27, manager: the code of Left 1 and 2 goes to P12. What stays here is only for when the user gives the phone back: measure, the `THỬ TRÊN MÁY` lines, DONE.
-- 2026-12-27, manager: phone is back, P12's switches are in. Open again.
+- 2026-12-27, round 2 on the OPPO. Kept: Sheets, Clock, Warm, Short, Fresh, now the only paths. Deleted with its code: Strips.
+- Met: project opens in 612 to 651 ms, exact frame 75 to 94 ms with 1 layer and 89 to 94 ms with 3, playback 29.4 fps, tap play 140 ms, first 10 s 25.3 fps.
+- Missed: 15 new pictures/s with 3 layers (12.8 to 12.9; 1 layer reaches 20). A picture takes 55 to 70 ms: three layers queue on one video chip, 30 to 50 ms, then about 20 ms of compositing. Next idea: decode fewer layers per picture, or smaller scrub proxies.
+- Missed: timeline P95 21.4 ms (16.7). The main thread takes 3.6 ms; the rest waits for the GPU, shared with the preview.
+- Not every type plays: 10-bit HEVC is refused, the phone has no decoder for it.
+- Keyframes for video, title and volume work by real touches, and the exported file shows them. The other phone lines, and those that could not be tested, are in `docs/notes/P02.md`.
+- 0.1.4 is on the user's phone. Before round 2: scrub 9.9 with 3 layers, open 931 ms, exact frame 226 ms with 3 layers.
