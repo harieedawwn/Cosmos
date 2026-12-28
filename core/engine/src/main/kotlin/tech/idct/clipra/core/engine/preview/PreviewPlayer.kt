@@ -112,7 +112,8 @@ class PreviewPlayer internal constructor(
         },
         draw = { player.experimentalRedrawLastFrame() },
         settle = {
-            follow()
+            // A player about to be built again goes there then.
+            if (!sounds.isDue) follow()
             if (!player.playWhenReady) traffic.idle(this)
         },
         after = { delayMs, task -> main.postDelayed(task, delayMs) },
@@ -159,9 +160,10 @@ class PreviewPlayer internal constructor(
 
     /**
      * Shows [project], at [positionUs]. After an edit the compositor draws the new timeline from
-     * its next picture on, with everything it has open; only what changes the sound, the length
-     * or the format takes a new composition ([CompositionPlan]). A player that failed is replaced
-     * first, without asking [retries]: an edit is the user's own retry.
+     * its next picture on, with everything it has open. What changes the sound or the length
+     * also takes a new composition ([CompositionPlan]), after a moment of quiet or on Play; what
+     * changes the format, one at once. A player that failed is replaced first, without asking
+     * [retries]: an edit is the user's own retry.
      */
     fun setProject(project: Project, positionUs: Long) {
         this.project = project
@@ -170,13 +172,20 @@ class PreviewPlayer internal constructor(
         if (!swap(timeline, positionUs)) build(timeline, positionUs)
     }
 
-    /** Draws [timeline] from the next picture on; false when that takes a new composition. */
+    /** Draws [timeline] from the next picture on; false when it has to be built at once. */
     private fun swap(timeline: RenderTimeline, positionUs: Long): Boolean {
         val stage = stage ?: return false
         if (!hasComposition || player.playerError != null || !stage.timeline.fits(timeline)) {
             return false
         }
-        if (CompositionFactory.plan(timeline, built?.canvas) != built) return false
+        val soundsNew = CompositionFactory.plan(timeline, built?.canvas) != built
+        if (soundsNew && player.playWhenReady) {
+            // The player would stop at the old end, or run past the new one.
+            val leftUs = minOf(durationUs, timeline.durationUs) - this.positionUs
+            val lastsLonger = leftUs > 2_000 * PreviewTuning.SOUND_QUIET_MS
+            if (durationUs != timeline.durationUs && !lastsLonger) return false
+        }
+        if (soundsNew) sounds.ask() else sounds.drop()
         val shownUs = live.scrubUs
             ?: CanvasTimes.shownAt(this.positionUs / 1_000, frameRate, durationUs)
         this.timeline = timeline
@@ -209,6 +218,13 @@ class PreviewPlayer internal constructor(
         if (!released && isLate && redrawsLeft > 0) showEdit(redrawsLeft)
     }
 
+    /** Has the player play the sounds and the length of [timeline], which is drawn already. */
+    private val sounds = QuietTask(
+        PreviewTuning.SOUND_QUIET_MS,
+        after = { delayMs, task -> main.postDelayed(task, delayMs) },
+        run = { timeline?.takeIf { !released }?.let { build(it, positionUs) } },
+    )
+
     /** Builds the composition of the project again, at the size it is wanted at now. */
     private fun rebuild(project: Project) {
         val size = previewSize(project.format, wantedSide())
@@ -220,6 +236,7 @@ class PreviewPlayer internal constructor(
         val wasPlaying = player.playWhenReady
         val replaced = player.playerError != null
         if (replaced) replacePlayer()
+        sounds.drop()
         builtSide = minOf(timeline.width, timeline.height)
         this.timeline = timeline
         // Background work leaves the decoders alone while the new composition opens its own.
@@ -350,6 +367,7 @@ class PreviewPlayer internal constructor(
             setProject(project, positionUs)
         }
         if (!hasComposition) return
+        if (!player.playWhenReady) sounds.now()
         traffic.busy(this)
         follow()
         scrub.clear()
@@ -387,6 +405,7 @@ class PreviewPlayer internal constructor(
         val frameUs = CanvasTimes.shownAt(ms, frameRate, durationUs)
         if (frameUs == scrub.latestUs) return
         aheadMs = ms
+        sounds.touch()
         traffic.busy(this)
         scrub.request(frameUs)
     }
@@ -491,12 +510,14 @@ class PreviewPlayer internal constructor(
      */
     private fun redraw() {
         if (!hasComposition || player.playWhenReady) return
+        sounds.touch()
         player.experimentalRedrawLastFrame()
     }
 
     fun release() {
         released = true
         main.removeCallbacks(redrawLost)
+        sounds.drop()
         if (OnScreen.playing === shows) OnScreen.playing = null
         scrub.clear()
         traffic.idle(this)

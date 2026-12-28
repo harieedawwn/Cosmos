@@ -15,6 +15,9 @@ object PreviewTuning {
     const val LOST_MS = 250L
     const val LOST_TIMES = 8
 
+    /** An edit of the sound or the length is built into the player after this much quiet. */
+    const val SOUND_QUIET_MS = 1_000L
+
     /** Proxies are made again after this much quiet; filmstrips, cheaper, sooner. */
     const val PROXY_QUIET_MS = 2_000L
     const val STRIP_QUIET_MS = 300L
