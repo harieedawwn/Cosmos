@@ -294,14 +294,11 @@ private fun DeskHeader(
     section: DeskSection, onSection: (DeskSection) -> Unit, search: String, onSearch: (String) -> Unit, templates: Boolean,
     onNew: () -> Unit, onImport: () -> Unit, onSettings: () -> Unit, settings: AppSettings, onImportLink: () -> Unit,
 ) = SizedBox(Modifier.fillMaxWidth()) { maxWidth, _ ->
-    val context = LocalContext.current
-    val notes = remember { WhatsNewNotes.currentName(context) != null }
-    var changelog by remember { mutableStateOf(false) }
     val words = HeadLabels.map { stringResource(it) }
     val style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium))
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(HeadLabels.size)
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val fit = remember(words, style, density, maxWidth, notes) { density.headFit(maxWidth, notes, words.map { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }) }
+    val fit = remember(words, style, density, maxWidth) { density.headFit(maxWidth, false, words.map { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }) }
     val compact = fit.icons
     val iconNew = fit.iconNew
     val tight = maxWidth < 1000.dp
@@ -314,11 +311,6 @@ private fun DeskHeader(
             DeskTab(stringResource(R.string.home_tab_templates), section == DeskSection.Templates, fit.close) { onSection(DeskSection.Templates) }
             DeskTab(stringResource(R.string.home_tab_tools), section == DeskSection.Tools, fit.close) { onSection(DeskSection.Tools) }
             Spacer(Modifier.weight(1f))
-            if (notes) Hint(stringResource(R.string.update_changelog)) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).deskPress(10.dp).clickable(role = Role.Button) { changelog = true }, Alignment.Center) {
-                    ChangelogIcon(WhatsNewNotes.unseen(context, settings))
-                }
-            }
             SearchField(
                 search, onSearch, Modifier.width(searchWidth).height(36.dp),
                 hint = stringResource(if (searchWidth < 210.dp) R.string.home_search else if (templates) R.string.home_search_templates_hint else R.string.home_search_hint),
@@ -339,7 +331,6 @@ private fun DeskHeader(
             }
         }
     }
-    if (changelog) CurrentWhatsNew(settings) { changelog = false }
 }
 
 private val HeadLabels = listOf(

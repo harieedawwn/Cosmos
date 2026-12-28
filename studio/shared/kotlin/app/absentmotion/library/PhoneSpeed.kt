@@ -1,4 +1,4 @@
-package app.absentmotion.ui.onboarding
+package app.absentmotion.library
 
 import android.content.Context
 import android.os.Build

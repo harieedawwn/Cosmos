@@ -175,18 +175,16 @@ abstract class PackLanguages : DefaultTask() {
         val to = output.get().asFile
         to.deleteRecursively()
         val lighter = slow.orNull?.asFile
-        val helpLanguages = from.resolve("help").listFiles().orEmpty().filter { it.isDirectory && it.name !in setOf("assets", "effects") }.map { it.name }
-        val effectLanguages = from.resolve("effects/i18n").listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.map { it.nameWithoutExtension }
-        val languages = (helpLanguages + effectLanguages).distinct().sorted()
-        val packed = languages.map { "help/$it/" } + "effects/i18n/"
+        val languages = from.resolve("effects/i18n").listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.map { it.nameWithoutExtension }.distinct().sorted()
+        val packed = listOf("effects/i18n/")
         from.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }.forEach { file ->
             val path = file.relativeTo(from).invariantSeparatorsPath
             if (packed.none(path::startsWith)) file.copyTo(to.resolve(path))
         }
         lighter?.walkTopDown()?.filter { it.isFile && !it.name.startsWith(".") }?.forEach { it.copyTo(to.resolve(it.relativeTo(lighter).invariantSeparatorsPath), overwrite = true) }
         for (language in languages) {
-            val files = (from.resolve("help/$language").walkTopDown() + from.resolve("effects/i18n/$language.json"))
-                .filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(from).invariantSeparatorsPath to it.readBytes() }.sortedBy { it.first }.toList()
+            val files = listOf(from.resolve("effects/i18n/$language.json"))
+                .filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(from).invariantSeparatorsPath to it.readBytes() }
             val digest = MessageDigest.getInstance("SHA-256")
             files.forEach { (path, bytes) -> digest.update(path.toByteArray()); digest.update(bytes) }
             val target = to.resolve("langpacks/$language.pack").apply { parentFile.mkdirs() }

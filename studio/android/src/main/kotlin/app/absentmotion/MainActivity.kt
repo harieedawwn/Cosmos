@@ -95,8 +95,6 @@ import app.absentmotion.ui.home.LowMemoryNotice
 import app.absentmotion.i18n.Ltr
 import app.absentmotion.i18n.UiText
 import app.absentmotion.i18n.inAppLanguage
-import app.absentmotion.ui.onboarding.FirstRun
-import app.absentmotion.ui.onboarding.Onboarding
 import app.absentmotion.ui.home.OpenFailedDialog
 import app.absentmotion.ui.home.OpeningOverlay
 import app.absentmotion.ui.home.ClosedDialog
@@ -153,8 +151,6 @@ class MainActivity : ComponentActivity() {
     private var imported by mutableStateOf<List<ImportReport>>(emptyList())
     private var sharedMedia by mutableStateOf<List<SharedMedia>>(emptyList())
     private var editingTemplate by mutableStateOf<String?>(null)
-    private var firstRun by mutableStateOf<FirstRun?>(null)
-    private var whatsNew by mutableStateOf<app.absentmotion.ui.home.WhatsNew?>(null)
     private var startupChecked by mutableStateOf(false)
     private var recovering by mutableStateOf(false)
     private var chooseLinkApp by mutableStateOf<java.net.URI?>(null)
@@ -254,7 +250,7 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             kotlinx.coroutines.delay(15_000)
-            while (editor != null || opening || editingTemplate != null || exportingFromList != null || firstRun != null || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) kotlinx.coroutines.delay(30_000)
+            while (editor != null || opening || editingTemplate != null || exportingFromList != null || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) kotlinx.coroutines.delay(30_000)
             autoBackupIfDue(applicationContext, settings)
             app.absentmotion.library.sweepStorageDaily(applicationContext)
         }
@@ -288,7 +284,6 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { androidx.compose.runtime.snapshotFlow { settings.openGl }.drop(1).collect { engine.restart() } }
         engine.fonts?.let { fonts -> lifecycleScope.launch { fonts.revision.collect { settings.uiFont?.takeIf { FontName.parse(it).source == "imported" && fonts.localFile(it) == null }?.let { settings.uiFont = null } } } }
         lifecycleScope.launch { engineWorks() }
-        FirstRun.of(settings, TestHooks.onboarding(intent).takeIf { savedInstanceState == null } ?: "done")
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Am.HomeBg.toArgb()))
         importShared()
         if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) receiveAlightLink(intent)
@@ -310,16 +305,13 @@ class MainActivity : ComponentActivity() {
             val systemHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
             val haptics = remember(systemHaptics) { app.absentmotion.platform.AppHaptics(applicationContext, systemHaptics) { settings.vibration } }
             CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides haptics, LocalIndication provides if (open == null) homePress else editorPress, LocalDensity provides remember(density, fontScale) { Density(density, fontScale.coerceAtMost(UI_FONT_LIMIT)) }) {
-                val first = firstRun
-                val firstPage = remember { firstRun }
                 val screen = when {
                     open != null -> "editing a project"
-                    first != null -> "first start"
                     editingTemplate != null -> "editing a template"
                     else -> "home"
                 }
                 LaunchedEffect(screen) { CrashLogs.onScreen(screen) }
-                if (open == null && first == null) {
+                if (open == null) {
                     val returning = remember { cameFromEditor }
                     Box(Modifier.fillMaxSize().then(if (returning) Modifier.enterFade() else Modifier)) {
                         val config = LocalConfiguration.current
@@ -357,7 +349,7 @@ class MainActivity : ComponentActivity() {
                         app.absentmotion.ui.export.PresetSharing.preset?.let { app.absentmotion.ui.export.PresetShareScreen(it, engine, settings) { app.absentmotion.ui.export.PresetSharing.preset = null } }
                         LowMemoryNotice()
                     }
-                } else if (open != null) {
+                } else {
                     Box(Modifier.fillMaxSize().enterZoom().editorDrop(open)) {
                         val embed = EmbedRequest.templateId
                         if (embed != null) CompositionLocalProvider(LocalDensity provides dense) { TemplateEditor(embed, engine, settings, onClose = { endEmbed(open) }) { scene -> embedTemplate(open, scene) } }
@@ -370,18 +362,8 @@ class MainActivity : ComponentActivity() {
                         if (open.exportOpen) ExportScreen(open.exportScene, open.exportFrame, engine, settings, fromProjectList = false, group = open.inGroup) { open.exportOpen = false }
                     }
                 }
-                firstPage?.let { page ->
-                    app.absentmotion.ui.theme.Presence(open == null && first != null) {
-                        Box(Modifier.presence()) {
-                            Onboarding(settings, page, { engine }) {
-                                firstRun = null
-                                if (whatsNew == null) whatsNew = app.absentmotion.ui.home.WhatsNewNotes.pending(this@MainActivity, settings)
-                            }
-                        }
-                    }
-                }
                 if ((opening || openingProject) && !addedEffects.handlingProject) OpeningOverlay { openJob?.cancel() }
-                AddedEffectDialogs(addedEffects, showImport = first == null && (!addedEffectsOnHome || open == null))
+                AddedEffectDialogs(addedEffects, showImport = !addedEffectsOnHome || open == null)
                 chooseLinkApp?.let { link ->
                     AppDialog(
                         onDismissRequest = { chooseLinkApp = null },
@@ -440,21 +422,15 @@ class MainActivity : ComponentActivity() {
                     VersionHistory(store, id, title, engine, onRestore = { restoreVersion(id, it) }, onDelete = if (damaged) { { deleteDamaged(id) } } else null) { historyFor = null }
                 }
                 val offer = recovered
-                val homeFree = open == null && first == null && startupChecked && !opening && !openingProject && !recovering && editingTemplate == null && exportingFromList == null && app.absentmotion.ui.export.PresetSharing.preset == null && offer == null && crashed == null && !problemShown && imported.isEmpty() && whatsNew == null
+                val homeFree = open == null && startupChecked && !opening && !openingProject && !recovering && editingTemplate == null && exportingFromList == null && app.absentmotion.ui.export.PresetSharing.preset == null && offer == null && crashed == null && !problemShown && imported.isEmpty()
                 if (problemShown) Unit
                 else if (open == null && !opening && (offer != null || crashed != null)) ClosedDialog(
                     crashed, offer?.title,
                     onRestore = { seenCrash(); offer?.let { answerRecovery(it, true) } },
                     onDiscard = { seenCrash(); offer?.let { answerRecovery(it, false) } },
                     onClose = { seenCrash() },
-                ) else if (open == null && first == null && !opening && editingTemplate == null && exportingFromList == null && app.absentmotion.ui.export.PresetSharing.preset == null) {
-                    val notes = whatsNew
-                    val whatsNewReady = startupChecked && !openingProject && !recovering && imported.isEmpty() && chooseLinkApp == null && projectLinkInput == null && openFailed == null && importFailed == null && historyFor == null && deskSheet == null && addedEffects.idle
-                    if (notes != null) {
-                        if (whatsNewReady) app.absentmotion.ui.home.WhatsNewDialog(notes) { whatsNew = null; app.absentmotion.ui.home.WhatsNewNotes.seen(this, settings) }
-                    } else if (homeFree && !openingProject && openFailed == null && importFailed == null && historyFor == null && sharedMedia.isNotEmpty()) {
-                        SharedMediaDialog(sharedMedia, store, projectsChanged, { openShared(null) }, ::openShared) { sharedMedia = emptyList() }
-                    }
+                ) else if (homeFree && openFailed == null && importFailed == null && historyFor == null && sharedMedia.isNotEmpty()) {
+                    SharedMediaDialog(sharedMedia, store, projectsChanged, { openShared(null) }, ::openShared) { sharedMedia = emptyList() }
                 }
             }
         } }
@@ -1004,7 +980,7 @@ class MainActivity : ComponentActivity() {
             return true
         }
         if (state != null && (event.action == android.view.KeyEvent.ACTION_DOWN || event.action == android.view.KeyEvent.ACTION_UP) && app.absentmotion.platform.DeskKeys.handle(state, androidx.compose.ui.input.key.KeyEvent(event), ::closeEditor)) return true
-        if (firstRun == null && app.absentmotion.platform.DeskKeys.global(androidx.compose.ui.input.key.KeyEvent(event), deskMenu)) return true
+        if (app.absentmotion.platform.DeskKeys.global(androidx.compose.ui.input.key.KeyEvent(event), deskMenu)) return true
         if (state != null && event.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE && (app.absentmotion.ui.adaptive.deskLayout || app.absentmotion.platform.Peripherals.keyboard)) {
             val taken = super.dispatchKeyEvent(event)
             if (event.action == android.view.KeyEvent.ACTION_DOWN) escapeTaken = taken

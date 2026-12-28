@@ -1,29 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_continue">Tiếp tục</string>
-    <string name="action_skip">Bỏ qua</string>
     <string name="action_close">Đóng</string>
     <string name="settings_language">Ngôn ngữ</string>
-    <string name="onboarding_language_title">Chọn ngôn ngữ của bạn</string>
     <string name="onboarding_language_others">Ngôn ngữ khác</string>
-    <string name="onboarding_language_later">Bạn có thể đổi lại sau trong Cài đặt.</string>
-    <string name="onboarding_check_title">Xem thiết bị này làm được gì</string>
-    <string name="onboarding_check_body">Bản kiểm tra nhanh cho biết thiết bị này có thể xuất những định dạng và kích thước video nào, cùng tốc độ xử lý. Quá trình chỉ chạy một lần, mất vài giây và mọi thứ đều ở lại trên thiết bị.</string>
-    <string name="onboarding_check_run">Chạy kiểm tra</string>
-    <string name="onboarding_check_running">Đang kiểm tra…</string>
-    <string name="onboarding_check_failed">Không thể hoàn tất việc kiểm tra. Bạn vẫn xuất video như bình thường.</string>
-    <string name="onboarding_check_formats">Định dạng xuất</string>
-    <string name="onboarding_check_up_to_hardware">Tối đa %1$s (phần cứng)</string>
-    <string name="onboarding_check_up_to_software">Tối đa %1$s (phần mềm)</string>
     <string name="onboarding_check_unsupported">Không hỗ trợ</string>
-    <string name="onboarding_check_speed">Tốc độ xuất</string>
     <string name="onboarding_speed_fast">Nhanh</string>
-    <string name="onboarding_speed_fast_note">Xử lý tốt video 4K và video dài.</string>
     <string name="onboarding_speed_good">Khá</string>
-    <string name="onboarding_speed_good_note">Mượt ở 1080p. Xuất 4K sẽ lâu hơn.</string>
-    <string name="onboarding_speed_good_note_hd">Mượt ở 1080p.</string>
     <string name="onboarding_speed_basic">Cơ bản</string>
-    <string name="onboarding_speed_basic_note">Phù hợp nhất với 720p hoặc 1080p. Video dài sẽ mất thời gian hơn.</string>
     <string name="no_camera_was_found_on_this">Không tìm thấy máy ảnh trên thiết bị này.</string>
     <string name="no_sound_microphone_access_is_off">Không có âm thanh: quyền truy cập micrô đang tắt. Nhấn để bật</string>
     <string name="camera_access">Quyền truy cập máy ảnh</string>
@@ -230,9 +214,6 @@
     <string name="settings_summary_help">Hướng dẫn và bài học</string>
     <string name="settings_summary_advanced">Đồ họa, trình xử lý phương tiện…</string>
     <string name="update_not_now">Không phải bây giờ</string>
-    <string name="update_changelog">Nhật ký thay đổi</string>
-    <string name="whats_new_see">Xem có gì mới trong %1$s</string>
-    <string name="settings_whats_new">Có gì mới</string>
     <string name="update_progress">%1$s / %2$s</string>
     <string name="theme_select">Chọn giao diện của bạn</string>
     <string name="theme_system">Mặc định của hệ thống</string>

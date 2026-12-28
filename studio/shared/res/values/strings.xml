@@ -1,29 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_continue">Continue</string>
-    <string name="action_skip">Skip</string>
     <string name="action_close">Close</string>
     <string name="settings_language">Language</string>
-    <string name="onboarding_language_title">Choose your language</string>
     <string name="onboarding_language_others">Other languages</string>
-    <string name="onboarding_language_later">You can change this later in Settings.</string>
-    <string name="onboarding_check_title">Check what this device can do</string>
-    <string name="onboarding_check_body">A quick check shows which video formats and sizes this device can export, and how fast it is. It runs once, takes a few seconds and everything stays on this device.</string>
-    <string name="onboarding_check_run">Run check</string>
-    <string name="onboarding_check_running">Checking…</string>
-    <string name="onboarding_check_failed">The check could not finish. Exporting still works as usual.</string>
-    <string name="onboarding_check_formats">Export formats</string>
-    <string name="onboarding_check_up_to_hardware">Up to %1$s (hardware)</string>
-    <string name="onboarding_check_up_to_software">Up to %1$s (software)</string>
     <string name="onboarding_check_unsupported">Not supported</string>
-    <string name="onboarding_check_speed">Export speed</string>
     <string name="onboarding_speed_fast">Fast</string>
-    <string name="onboarding_speed_fast_note">Handles 4K and long videos well.</string>
     <string name="onboarding_speed_good">Good</string>
-    <string name="onboarding_speed_good_note">Smooth at 1080p. 4K exports take longer.</string>
-    <string name="onboarding_speed_good_note_hd">Smooth at 1080p.</string>
     <string name="onboarding_speed_basic">Basic</string>
-    <string name="onboarding_speed_basic_note">Best at 720p or 1080p. Long videos take a while.</string>
     <string name="no_camera_was_found_on_this">No camera was found on this device.</string>
     <string name="no_sound_microphone_access_is_off">No sound: microphone access is off. Tap to turn it on</string>
     <string name="camera_access">Camera access</string>
@@ -232,9 +216,6 @@
     <string name="settings_summary_help">Guides and the tutorial</string>
     <string name="settings_summary_advanced">Graphics, media engine and more</string>
     <string name="update_not_now">Not now</string>
-    <string name="update_changelog">Changelog</string>
-    <string name="whats_new_see">See what\'s new in %1$s</string>
-    <string name="settings_whats_new">What\'s new</string>
     <string name="update_progress">%1$s of %2$s</string>
     <string name="theme_select">Select your theme</string>
     <string name="theme_system">System default</string>

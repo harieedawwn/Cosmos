@@ -127,7 +127,6 @@ internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose
     var crashLogs by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(false) }
     var demoNote by remember { mutableStateOf(false) }
-    var whatsNew by remember { mutableStateOf(false) }
     var tools by remember { mutableStateOf(false) }
     val mainScroll = rememberScrollState()
     BackHandler { if (open != null) open = null else onClose() }
@@ -147,18 +146,17 @@ internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose
                         (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) it / 5 else -it / 5 } + fadeIn(tween(240, 60))) togetherWith
                             (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160)))
                     }, label = "settings") { page ->
-                        if (page == null) Main(settings, mainScroll, ::choose, { whatsNew = true }, { about = true }, { crashLogs = true }, onClose)
+                        if (page == null) Main(settings, mainScroll, ::choose, { about = true }, { crashLogs = true }, onClose)
                         else Page(page, settings, onRestored, { help = true }, { demoNote = it }) { open = null }
                     }
                 }
             }
         }
-        if (language) app.absentmotion.ui.editor.panels.NativeOverlayLayer { app.absentmotion.ui.onboarding.LanguageDialog { language = false } }
+        if (language) app.absentmotion.ui.editor.panels.NativeOverlayLayer { LanguageDialog { language = false } }
         if (tools) app.absentmotion.ui.editor.panels.NativeOverlayLayer { CustomizeToolsSheet(settings) { tools = false } }
         if (help) app.absentmotion.ui.editor.panels.NativeOverlayLayer { HelpScreen { help = false } }
         if (about) app.absentmotion.ui.editor.panels.NativeOverlayLayer { AboutScreen(settings) { about = false } }
         if (crashLogs) app.absentmotion.ui.editor.panels.NativeOverlayLayer { CrashLogsScreen { crashLogs = false } }
-        if (whatsNew) CurrentWhatsNew(settings) { whatsNew = false }
         if (demoNote) AppDialog(
             onDismissRequest = { demoNote = false },
             title = { Text(stringResource(R.string.demo_mode_is_on), color = Am.Navy) },
@@ -228,7 +226,7 @@ private fun BubbleDivider() {
 
 @Composable
 private fun Main(
-    settings: AppSettings, scroll: ScrollState, onOpen: (SettingsSection) -> Unit, onWhatsNew: () -> Unit,
+    settings: AppSettings, scroll: ScrollState, onOpen: (SettingsSection) -> Unit,
     onAbout: () -> Unit, onCrashLogs: () -> Unit, onClose: () -> Unit,
 ) {
     val primarySections = listOf(
@@ -239,7 +237,7 @@ private fun Main(
     Column(Modifier.fillMaxSize()) {
         Header(stringResource(R.string.settings), scroll, onClose)
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Appear(0) { AppCard(settings, onWhatsNew) }
+            Appear(0) { AppCard() }
             Appear(1) { WideTile(SettingsSection.Customization, swatches = true) { onOpen(SettingsSection.Customization) } }
             Appear(2) {
                 SettingsBubble {
@@ -256,10 +254,8 @@ private fun Main(
 }
 
 @Composable
-private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
-    val context = LocalContext.current
+private fun AppCard() {
     val version = app.absentmotion.platform.appVersion().trim()
-    val notes = remember { WhatsNewNotes.currentName(context) != null }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppLogo(56.dp)
@@ -269,20 +265,6 @@ private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
                 if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()), color = Am.HomeDim, fontSize = 14.sp)
             }
         }
-        if (notes) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardButton(stringResource(R.string.settings_whats_new), Modifier.weight(1f), primary = false, onClick = onWhatsNew)
-        }
-    }
-}
-
-@Composable
-private fun CardButton(label: String, modifier: Modifier, primary: Boolean, busy: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(23.dp)).background(if (primary) Am.Navy else Am.HomePanel).pressable(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center) {
-        val ink = if (primary) Am.OnNavy else Am.HomeInk
-        Text(label, Modifier.alpha(if (busy) 0f else 1f), color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
     }
 }
 

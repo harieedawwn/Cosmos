@@ -18,8 +18,6 @@ class EffectTranslationTest {
         val backdrop = english.definitions.first { it.key == "backdrop" }
         assertEquals("copybackground", backdrop.page)
         assertEquals("copybackground", hindi.definitions.first { it.key == "backdrop" }.page)
-        val missing = english.definitions.filter { !File("../shared/assets/help/effects/${it.page}.html").isFile }.map { it.key }
-        assertTrue("no help page for $missing", missing.isEmpty())
     }
 
     @Test fun everyLanguageTranslatesEveryEffectText() {

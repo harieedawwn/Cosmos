@@ -612,16 +612,6 @@ HSPLapp/absentmotion/ui/home/UpdateStep*;->**(**)**
 Lapp/absentmotion/ui/home/UpdateStep*;
 HSPLapp/absentmotion/ui/home/Updates*;->**(**)**
 Lapp/absentmotion/ui/home/Updates*;
-HSPLapp/absentmotion/ui/home/WhatsNew*;->**(**)**
-Lapp/absentmotion/ui/home/WhatsNew*;
-HSPLapp/absentmotion/ui/home/WhatsNewKt*;->**(**)**
-Lapp/absentmotion/ui/home/WhatsNewKt*;
-HSPLapp/absentmotion/ui/home/WhatsNewNotes*;->**(**)**
-Lapp/absentmotion/ui/home/WhatsNewNotes*;
-HSPLapp/absentmotion/ui/onboarding/FirstRun*;->**(**)**
-Lapp/absentmotion/ui/onboarding/FirstRun*;
-HSPLapp/absentmotion/ui/onboarding/OnboardingKt*;->**(**)**
-Lapp/absentmotion/ui/onboarding/OnboardingKt*;
 HSPLapp/absentmotion/ui/theme/Am*;->**(**)**
 Lapp/absentmotion/ui/theme/Am*;
 HSPLapp/absentmotion/ui/theme/Board*;->**(**)**

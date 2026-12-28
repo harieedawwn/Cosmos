@@ -28,8 +28,6 @@ import app.absentmotion.R
 import app.absentmotion.i18n.text
 import app.absentmotion.library.AppSettings
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.onboarding.LookCard
-import app.absentmotion.ui.onboarding.SystemLook
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.ThemeFade
 import app.absentmotion.ui.theme.Themes

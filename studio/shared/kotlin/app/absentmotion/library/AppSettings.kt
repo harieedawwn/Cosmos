@@ -671,15 +671,6 @@ class AppSettings(internal val context: Context) {
         get() = prefs.getBoolean("lookChosen", false) || themeState != Themes.DEFAULT && themeState != Themes.SYSTEM
         set(value) { prefs.edit().putBoolean("lookChosen", value).apply() }
 
-    var onboarding: Int
-        get() = prefs.getInt("onboarding", 0)
-        set(value) { prefs.edit().putInt("onboarding", value).apply() }
-
-    private var whatsNewSeenState by mutableStateOf(prefs.getString("whatsNewSeen", null))
-
-    var whatsNewSeen: String?
-        get() = whatsNewSeenState
-        set(value) { whatsNewSeenState = value; prefs.edit().putString("whatsNewSeen", value).apply() }
 
     var scrimCloses: Boolean
         get() = app.absentmotion.ui.theme.Scrims.closes

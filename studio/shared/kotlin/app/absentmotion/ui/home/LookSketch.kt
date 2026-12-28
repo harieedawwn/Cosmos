@@ -1,4 +1,4 @@
-package app.absentmotion.ui.onboarding
+package app.absentmotion.ui.home
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +20,18 @@ import androidx.compose.ui.graphics.drawscope.translate
 import app.absentmotion.desk.ShortcutPlatform
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.theme.Palette
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 enum class LookForm(val width: Float, val height: Float) {
     Phone(180f, 390f), Tablet(320f, 232f), Computer(320f, 200f);
@@ -221,6 +233,50 @@ private fun DrawScope.picture(i: Int, x: Float, y: Float, w: Float, h: Float) = 
                 drawCircle(Color.White, 8.5f, Offset(45f, 25f))
                 drawCircle(Color.White, 14f, Offset(45f, 25f), 0.55f, Stroke(2f))
                 drawCircle(Color.White, 20f, Offset(45f, 25f), 0.3f, Stroke(2f))
+            }
+        }
+    }
+}
+
+internal fun lookForm(): LookForm = when {
+    app.absentmotion.ui.adaptive.deskLayout -> LookForm.Computer
+    app.absentmotion.ui.theme.Themes.device == "tablet" -> LookForm.Tablet
+    else -> LookForm.Phone
+}
+
+@androidx.compose.runtime.Composable
+internal fun SystemLook(settings: app.absentmotion.library.AppSettings, modifier: androidx.compose.ui.Modifier) {
+    val chosen = settings.theme == app.absentmotion.ui.theme.Themes.SYSTEM
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val ring = androidx.compose.animation.animateColorAsState(if (chosen) app.absentmotion.ui.theme.Am.HomeAccent else app.absentmotion.ui.theme.Am.HomeLine, app.absentmotion.ui.theme.Motion.fast(), label = "look ring").value
+    androidx.compose.foundation.layout.Row(
+        modifier.clip(shape).border(2.dp, ring, shape)
+            .selectable(chosen, role = androidx.compose.ui.semantics.Role.RadioButton) { if (!chosen) app.absentmotion.ui.theme.ThemeFade.change { settings.theme = app.absentmotion.ui.theme.Themes.SYSTEM } }
+            .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(app.absentmotion.R.string.theme_system), androidx.compose.ui.Modifier.weight(1f), color = app.absentmotion.ui.theme.Am.HomeInk, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(20.dp)) { if (chosen) androidx.compose.material3.Icon(app.absentmotion.ui.editor.PanelIcons.Check, null, androidx.compose.ui.Modifier.size(20.dp), tint = app.absentmotion.ui.theme.Am.HomeAccent) }
+    }
+}
+
+@androidx.compose.runtime.Composable
+internal fun LookCard(settings: app.absentmotion.library.AppSettings, id: String, p: app.absentmotion.ui.theme.Palette, label: String, modifier: androidx.compose.ui.Modifier, onDelete: (() -> Unit)? = null) {
+    val chosen = settings.theme == id
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val ring = androidx.compose.animation.animateColorAsState(if (chosen) app.absentmotion.ui.theme.Am.HomeAccent else app.absentmotion.ui.theme.Am.HomeLine, app.absentmotion.ui.theme.Motion.fast(), label = "look ring").value
+    androidx.compose.foundation.layout.Column(
+        modifier.clip(shape).border(2.dp, ring, shape)
+            .selectable(chosen, role = androidx.compose.ui.semantics.Role.RadioButton) { if (!chosen) app.absentmotion.ui.theme.ThemeFade.change { settings.theme = id } }.padding(10.dp),
+    ) {
+        val form = lookForm()
+        val picShape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+        androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxWidth(if (form == LookForm.Phone) form.ratio else 1f).align(androidx.compose.ui.Alignment.CenterHorizontally).aspectRatio(form.ratio).clip(picShape).border(1.dp, app.absentmotion.ui.theme.Am.HomeLine, picShape)) { drawLook(form, p) }
+        androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth().height(40.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            androidx.compose.material3.Text(label, androidx.compose.ui.Modifier.weight(1f), color = app.absentmotion.ui.theme.Am.HomeInk, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(20.dp)) { if (chosen) androidx.compose.material3.Icon(app.absentmotion.ui.editor.PanelIcons.Check, null, androidx.compose.ui.Modifier.size(20.dp), tint = app.absentmotion.ui.theme.Am.HomeAccent) }
+            if (onDelete != null) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDelete), androidx.compose.ui.Alignment.Center) {
+                androidx.compose.material3.Icon(HomeIcons.Delete, androidx.compose.ui.res.stringResource(app.absentmotion.R.string.settings_delete_model_title, label), androidx.compose.ui.Modifier.size(20.dp), tint = app.absentmotion.ui.theme.Am.HomeMid)
             }
         }
     }

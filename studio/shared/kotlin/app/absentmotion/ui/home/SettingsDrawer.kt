@@ -94,7 +94,6 @@ import androidx.compose.ui.layout.layout
 import app.absentmotion.ui.editor.panels.ThinSwitch
 import app.absentmotion.R
 import app.absentmotion.i18n.currentLanguage
-import app.absentmotion.ui.onboarding.LanguageDialog
 import androidx.compose.ui.res.stringResource
 
 internal val LocalSettingsBubble = androidx.compose.runtime.compositionLocalOf { false }
@@ -132,7 +131,6 @@ fun SettingsDrawer(settings: AppSettings, drawer: androidx.compose.material3.Dra
         "shortcuts" -> HelpScreen("keyboard-shortcuts.html") { open = null }
         "about" -> AboutScreen(settings) { open = null }
         "crash" -> CrashLogsScreen { open = null }
-        "whatsNew" -> CurrentWhatsNew(settings) { open = null }
     }
 }
 
@@ -160,7 +158,7 @@ internal fun DrawerCog(onClick: () -> Unit) {
 @Composable
 internal fun QuickItem(id: String, settings: AppSettings, onAdvanced: () -> Unit, onOpen: (String) -> Unit) {
     when (id) {
-        "app" -> AppCard(settings) { onOpen("whatsNew") }
+        "app" -> AppCard()
         "advanced" -> LinkRow(stringResource(R.string.settings_advanced_open), onClick = onAdvanced)
         "language" -> LinkRow(stringResource(R.string.settings_language), currentLanguage(LocalContext.current).nativeName) { onOpen(id) }
         "help" -> Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
@@ -224,17 +222,14 @@ private fun QuickCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
-    val context = LocalContext.current
+private fun AppCard() {
     val version = app.absentmotion.platform.appVersion().trim()
-    val notes = remember { WhatsNewNotes.currentName(context) != null }
     Column(Modifier.padding(horizontal = 6.dp).fillMaxWidth().clip(PanelShape).background(PanelColor).padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column(Modifier.widthIn(max = 140.dp).padding(end = 8.dp)) {
                 Text("Cosmos", color = Am.HomeInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 15.sp))
                 if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()), color = Am.HomeMid, fontSize = 12.sp, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(7.sp, 12.sp))
             }
-            if (notes) Pill(stringResource(R.string.settings_whats_new), Am.Card, Am.HomeInk, onClick = onWhatsNew)
         }
     }
 }

@@ -30,8 +30,8 @@ import app.absentmotion.ai.AiSmooth
 import app.absentmotion.ai.aiEstimate
 import app.absentmotion.ai.model
 import app.absentmotion.i18n.AppText
-import app.absentmotion.ui.onboarding.PhoneSpeed
-import app.absentmotion.ui.onboarding.phoneCheckResult
+import app.absentmotion.library.PhoneSpeed
+import app.absentmotion.library.phoneCheckResult
 
 internal fun phoneSpeed(report: app.absentmotion.export.DeviceReport): Int = when (phoneCheckResult(report, if (Build.VERSION.SDK_INT >= 31) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0).speed) {
     PhoneSpeed.Fast -> R.string.onboarding_speed_fast

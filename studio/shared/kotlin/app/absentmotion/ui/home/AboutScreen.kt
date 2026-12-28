@@ -71,24 +71,20 @@ internal const val LICENCES_ASSET = "licenses.txt"
 @Composable
 fun AboutScreen(settings: app.absentmotion.library.AppSettings, onClose: () -> Unit) {
     var licences by remember { mutableStateOf(false) }
-    var whatsNew by remember { mutableStateOf(false) }
     Dialog({ if (licences) licences = false else onClose() }, sheetDialogProperties()) {
         PhoneScreen {
             DialogStatusBarIcons(darkIcons = Am.Card.luminance() > 0.5f)
             Box(Modifier.fillMaxSize().background(Am.SheetBg)) {
                 if (licences) LicencesPage { licences = false }
-                else AboutPage(onClose, onLicences = { licences = true }, onWhatsNew = { whatsNew = true })
+                else AboutPage(onClose, onLicences = { licences = true })
             }
         }
     }
-    if (whatsNew) CurrentWhatsNew(settings) { whatsNew = false }
 }
 
 @Composable
-internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: () -> Unit) {
+internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit) {
     val version = appVersion()
-    val context = LocalContext.current
-    val notes = remember { WhatsNewNotes.currentName(context) }
     val wide = app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         TitleBar(stringResource(R.string.settings_about), HomeIcons.Close, stringResource(R.string.action_close), onClose)
@@ -102,13 +98,6 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: 
                     Text("Cosmos", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     if (version.isNotEmpty()) Text(stringResource(if (Tier.compatible) R.string.about_version_compatible else R.string.about_version, version.keptLeftToRight()),
                         Modifier.padding(top = 2.dp), color = Am.HomeMid, fontSize = 14.sp)
-                    if (notes != null) Box(
-                        Modifier.padding(top = 14.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(Am.Navy)
-                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onWhatsNew).padding(horizontal = 20.dp, vertical = 10.dp),
-                        Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.whats_new_see, WhatsNewNotes.key(version) ?: notes), color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    }
                 }
                 BoxWithConstraints(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.Center) {
                     app.absentmotion.ui.adaptive.AppLogo(minOf(maxWidth, 104.dp))

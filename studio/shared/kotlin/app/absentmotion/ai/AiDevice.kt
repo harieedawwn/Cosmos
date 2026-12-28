@@ -15,8 +15,8 @@ import app.absentmotion.R
 import app.absentmotion.export.DeviceCapabilities
 import app.absentmotion.export.SmoothLevel
 import app.absentmotion.i18n.AppText
-import app.absentmotion.ui.onboarding.PhoneSpeed
-import app.absentmotion.ui.onboarding.phoneCheckResult
+import app.absentmotion.library.PhoneSpeed
+import app.absentmotion.library.phoneCheckResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

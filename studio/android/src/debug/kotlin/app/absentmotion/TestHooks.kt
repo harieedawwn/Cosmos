@@ -30,7 +30,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 internal object TestHooks {
-    fun onboarding(intent: Intent): String? = intent.getStringExtra("onboarding")
 
     private fun keepShared(activity: MainActivity, intent: Intent) {
         val clip = intent.clipData ?: return

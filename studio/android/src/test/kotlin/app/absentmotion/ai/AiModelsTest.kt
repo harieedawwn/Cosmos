@@ -4,7 +4,7 @@ import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.export.FrameInterpolation
 import app.absentmotion.export.SmoothLevel
 import app.absentmotion.export.Smoothing
-import app.absentmotion.ui.onboarding.PhoneSpeed
+import app.absentmotion.library.PhoneSpeed
 import android.app.ApplicationExitInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -24,6 +24,6 @@ class QuickSettingsTest {
 
     @Test fun addAndRemoveStillWork() {
         assertEquals(QuickDefault + "font", quickSettings(QuickDefault + "font"))
-        assertEquals(QuickDefault - "help", quickSettings(QuickDefault - "help"))
+        assertEquals(QuickDefault - "about", quickSettings(QuickDefault - "about"))
     }
 }
