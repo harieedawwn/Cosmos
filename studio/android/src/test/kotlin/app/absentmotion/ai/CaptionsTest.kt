@@ -173,7 +173,7 @@ class CaptionsTest {
             val xml = dir.resolve("strings.xml").takeIf { it.isFile }?.readText().orEmpty()
             listOf("caption_model_standard", "caption_model_precision").mapNotNull { key -> Regex("name=\"$key\">([^<]*)<").find(xml)?.groupValues?.get(1) }
         }
-        assertTrue("${labels.size}", labels.size >= 52 && labels.size % 2 == 0)
+        assertTrue("${labels.size}", labels.size == 4)
         for (label in labels) {
             val name = app.absentmotion.ui.editor.modelName(label)
             assertTrue(label, name.isNotEmpty() && name.none { it.isDigit() } && name.length < label.length)

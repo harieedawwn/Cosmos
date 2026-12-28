@@ -16,7 +16,6 @@ data class EffectCatalog(
     val definitions: List<EffectDefinition> = emptyList(),
     val message: String? = null,
     private val open: ((String) -> InputStream)? = null,
-    val newest: Set<String> = emptySet(),
     val categoryNames: Map<String, String> = emptyMap(),
     private val addedPictures: Map<String, java.io.File> = emptyMap(),
     private val shownAddedEffects: Set<String> = emptySet(),
@@ -27,8 +26,6 @@ data class EffectCatalog(
 
     fun find(id: String): EffectDefinition? = byId[id]
 
-    fun isNew(effect: EffectDefinition): Boolean = effect.since in newest
-
     internal val tiles: List<EffectDefinition> by lazy(LazyThreadSafetyMode.PUBLICATION) { definitions + definitions.flatMap { it.shortcutTiles() } }
 
     fun listed(category: String? = null): List<EffectDefinition> = tiles.filter {
@@ -36,7 +33,7 @@ data class EffectCatalog(
             category == null -> true
             category == AddedEffectCategory -> it.isAdded
             it.isAdded -> category == it.category && isShownInCategory(it)
-            else -> it.category == category || category in it.alsoIn || (category == "new" && isNew(it))
+            else -> it.category == category || category in it.alsoIn
         }
     }
 
@@ -86,8 +83,7 @@ data class EffectCatalog(
     }
 
     val categories: List<Pair<String, String>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        (EffectCategories.take(Categories.size) + (if (definitions.any(::isNew)) listOf("new" to "New") else emptyList()) + EffectCategories.drop(Categories.size))
-            .map { (k, v) -> k to (categoryNames[k] ?: v) }
+        EffectCategories.map { (k, v) -> k to (categoryNames[k] ?: v) }
     }
 
     internal fun withAdded(store: AddedEffectStore): EffectCatalog {
@@ -157,8 +153,7 @@ data class EffectCatalog(
                 if (!app.absentmotion.platform.PlatformFeatures.physics && key == "textphysics") return@mapNotNull null
                 runCatching { EffectDefinition.parse(JSONObject(text("$key.json")), ownImages = true) }.getOrNull()
             }
-            val releases = runCatching { JSONArray(text("releases.json")).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList())
-            val catalog = EffectCatalog(definitions, open = open, newest = (definitions.mapNotNull { it.since } + definitions.flatMap { it.shortcuts }.mapNotNull { it.since }).let { since -> newestLine(releases + since, since) })
+            val catalog = EffectCatalog(definitions, open = open)
             if (language == "en") catalog else runCatching { catalog.translated(JSONObject(text("i18n/$language.json"))) }.getOrDefault(catalog)
         }.getOrElse { EffectCatalog(message = "The effects could not be loaded") }
     }
@@ -207,12 +202,6 @@ internal fun searchRank(query: String, name: String): Int {
         n.split(' ', '-', '/', '(').any { it.startsWith(q) } -> 2
         else -> 3
     }
-}
-
-internal fun newestLine(versions: List<String>, within: List<String> = versions): Set<String> {
-    fun line(version: String) = version.split('.').let { (it.getOrNull(0)?.toIntOrNull() ?: -1) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
-    val top = within.map(::line).maxWithOrNull(compareBy({ it.first }, { it.second })) ?: return emptySet()
-    return versions.filterTo(HashSet()) { line(it) == top }
 }
 
 internal fun usedEffectIds(root: app.absentmotion.model.XmlNode): Set<String> {

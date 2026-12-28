@@ -27,14 +27,13 @@ class EffectShortcutTest {
         assertEquals("absent.rasterextrude", catalog.find("absent.rasterextrude")!!.id)
         assertEquals(null, catalog.find("absent.rasterextrude")!!.shortcut)
         assertTrue(catalog.search("3D text").first().shortcut == "text3d")
-        assertEquals(catalog.isNew(tile), catalog.listed("new").any { it.shortcut == "text3d" })
         assertTrue(catalog.listed("text").any { it.shortcut == "text3d" })
         assertTrue(catalog.listed("text").none { it.id == "absent.rasterextrude" && it.shortcut == null })
         assertEquals(catalog.listed("3d").size, catalog.listed("3d").map { it.shortcut ?: it.id }.toSet().size)
     }
 
     @Test fun threeDTextIsTranslatedAndOffForModels() {
-        assertEquals("Texte 3D", catalog("fr").listed("3d").single { it.shortcut == "text3d" }.name)
+        assertEquals("Chữ 3D", catalog("vi").listed("3d").single { it.shortcut == "text3d" }.name)
         val model = Layer(XmlNode("model", linkedMapOf("id" to "1")))
         assertFalse(catalog().listed("3d").single { it.shortcut == "text3d" }.usable(blockedCategory(model)))
     }

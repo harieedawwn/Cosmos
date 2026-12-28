@@ -341,50 +341,6 @@ internal fun AiTools.runQuick(layer: Layer?) {
 }
 
 
-private val NewBadgeNeon = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF7A1A), Color(0xFFFF2D95), Color(0xFFB84DFF)))
-
-@Composable
-private fun NeonLabel(text: String, size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, outline: Float, modifier: Modifier) {
-    Box(modifier) {
-        Text(text, color = Color.Black, fontSize = size, lineHeight = line, fontWeight = FontWeight.Black, maxLines = 1,
-            style = androidx.compose.ui.text.TextStyle(drawStyle = Stroke(width = outline, join = StrokeJoin.Round)))
-        Text(text, fontSize = size, lineHeight = line, fontWeight = FontWeight.Black, maxLines = 1,
-            style = androidx.compose.ui.text.TextStyle(brush = NewBadgeNeon, shadow = Shadow(Color(0x99FF2D95), blurRadius = 8f)))
-    }
-}
-
-@Composable
-private fun AnimatedNewCategoryLabel(text: String, size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, outline: Float, modifier: Modifier) {
-    val accent = Am.Accent
-    val accentLit = Am.AccentLit
-    val accentGlow = Am.AccentGlow
-    val colors = remember(accent, accentLit, accentGlow) { listOf(accent, accentLit, accentGlow, accentLit, accent) }
-    val phase = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) { phase.animateTo(2f, tween(durationMillis = 7200, easing = LinearEasing)) }
-    Box(modifier) {
-        Text(text, color = Color.Black, fontSize = size, lineHeight = line, fontWeight = FontWeight.Black, maxLines = 1,
-            style = TextStyle(drawStyle = Stroke(width = outline, join = StrokeJoin.Round), shadow = Shadow(accent.copy(alpha = 0.55f), blurRadius = 8f)))
-        Text(
-            text,
-            Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithCache {
-                val span = this.size.width.coerceAtLeast(1f) * 2f
-                val brush = Brush.linearGradient(colors = colors, start = Offset.Zero, end = Offset(span, 0f), tileMode = TileMode.Repeated)
-                onDrawWithContent {
-                    drawContent()
-                    val offset = phase.value * span
-                    translate(left = offset) {
-                        drawRect(brush = brush, topLeft = Offset(-offset, 0f), size = this.size, blendMode = BlendMode.SrcIn)
-                    }
-                }
-            },
-            color = Color.White,
-            fontSize = size,
-            lineHeight = line,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-        )
-    }
-}
 
 @Composable
 fun EffectBrowser(state: EditorState) {
@@ -977,9 +933,7 @@ private fun EffectsCategoryTile(
             else -> Thumbnail(catalog, catalog.listed(key).firstOrNull { (!it.isAdded || key == AddedEffectCategory) && key !in it.alsoIn }?.thumbnail, Modifier.fillMaxSize(), ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
-        if (key == "new") {
-            AnimatedNewCategoryLabel(name, 16.sp, 20.sp, 5f, Modifier.padding(horizontal = 8.dp))
-        } else if (deskLayout) {
+        if (deskLayout) {
             Text(name, Modifier.padding(horizontal = 8.dp), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, autoSize = app.absentmotion.ui.theme.WholeWords(10f, 15f))
         } else {
             Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -1031,8 +985,6 @@ internal fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width:
                 }
             }
             if (favourite) Icon(PanelIcons.StarFilled, null, Modifier.align(Alignment.TopEnd).size(14.dp), tint = Am.Favorite)
-            if (preset == null && catalog.isNew(effect)) NeonLabel(stringResource(R.string.t_new), if (deskLayout) 12.sp else 8.sp, if (deskLayout) 14.sp else 10.sp,
-                if (deskLayout) 4f else 3.5f, Modifier.align(Alignment.TopStart).padding(horizontal = 4.dp, vertical = 3.dp))
         }
         Text(preset?.name ?: effect.name, Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (deskLayout) 12.sp else if (recommended || width > 100) 10.sp else 8.sp,
             lineHeight = if (deskLayout) 14.sp else if (recommended) 12.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

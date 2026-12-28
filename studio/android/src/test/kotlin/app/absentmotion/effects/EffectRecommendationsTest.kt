@@ -58,12 +58,6 @@ class EffectRecommendationsTest {
         assertTrue(EffectHabits.decode(null).uses.isEmpty())
     }
 
-    @Test fun newShowsOnlyTheLatestMinorLine() {
-        assertEquals(setOf("5.3.0", "5.3.1"), newestLine(listOf("5.0.0", "5.2.3", "5.3.0", "5.3.1", "4.4.0")))
-        assertEquals(setOf("5.4.0"), newestLine(listOf("5.3.0", "5.3.2", "5.4.0")))
-        assertEquals(setOf("5.10.0"), newestLine(listOf("5.9.0", "5.10.0")))
-        assertEquals(setOf("copies3d"), catalog.definitions.filter(catalog::isNew).mapTo(HashSet()) { it.key })
-    }
 
     @Test fun threeDifferentSuggestionsFitTheLayerWithNoHistory() {
         assertEquals(listOf("exposure", "sharpen", "vignette"), rank(photo))

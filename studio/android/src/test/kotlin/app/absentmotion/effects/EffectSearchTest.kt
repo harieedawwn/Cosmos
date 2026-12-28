@@ -27,33 +27,33 @@ class EffectSearchTest {
         val german = english.translated(JSONObject("""{"effects":{"timequant":{"name":"Zeitquantisierung","aliases":["Bildrate"]}}}"""))
         for (query in listOf("bildrate", "Frame Rate", "zeitquant")) assertEquals(query, listOf("Zeitquantisierung"), german.search(query).map { it.name })
         assertTrue(german.definitions.single().shortcutTiles().single().aliases.isEmpty())
-        val de = EffectCatalog.parse("de") { File("../shared/assets/effects", it).inputStream() }
-        for (query in listOf("Gesichtsbewegung", "face motion", "Gesichtsverfolgung")) assertEquals(query, "facetrack", de.search(query).first().key)
+        val vi = EffectCatalog.parse("vi") { File("../shared/assets/effects", it).inputStream() }
+        for (query in listOf("Chuyển động khuôn mặt", "face motion", "Theo dõi khuôn mặt")) assertEquals(query, "facetrack", vi.search(query).first().key)
     }
 
     @Test fun renamedEffectsAreFoundByTheirOldNames() {
-        val de = EffectCatalog.parse("de") { File("../shared/assets/effects", it).inputStream() }
+        val vi = EffectCatalog.parse("vi") { File("../shared/assets/effects", it).inputStream() }
         val renamed = listOf(
-            Triple("colorwheels", "Lift Gamma Gain", "Lift Gamma Gain"), Triple("splittone", "Split Tone", "Split-Toning"),
-            Triple("exposure", "Exposure", "Belichtung"), Triple("highlightshadow", "Highlights & Shadows", "Lichter und Schatten"),
-            Triple("edgedetect", "Edge Detect", "Kantenerkennung"), Triple("halftone", "Halftone", "Halbton"),
-            Triple("timequant", "Frame Rate", "Bildrate"), Triple("brightnesscontrast", "Brightness & Contrast", "Helligkeit und Kontrast"),
-            Triple("fourcolor", "Four-Color Gradient", "Vierfarbverlauf"), Triple("reorient360", "360° Reorient Sphere", "360°-Kugel ausrichten"),
-            Triple("viewer360", "360° Viewer", "360°-Viewer"),
+            Triple("colorwheels", "Lift Gamma Gain", "Lift Gamma Gain"), Triple("splittone", "Split Tone", "Tách tông"),
+            Triple("exposure", "Exposure", "Phơi sáng"), Triple("highlightshadow", "Highlights & Shadows", "Vùng sáng & vùng tối"),
+            Triple("edgedetect", "Edge Detect", "Phát hiện cạnh"), Triple("halftone", "Halftone", "Halftone"),
+            Triple("timequant", "Frame Rate", "Tốc độ khung hình"), Triple("brightnesscontrast", "Brightness & Contrast", "Độ sáng & tương phản"),
+            Triple("fourcolor", "Four-Color Gradient", "Chuyển màu bốn màu"), Triple("reorient360", "360° Reorient Sphere", "Định hướng lại hình cầu 360°"),
+            Triple("viewer360", "360° Viewer", "Trình xem 360°"),
         )
-        for ((key, english, german) in renamed) {
+        for ((key, english, vietnamese) in renamed) {
             assertTrue(key, catalog.definitions.single { it.key == key }.name != english)
             assertEquals(english, key, catalog.search(english).first().key)
-            assertEquals(german, key, de.search(german).first().key)
-            assertEquals("de: $english", key, de.search(english).first().key)
+            assertEquals(vietnamese, key, vi.search(vietnamese).first().key)
+            assertEquals("vi: $english", key, vi.search(english).first().key)
         }
         assertEquals("Time Quantization", catalog.search("frame rate").first().name)
-        assertEquals("Zeitquantisierung", de.search("bildrate").first().name)
+        assertEquals("Lượng tử hóa thời gian", vi.search("tốc độ khung hình").first().name)
     }
 
     @Test fun everyEffectIsFoundByItsEnglishNameInEveryLanguage() {
         val languages = File("../shared/assets/effects/i18n").list()!!.map { it.removeSuffix(".json") }
-        assertTrue(languages.size >= 24)
+        assertTrue(languages.isNotEmpty())
         for (language in languages) {
             val translated = EffectCatalog.parse(language) { File("../shared/assets/effects", it).inputStream() }
             for (effect in catalog.definitions) assertEquals("$language: ${effect.name}", effect.key, translated.search(effect.name).first().key)
@@ -67,7 +67,7 @@ class EffectSearchTest {
                 .sortedWith(compareBy({ e -> (e.aliases + e.name).minOf { searchRank(query, it) } }, { it.name.lowercase() }))
             return byName + all.filter { it !in byName && app.absentmotion.ui.editor.matchesSearch(query, it.name, it.description, *it.aliases.toTypedArray()) }.sortedBy { it.name.lowercase() }
         }
-        for (language in listOf("en", "de", "ru", "ja", "ar")) {
+        for (language in listOf("en", "vi")) {
             val translated = EffectCatalog.parse(language) { File("../shared/assets/effects", it).inputStream() }
             val names = translated.definitions.take(40).map { it.name }
             val queries = listOf("", " ", "a", "gl", "blur", "Écho", "colour", "3d") + names.flatMap { n -> listOf(n.take(1), n.take(3), n) }

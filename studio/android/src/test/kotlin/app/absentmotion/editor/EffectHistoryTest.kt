@@ -99,10 +99,10 @@ class EffectHistoryTest {
     }
 
     @Test fun effectNamesFollowTheLanguage() {
-        val german = EffectCatalog.parse("de") { File("../shared/assets/effects", it).inputStream() }
-        val name = german.find("absent.blur")!!.name
-        assertEquals(txt(R.string.history_add_effect, name), say(base, blurred) { german.find(it)?.name })
-        assertEquals("Unschärfe", name)
+        val vietnamese = EffectCatalog.parse("vi") { File("../shared/assets/effects", it).inputStream() }
+        val name = vietnamese.find("absent.blur")!!.name
+        assertEquals(txt(R.string.history_add_effect, name), say(base, blurred) { vietnamese.find(it)?.name })
+        assertEquals("Làm mờ", name)
     }
 
     @Test fun theSpotPointsAtTheEffectWhereItIsNowOrNowhere() {

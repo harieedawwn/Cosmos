@@ -177,27 +177,9 @@ class EffectPackTest {
         assertEquals("0.000000", phase.default)
     }
 
-    @Test fun theNewCategoryShowsOnlyEffectsFromTheLastFiveReleases() {
-        val releases = JSONArray(File(pack, "releases.json").readText()).let { a -> List(a.length()) { a.getString(it) } }
-        val numbers = releases.map { r -> r.split('.').map { it.toInt() } }
-        assertTrue("releases are listed oldest first", numbers.zipWithNext().all { (a, b) -> a.zip(b).firstOrNull { it.first != it.second }?.let { it.first < it.second } == true })
-        val last = numbers.last()
-        assertTrue(catalog.definitions.all { d ->
-            d.since == null || d.since in releases || d.since.split('.').map { it.toInt() }.zip(last).firstOrNull { it.first != it.second }?.let { it.first > it.second } == true
-        })
-        fun line(v: String) = v.split('.').take(2).map { it.toInt() }
-        val newestLine = (catalog.definitions.mapNotNull { it.since } + catalog.definitions.flatMap { it.shortcuts }.mapNotNull { it.since }).map(::line).maxWith(compareBy({ it[0] }, { it[1] }))
-        assertTrue(catalog.newest.isNotEmpty() && catalog.newest.all { line(it) == newestLine })
-        val fresh = catalog.listed("new").map { it.shortcut ?: it.key }.toSet()
-        val tiles = catalog.definitions + catalog.definitions.flatMap { it.shortcutTiles() }
-        assertEquals(tiles.filter { it.since?.let(::line) == newestLine }.map { it.shortcut ?: it.key }.toSet(), fresh)
-        assertTrue(fresh.none { it in listOf("textpath", "puppet") })
-        assertTrue(listOf("blur", "glow", "vhs", "oscillate", "timequant").none { it in fresh })
-        assertEquals(File("../version.properties").readLines().first { it.startsWith("versionName=") }.removePrefix("versionName="), releases.last())
-        assertEquals(EffectCatalog.Categories.keys.toList() + "new" + "ai", catalog.categories.map { it.first })
-        val old = EffectCatalog(catalog.definitions.map { d -> d.copy(since = null, shortcuts = d.shortcuts.map { it.copy(since = null) }) }, newest = catalog.newest)
-        assertTrue(old.listed("new").isEmpty())
-        assertEquals(EffectCatalog.Categories.keys.toList() + "ai", old.categories.map { it.first })
+    @Test fun categoriesExcludeNewCategory() {
+        assertEquals(EffectCatalog.Categories.keys.toList() + "ai", catalog.categories.map { it.first })
+        assertTrue(catalog.listed("new").isEmpty())
     }
 
     @Test fun thumbnailsStaySmallAndMovingEffectsAnimate() {
