@@ -51,6 +51,12 @@ internal class FrameDecoder(
     private var seekKeyUs = NONE
     private var chased: Chase? = null
 
+    /** The seek asked for is only worth it to a key frame further on than what is read already. */
+    private var onlyAhead = false
+
+    /** While playing late: frames with a later one at or before this time are passed over. */
+    private var dueUs = NONE
+
     /** What [chased] came to: a frame at the front of [decoded], or null when there is no newer. */
     private var caught: Decoded? = null
     private var runsOn = true
@@ -97,8 +103,15 @@ internal class FrameDecoder(
 
     val hasFailed: Boolean get() = synchronized(lock) { failure != null }
 
-    /** Goes to the key frame before [timeUs]; [awaitSeek] before anything else is asked. */
-    fun seek(timeUs: Long) = synchronized(lock) {
+    /**
+     * Goes to the key frame before [timeUs]; [awaitSeek] before anything else is asked. With
+     * [onlyAhead] it reads on instead when that key frame is behind already: a decoder that is
+     * late would only do the same frames twice.
+     */
+    fun seek(timeUs: Long, onlyAhead: Boolean = false) = synchronized(lock) {
+        // One that has to happen isn't lost to one that may.
+        this.onlyAhead = onlyAhead && (seekRequestUs == NONE || this.onlyAhead)
+        dueUs = NONE
         chased = null
         runsOn = true
         seekRequestUs = timeUs
@@ -119,6 +132,7 @@ internal class FrameDecoder(
         // A seek asked for and not done yet would be lost: this one has to do it.
         val seeks = seek || seekRequestUs != NONE
         seekRequestUs = NONE
+        dueUs = NONE
         caught = null
         chased = Chase(targetUs, seeks, near, shownUs)
         runsOn = false
@@ -143,6 +157,37 @@ internal class FrameDecoder(
     fun runOn() = synchronized(lock) {
         runsOn = true
         lock.notifyAll()
+    }
+
+    /** Whether a seek or a chase is still under way; throws what ended the decoder. */
+    val isLooking: Boolean
+        get() = synchronized(lock) {
+            checkRunning()
+            seekRequestUs != NONE || chased != null
+        }
+
+    /**
+     * Takes the newest frame at or before [targetUs] that is decoded, for [giveBack]; null when
+     * there is none, without waiting. The thread passes over what is late by the time it comes.
+     */
+    fun takeDue(targetUs: Long): Decoded? = synchronized(lock) {
+        checkRunning()
+        runsOn = true
+        dueUs = targetUs
+        passLate()
+        lock.notifyAll()
+        if (decoded.isEmpty() || decoded.first().timeUs > targetUs) return null
+        decoded.removeFirst()
+    }
+
+    private fun passLate() {
+        while (dueUs != NONE && decoded.size > 1 && decoded[1].timeUs <= dueUs) dropFirst()
+    }
+
+    /** The decoded frame at [position], if it is there; throws what ended the decoder. */
+    fun peek(position: Int): Decoded? = synchronized(lock) {
+        checkRunning()
+        decoded.getOrNull(position)
     }
 
     /** The first decoded frame, if there is one ready. */
@@ -224,7 +269,9 @@ internal class FrameDecoder(
                 when {
                     chase != null -> trace("cosmos:chase") { run(chase) }
 
-                    seekUs != NONE -> trace("cosmos:seek") { goTo(seekUs) }
+                    seekUs != NONE -> trace("cosmos:seek") {
+                        if (isBehind(seekUs)) readOn(seekUs) else goTo(seekUs)
+                    }
 
                     else -> {
                         while (feed()) Unit
@@ -238,6 +285,18 @@ internal class FrameDecoder(
                 lock.notifyAll()
             }
         }
+    }
+
+    /** Whether the seek to [timeUs] may be left out, and would lead back. */
+    private fun isBehind(timeUs: Long): Boolean =
+        synchronized(lock) { onlyAhead } && started && !inputDone && lastFedUs != NONE &&
+            !reader.hasKeyFrameAhead(timeUs)
+
+    /** Counts the seek to [timeUs] as done. */
+    private fun readOn(timeUs: Long) = synchronized(lock) {
+        seekKeyUs = lastFedUs
+        if (seekRequestUs == timeUs) seekRequestUs = NONE
+        lock.notifyAll()
     }
 
     /** Whether there is nothing to do ahead. */
@@ -420,6 +479,7 @@ internal class FrameDecoder(
             }
             if (isFrame && !isStale) {
                 decoded.addLast(Decoded(index, us))
+                if (chased == null) passLate()
             } else {
                 codec.releaseOutputBuffer(index, false)
             }

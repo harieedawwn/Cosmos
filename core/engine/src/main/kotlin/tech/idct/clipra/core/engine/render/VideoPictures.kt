@@ -53,7 +53,7 @@ internal class VideoPictures(
     fun prepare(timeUs: Long) {
         val shown = timeline.layers.flatMap { ComingUp.showing(it, timeUs) }
             .filter { it.source is RenderSource.Video && !isReadBackwards(it) }
-        val coming = if (live?.playing == true) {
+        val coming = if (plays) {
             ComingUp.after(timeline, timeUs, PreviewTuning.LOOK_AHEAD_US)
                 .filterNot { isReadBackwards(it.clip) }
         } else {
@@ -65,7 +65,10 @@ internal class VideoPictures(
             val source = clip.source as RenderSource.Video
             replacing(clip) {
                 val reel = reelOf(clip, source, sourceTimeUs(clip, source, timeUs), playing)
-                reel.video().prepare(sourceTimeUs(clip, source, timeUs), toleranceUs, still())
+                if (reel.isOpen || !plays) {
+                    val sourceTimeUs = sourceTimeUs(clip, source, timeUs)
+                    reel.video().prepare(sourceTimeUs, toleranceUs, still(), waits = !plays)
+                }
             }
         }
         coming.forEach(::getReady)
@@ -119,6 +122,9 @@ internal class VideoPictures(
             }
         }
     }
+
+    /** The preview plays: a clip whose decoder is late never holds the others up. */
+    private val plays: Boolean get() = live?.playing == true
 
     /** How the picture is looked for while nothing plays; null while playing and exporting. */
     private fun still(): Still? = when {
@@ -188,12 +194,18 @@ internal class VideoPictures(
         val sourceTimeUs = sourceTimeUs(clip, source, timeUs)
         if (isReadBackwards(clip)) return reversedFrame(clip, source, sourceTimeUs)
         val still = still()
+        var held = if (plays) heldFor(clip) else null
         val reel = replacing(clip) {
-            reelOf(clip, source, sourceTimeUs).takeIf {
-                it.video().frameAt(sourceTimeUs, toleranceUs, still)
-            }
+            val reel = reelOf(clip, source, sourceTimeUs)
+            // With nothing to show meanwhile there is nothing for it but to wait.
+            val waits = !plays || (held == null && reel.copy == null)
+            val hasFrame = (waits || reel.isOpen) &&
+                reel.video().frameAt(sourceTimeUs, toleranceUs, still, waits)
+            if (reel.isOpen && reel.video().startsAfter(sourceTimeUs, toleranceUs)) held = null
+            reel.takeIf { hasFrame }
         }
         if (reel == null) {
+            held?.let { return it }
             listener?.onPictureMissing(clip.id)
             return null
         }
@@ -226,7 +238,7 @@ internal class VideoPictures(
             reversedSources.remove(clip.id)?.release()
         }
         val video = reversedSources.getOrPut(clip.id) {
-            if (live?.playing == true) PreviewMeter.decoderLate()
+            if (plays) PreviewMeter.decoderLate()
             // As large as the copies of clips playing forwards, memory allowing.
             ReversedFrameSource(context, source.path, callbackHandler, 2 * longest, longest)
         }
@@ -238,6 +250,19 @@ internal class VideoPictures(
             video.height,
             video.frameTimeUs,
         )
+    }
+
+    /**
+     * The last picture of the clip that [clip] follows on its layer, to stay a moment longer while
+     * the decoder of [clip] has none yet.
+     */
+    private fun heldFor(clip: RenderClip): ClipFrame? {
+        val layer = timeline.layers.firstOrNull { layer -> layer.clips.any { it.id == clip.id } }
+        val before = layer?.clips?.firstOrNull { it.endUs == clip.startUs } ?: return null
+        val reel = reels.leftBy(before.id) ?: return null
+        val copy = reel.copy ?: return null
+        val video = reel.video()
+        return ClipFrame(copy.texture, identity, video.width, video.height, video.frameTimeUs)
     }
 
     /** Full size, up to twice the frame's longest side, so zooming in keeps its detail. */

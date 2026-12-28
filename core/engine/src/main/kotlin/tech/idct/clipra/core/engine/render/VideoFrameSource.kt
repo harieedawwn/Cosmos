@@ -125,30 +125,42 @@ internal class VideoFrameSource(
      * Shows the last frame at or before [sourceTimeUs] (half a frame of tolerance). Returns false
      * while the source has no frame for that time yet. Seeks when the time goes backwards or
      * jumps more than a second ahead. With [still], nothing beyond that frame is decoded, and
-     * [Still.Near] is content with the key frame before it when it has to seek.
+     * [Still.Near] is content with the key frame before it when it has to seek. Without [waits]
+     * a decoder that is late shows the newest frame it has, or the one before.
      */
-    fun frameAt(sourceTimeUs: Long, toleranceUs: Long, still: Still? = null): Boolean {
+    fun frameAt(
+        sourceTimeUs: Long,
+        toleranceUs: Long,
+        still: Still? = null,
+        waits: Boolean = true,
+    ): Boolean {
         // In a copy laid out back to front, the media's last frame at or before a time is the
         // copy's first frame at or after the mirrored time. The copy's frame times are whole
         // microseconds of its own frame rate and its muxer's time scale, a few off the media's,
         // which would miss a frame that the media has exactly at the time.
         if (mirrorUs != null) {
             val fileTimeUs = mirrorUs - sourceTimeUs - toleranceUs - MIRROR_ROUNDING_US
-            return frameFrom(fileTimeUs, toleranceUs)
+            return frameFrom(fileTimeUs, toleranceUs, waits)
         }
         val target = sourceTimeUs + toleranceUs
         // What was cut off a late picture has times in the empty edit ahead of it (#450).
         if (target < fromUs) return false
         if (still != null) return chased(sourceTimeUs, toleranceUs, still)
+        if (!waits && decoder.isLooking) return hasFrame
         if (chasing != null) takeOver()
         nextTargetUs = target + 2 * toleranceUs
-        if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
+        seekFor(sourceTimeUs, toleranceUs, waits)
+        if (!waits && decoder.isLooking) return hasFrame
         decoder.awaitSeek()
         // The frame sent on is the next one. Once due it is shown, and a later one that is due
         // as well (the canvas skipped a frame) follows it.
         if (sentTimeUs != NONE) {
             if (sentTimeUs > target) return hasFrame
             latchSent()
+        }
+        if (!waits) {
+            decoder.takeDue(target)?.let(::showTaken)
+            return hasFrame
         }
         while (true) {
             val next = decoder.await(0) ?: break
@@ -165,16 +177,25 @@ internal class VideoFrameSource(
         return hasFrame
     }
 
+    /** Whether the file has no picture yet at [sourceTimeUs], which is no lateness. */
+    fun startsAfter(sourceTimeUs: Long, toleranceUs: Long): Boolean =
+        mirrorUs == null && sourceTimeUs + toleranceUs < fromUs
+
     /**
      * Starts what [frameAt] would do for the same time, without waiting for it: the decoders of
      * several layers then seek and decode side by side.
      */
-    fun prepare(sourceTimeUs: Long, toleranceUs: Long, still: Still? = null) {
+    fun prepare(
+        sourceTimeUs: Long,
+        toleranceUs: Long,
+        still: Still? = null,
+        waits: Boolean = true,
+    ) {
         if (mirrorUs != null || sourceTimeUs + toleranceUs < fromUs) return
         if (still != null) {
             startChase(sourceTimeUs, toleranceUs, still)
         } else if (chasing == null) {
-            if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
+            seekFor(sourceTimeUs, toleranceUs, waits)
         }
     }
 
@@ -231,6 +252,13 @@ internal class VideoFrameSource(
             decoder.runOn()
         }
         return hasFrame
+    }
+
+    /** Seeks when [sourceTimeUs] isn't near; one that is only late ([waits] not) never goes back. */
+    private fun seekFor(sourceTimeUs: Long, toleranceUs: Long, waits: Boolean) {
+        if (!needsSeekTo(sourceTimeUs, toleranceUs)) return
+        val isLate = !waits && !needsSeek && sourceTimeUs > shownTimeUs
+        startSeek(sourceTimeUs, onlyAhead = isLate)
     }
 
     private fun needsSeekTo(sourceTimeUs: Long, toleranceUs: Long): Boolean {
@@ -324,13 +352,14 @@ internal class VideoFrameSource(
      * before: reading a copy laid out back to front. Seeks when the time goes back to the frame
      * before the one shown or jumps more than a second ahead.
      */
-    private fun frameFrom(timeUs: Long, toleranceUs: Long): Boolean {
+    private fun frameFrom(timeUs: Long, toleranceUs: Long, waits: Boolean): Boolean {
         nextTargetUs = timeUs + 2 * toleranceUs
         // Still the first frame at or after the time.
         if (hasFrame && !needsSeek && timeUs > beforeShownUs && timeUs <= shownTimeUs) return true
         val backwards = timeUs <= beforeShownUs
         val farAhead = timeUs > shownTimeUs + SEEK_AHEAD_US
         if (needsSeek || (hasFrame && (backwards || farAhead))) startSeek(timeUs)
+        if (!waits && decoder.isLooking) return hasFrame
         decoder.awaitSeek()
         // The frame sent on is the one after the frame shown: the first to look at. It holds
         // when it comes at or after the time.
@@ -340,9 +369,11 @@ internal class VideoFrameSource(
             if (sent >= timeUs) return true
         }
         while (true) {
-            val next = decoder.await(0) ?: break
+            val next = (if (waits) decoder.await(0) else decoder.peek(0)) ?: break
             // An earlier frame is passed over, unless the file ends after it.
-            if (next.timeUs < timeUs && decoder.await(1) != null) {
+            if (next.timeUs < timeUs &&
+                (if (waits) decoder.await(1) else decoder.peek(1)) != null
+            ) {
                 drop(next)
                 continue
             }
@@ -355,6 +386,10 @@ internal class VideoFrameSource(
     /** Shows [frame], the first decoded one, in [textureId]. */
     private fun show(frame: FrameDecoder.Decoded) {
         decoder.take(frame)
+        showTaken(frame)
+    }
+
+    private fun showTaken(frame: FrameDecoder.Decoded) {
         frameAvailable.close()
         decoder.giveBack(frame, show = true)
         latch(frame.timeUs)
@@ -392,10 +427,10 @@ internal class VideoFrameSource(
     }
 
     /** Has the decoder seek; wait for it before anything else is asked of it. */
-    private fun startSeek(timeUs: Long) {
+    private fun startSeek(timeUs: Long, onlyAhead: Boolean = false) {
         // A frame on its way to the texture would come out after the seek: take it now.
         if (sentTimeUs != NONE) latchSent()
-        decoder.seek(timeUs)
+        decoder.seek(timeUs, onlyAhead)
         needsSeek = false
         shownTimeUs = timeUs
         lastDecodedUs = Long.MIN_VALUE

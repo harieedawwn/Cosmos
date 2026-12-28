@@ -24,6 +24,9 @@ internal class Reel private constructor(
     /** Where in the file it stands. */
     val placeUs: Long get() = made?.frameTimeUs ?: 0
 
+    /** Whether [video] is there without waiting. */
+    val isOpen: Boolean get() = made != null || ahead?.isDone != false
+
     /** The decoder, opened now when opening it ahead failed. */
     fun video(): VideoFrameSource = made ?: make(opened()).also { made = it }
 

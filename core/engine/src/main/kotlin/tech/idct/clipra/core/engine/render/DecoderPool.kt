@@ -15,7 +15,10 @@ internal class DecoderPool<T : Any>(
     /** A file, and for a copy laid out back to front the media time that its start stands for. */
     data class Source(val path: String, val mirrorUs: Long? = null)
 
-    private class Entry<T>(val source: Source, val decoder: T, var user: String?)
+    private class Entry<T>(val source: Source, val decoder: T, var user: String?) {
+        /** Who parked it. */
+        var before: String? = null
+    }
 
     /** Parked ones in the order they were left. */
     private val entries = ArrayList<Entry<T>>()
@@ -29,6 +32,10 @@ internal class DecoderPool<T : Any>(
         drop(user)
         return null
     }
+
+    /** The decoder [user] parked, while nobody else has it. */
+    fun leftBy(user: String): T? =
+        entries.lastOrNull { it.user == null && it.before == user }?.decoder
 
     /** Gives [user] a parked decoder of [source], the one nearest to [atUs] if there are several. */
     fun take(user: String, source: Source, atUs: Long): T? {
@@ -46,7 +53,10 @@ internal class DecoderPool<T : Any>(
     fun park(users: Set<String>) {
         val left = entries.filter { it.user != null && it.user !in users }
         entries.removeAll(left.toSet())
-        left.forEach { it.user = null }
+        left.forEach {
+            it.before = it.user
+            it.user = null
+        }
         entries += left
     }
 
