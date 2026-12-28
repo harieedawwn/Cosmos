@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-28T16:38Z
 Needs: none
 Touches: studio/**, .github/**
 Model: Antigravity · Gemini Neon · high — large removal that the compiler and tests check
