@@ -6,7 +6,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "reference/**", "**.md", "tools/**", ".claude/**"]
+    paths-ignore: ["studio/**", ".gitmodules", ".github/workflows/studio.yml", "docs/**", "reference/**", "**.md", "tools/**", ".claude/**"]
   workflow_dispatch:
 permissions:
   contents: read

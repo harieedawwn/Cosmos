@@ -1,0 +1,78 @@
+# The new Cosmos (studio/). Every push compiles the Kotlin and runs the unit tests (about 10 minutes).
+# [apk] in the commit message, or "Run workflow", also makes the APK. Skia is built once and kept; without it about an hour more.
+name: Studio
+on:
+  push:
+    branches: [main]
+    paths: ["studio/**", ".github/workflows/studio.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ contains(github.event.head_commit.message, '[apk]') && github.sha || 'check' }}
+  cancel-in-progress: true
+defaults:
+  run: { working-directory: studio }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.31.6" "ndk;30.0.16248370" > /dev/null
+      - run: chmod +x gradlew && ./gradlew :app:compileFossDebugKotlin --console=plain
+      - run: ./gradlew :app:testFossDebugUnitTest --continue --console=plain
+      - if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob('android/build/test-results/**/*.xml', recursive=True):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  for x in c.findall('failure'): print('FAILED', c.get('classname'), c.get('name'), (x.text or '')[:500])
+          PY
+  apk:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "cmake;3.31.6" "ndk;30.0.16248370" > /dev/null
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - id: skia
+        uses: actions/cache/restore@v4
+        with:
+          path: studio/third_party/skia
+          key: skia-arm64-${{ hashFiles('studio/tools/build_skia.sh', 'studio/tools/skia-args.gn', 'studio/tools/skia_sync.py', 'studio/tools/skia-patches/*') }}
+      - if: steps.skia.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ninja-build clang lld
+          chmod +x tools/*.sh && tools/build_skia.sh
+          cd third_party/skia && rm -rf out/*/obj && find . -name .git -prune -exec rm -rf {} + && du -sh .
+      - if: steps.skia.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: studio/third_party/skia
+          key: ${{ steps.skia.outputs.cache-primary-key }}
+      - env:
+          KEY: ${{ secrets.COSMOS_KEYSTORE }}
+        run: |
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > release.jks
+          else
+            echo "::warning::No COSMOS_KEYSTORE secret: the next APK will not install over this one"
+            keytool -genkeypair -keystore release.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname CN=Cosmos
+          fi
+          printf 'storeFile=release.jks\nstorePassword=android\nkeyAlias=androiddebugkey\nkeyPassword=android\n' > signing.properties
+      - run: |
+          rm -rf third_party/whisper.cpp/{models,examples,bindings} third_party/ncnn/{examples,benchmark,python,images}
+          chmod +x gradlew && ./gradlew :app:assembleFossRelease --console=plain
+          v=$(sed -n 's/^versionName=//p' version.properties); mkdir out
+          cp android/build/outputs/apk/foss/release/*.apk "out/Cosmos-$v.apk"; ls -la out
+          echo "version=$v" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with: { name: "Cosmos-${{ env.version }}", path: studio/out/*.apk, if-no-files-found: error, compression-level: 0 }
