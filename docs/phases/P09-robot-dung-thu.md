@@ -1,5 +1,5 @@
 Status: TODO
-Needs: P14
+Needs: P16
 Touches: app/**, core/**, feature/**, ml/**, benchmark/**, scripts/**, docs/**
 Model: Opus 5.6 · low — fresh eyes that find and prove bugs on the phone; a new session, not the builder's
 Chain: no

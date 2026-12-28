@@ -57,4 +57,5 @@ The user saw the first set of effects, transitions and text templates and threw 
 
 ## First version
 Import several clips as main track or layers · trim, split, reorder, delete · extract sound from a video · text · music · speed · volume · one-tap auto colour, adjustments, HSL, curves and LUT · two plain transitions · keyframes with curves · mask and blend · background removal · 1080p and 4K export · Vietnamese and English.
+Next after the lag is gone (P16): cuts on the beat, following a point, smooth slow motion.
 Later: templates, community, cloud, iPhone. Not planned: 3D layers, cameras and 3D effects.
