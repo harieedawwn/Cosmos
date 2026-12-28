@@ -1,6 +1,7 @@
 # Checks every push to main and makes the APK the user installs. The repository is public, so this costs nothing.
 #   [apk] in the commit message: the numbered APK as an artifact (needs a new number in version.txt)
-#   [emulator] in the message: the device tests on an emulator; "[emulator x.y.SomeTest]" only that class or package
+#   [emulator] in the message: the device tests on an emulator; "[emulator x.y.SomeTest]" only that class or package.
+#   Both take about 20 minutes, the check about 15.
 name: Android
 on:
   push:

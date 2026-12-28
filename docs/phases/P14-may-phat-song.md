@@ -32,6 +32,7 @@ The user says watching is very laggy and edits come late. After this an edit sho
 - [ ] scrubbing, looping, undo during playback, leaving and coming back, and export behave as before; the compositor's golden tests are unchanged
 - [ ] a decoder that dies is replaced and the others go on
 - [ ] "Số đo" shows real numbers; its words are in both languages
+- [ ] `ExportScreenRestoreTest`: `moveThePlayhead` leaves the clock at 0:00.0 on Linux, both times it ran (two tests; everything else passes there). Cause found and fixed
 - [ ] Actions is green, `version.txt` is raised, `docs/WHATSNEW.md` has the lines, and the last commit says `[apk]`
 
 ## Not now
