@@ -182,8 +182,6 @@
     <string name="settings_suggest_feature">Đề xuất tính năng</string>
     <string name="join_discord">Tham gia Discord</string>
     <string name="alight_reimport_tip">Bản nhập cũ từ Alight Motion: hãy nhập lại từ Alight Motion để có giao diện mới nhất.</string>
-    <string name="settings_help">Trợ giúp</string>
-    <string name="effect_help">Trợ giúp về hiệu ứng này</string>
     <string name="settings_level_low">Thấp</string>
     <string name="settings_level_high">Cao</string>
     <string name="settings_level_ultra">Cực cao</string>
@@ -211,7 +209,6 @@
     <string name="settings_summary_ai">Giọng nói, tách nền và mô hình AI</string>
     <string name="settings_summary_backup">Sao lưu và khôi phục dự án</string>
     <string name="settings_summary_tools">Chọn và sắp xếp công cụ</string>
-    <string name="settings_summary_help">Hướng dẫn và bài học</string>
     <string name="settings_summary_advanced">Đồ họa, trình xử lý phương tiện…</string>
     <string name="update_not_now">Không phải bây giờ</string>
     <string name="update_progress">%1$s / %2$s</string>
@@ -228,7 +225,6 @@
     <string name="theme_create">Tạo giao diện…</string>
     <string name="theme_maker_title">Tạo giao diện</string>
     <string name="theme_maker_about">Thay đổi bất kỳ màu nào bên dưới. Ứng dụng cập nhật ngay để bạn xem màu ở đúng vị trí sử dụng. Lưu để dùng làm giao diện tùy chỉnh.</string>
-    <string name="theme_maker_help">Cách giao diện hoạt động</string>
     <string name="theme_maker_name">Tên</string>
     <string name="theme_maker_start">Dùng làm mẫu</string>
     <string name="theme_maker_save">Lưu giao diện</string>
@@ -2830,7 +2826,6 @@
     <string name="shape_name_spiral">Xoắn ốc</string>
     <string name="shape_param_turns">Số vòng</string>
     <string name="shape_points_lose_animation">Các tùy chọn hình dạng có hoạt ảnh sẽ thành một đường viền cố định lấy từ khung hình này. Hoàn tác sẽ khôi phục chúng.</string>
-    <string name="help_unavailable">Không thể hiển thị phần trợ giúp. Hãy kiểm tra xem Android System WebView đã được cài đặt và cập nhật chưa.</string>
     <string name="smooth_too_many_frames">Làm mượt clip này cần hơn %1$s khung hình. Hãy cắt bớt clip hoặc dùng tốc độ thấp hơn.</string>
     <string name="export_package_too_large">Phương tiện trong dự án này vượt quá %1$s MB, nhiều hơn mức một gói có thể chứa. Hãy xóa hoặc cắt bớt một số phương tiện rồi thử lại.</string>
     <string name="desk_menu_file">Tệp</string>
@@ -2853,7 +2848,6 @@
     <string name="desk_menu_go_end">Về cuối</string>
     <string name="desk_menu_previous_bookmark">Dấu trang trước</string>
     <string name="desk_menu_next_bookmark">Dấu trang tiếp theo</string>
-    <string name="desk_menu_help">Trợ giúp Cosmos</string>
     <string name="desk_menu_crash_logs">Nhật ký sự cố</string>
     <string name="settings_theme_color">Màu giao diện</string>
     <string name="settings_app_font">Phông chữ ứng dụng</string>
@@ -2869,7 +2863,6 @@
     <string name="accent_pink">Hồng</string>
     <string name="accent_custom">Tùy chỉnh…</string>
     <string name="ui_font_default">Mặc định</string>
-    <string name="desk_shortcuts">Phím tắt</string>
     <string name="desk_shortcuts_press">Nhấn phím…</string>
     <string name="desk_shortcuts_conflict">Đã được dùng cho “%1$s”.</string>
     <string name="desk_shortcut_change">Đổi phím tắt</string>

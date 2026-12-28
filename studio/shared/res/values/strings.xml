@@ -184,8 +184,6 @@
     <string name="settings_suggest_feature">Suggest a feature</string>
     <string name="join_discord">Join Discord</string>
     <string name="alight_reimport_tip">Old Alight Motion import: import it again from Alight Motion for the latest look.</string>
-    <string name="settings_help">Help</string>
-    <string name="effect_help">Help for this effect</string>
     <string name="settings_level_low">Low</string>
     <string name="settings_level_high">High</string>
     <string name="settings_level_ultra">Ultra</string>
@@ -213,7 +211,6 @@
     <string name="settings_summary_ai">Speech, cut-out and AI models</string>
     <string name="settings_summary_backup">Back up and restore projects</string>
     <string name="settings_summary_tools">Choose and order the tools</string>
-    <string name="settings_summary_help">Guides and the tutorial</string>
     <string name="settings_summary_advanced">Graphics, media engine and more</string>
     <string name="update_not_now">Not now</string>
     <string name="update_progress">%1$s of %2$s</string>
@@ -230,7 +227,6 @@
     <string name="theme_create">Create theme…</string>
     <string name="theme_maker_title">Create theme</string>
     <string name="theme_maker_about">Change any color below. The app changes as you edit, so you can see each color in place. Saving makes it your Custom theme.</string>
-    <string name="theme_maker_help">How themes work</string>
     <string name="theme_maker_name">Name</string>
     <string name="theme_maker_start">Start from</string>
     <string name="theme_maker_save">Save theme</string>
@@ -2906,7 +2902,6 @@
     <string name="shape_name_spiral">Spiral</string>
     <string name="shape_param_turns">Turns</string>
     <string name="shape_points_lose_animation">The animated shape options become one fixed outline from this frame. Undo brings them back.</string>
-    <string name="help_unavailable">Help cannot be shown. Check that Android System WebView is installed and up to date.</string>
     <string name="smooth_too_many_frames">Smoothing this clip needs more than %1$s frames. Trim the clip or use a lower speed.</string>
     <string name="export_package_too_large">The media in this project is more than %1$s MB, which is more than a package can hold. Remove or trim some media and try again.</string>
     <string name="desk_menu_file">File</string>
@@ -2929,7 +2924,6 @@
     <string name="desk_menu_go_end">Go to End</string>
     <string name="desk_menu_previous_bookmark">Previous Bookmark</string>
     <string name="desk_menu_next_bookmark">Next Bookmark</string>
-    <string name="desk_menu_help">Cosmos Help</string>
     <string name="desk_menu_crash_logs">Crash Logs</string>
     <string name="settings_theme_color">Theme color</string>
     <string name="settings_app_font">App font</string>
@@ -2945,7 +2939,6 @@
     <string name="accent_pink">Pink</string>
     <string name="accent_custom">Custom…</string>
     <string name="ui_font_default">Default</string>
-    <string name="desk_shortcuts">Keyboard shortcuts</string>
     <string name="desk_shortcuts_press">Press keys…</string>
     <string name="desk_shortcuts_conflict">Already used by “%1$s”.</string>
     <string name="desk_shortcut_change">Change shortcut</string>

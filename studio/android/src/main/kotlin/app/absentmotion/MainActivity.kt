@@ -190,8 +190,6 @@ class MainActivity : ComponentActivity() {
         override fun importProjects() = projectPicker.launch(HomeProjectFileTypes)
         override fun importLink() { projectLinkInput = "" }
         override fun closeProject() = closeEditor()
-        override fun openHelp() { deskSheet = DeskSheet.Help }
-        override fun openShortcuts() { deskSheet = DeskSheet.Shortcuts }
         override fun openAbout() { deskSheet = DeskSheet.About }
         override fun openCrashLogs() { deskSheet = DeskSheet.CrashLogs }
     }
@@ -451,8 +449,6 @@ class MainActivity : ComponentActivity() {
     private fun DeskSheetHost(sheet: DeskSheet, onClose: () -> Unit) {
         when (sheet) {
             DeskSheet.Settings -> CompositionLocalProvider(LocalTablet provides isTablet(LocalConfiguration.current.smallestScreenWidthDp)) { app.absentmotion.ui.home.SettingsPage(settings, onRestored = { projectsChanged++ }, onClose = onClose) }
-            DeskSheet.Help -> app.absentmotion.ui.home.HelpScreen(onClose = onClose)
-            DeskSheet.Shortcuts -> app.absentmotion.ui.home.HelpScreen("keyboard-shortcuts.html", onClose = onClose)
             DeskSheet.About -> app.absentmotion.ui.home.AboutScreen(settings, onClose)
             DeskSheet.CrashLogs -> app.absentmotion.ui.home.CrashLogsScreen(onClose)
         }
@@ -1125,7 +1121,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { recheckVideoThumbnails(applicationContext) }
     }
 
-    private enum class DeskSheet { Settings, Help, Shortcuts, About, CrashLogs }
+    private enum class DeskSheet { Settings, About, CrashLogs }
 
     private companion object {
         const val AlightPackage = "com.alightcreative.motion"

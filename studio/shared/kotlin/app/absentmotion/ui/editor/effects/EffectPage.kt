@@ -76,7 +76,7 @@ internal fun EffectCatalog.similar(effect: EffectDefinition): List<EffectDefinit
 @Composable
 internal fun EffectPage(
     catalog: EffectCatalog, effect: EffectDefinition, usable: Boolean, adds: Boolean, starred: Boolean, onStar: () -> Unit,
-    presetStarred: (EffectPreset) -> Boolean, onPresetStar: (EffectPreset) -> Unit, onHelp: () -> Unit, onAdd: (EffectPreset?) -> Unit, onOpen: (EffectDefinition) -> Unit,
+    presetStarred: (EffectPreset) -> Boolean, onPresetStar: (EffectPreset) -> Unit, onAdd: (EffectPreset?) -> Unit, onOpen: (EffectDefinition) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Am.Field).pointerInput(Unit) {}) {
         val wide = maxWidth - 32.dp
@@ -94,14 +94,6 @@ internal fun EffectPage(
                 }
                 if (effect.description.isNotBlank()) Text(effect.description, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp), color = Am.OnDark.copy(alpha = 0.82f), fontSize = 15.sp, lineHeight = 21.sp)
                 if (!presets) SettingNames(effect)
-                if (!effect.isAdded) Row(
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(Am.PanelInset).clickable(onClick = onHelp).padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(ExportIcons.Help, null, Modifier.size(22.dp), tint = Am.OnDark)
-                    Text(stringResource(R.string.effect_help), Modifier.weight(1f).padding(horizontal = 12.dp), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(ExportIcons.ChevronRight, null, Modifier.size(18.dp), tint = Am.OnDarkDim)
-                }
                 if (presets) {
                     PageTitle(stringResource(R.string.presets))
                     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.PanelInset)) {

@@ -89,7 +89,6 @@ import app.absentmotion.ui.editor.MenuPopup
 import app.absentmotion.ui.editor.MenuRow
 import app.absentmotion.ui.editor.matchesSearch
 import app.absentmotion.ui.export.ExportIcons
-import app.absentmotion.ui.home.HelpScreen
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Presence
 import app.absentmotion.ui.theme.Swap
@@ -360,7 +359,6 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     var creator by remember { mutableStateOf<String?>(null) }
     var packCategory by remember { mutableStateOf<String?>(null) }
     var searching by remember { mutableStateOf(false) }
-    var helpPage by remember { mutableStateOf<String?>(null) }
     var captionClip by remember { mutableStateOf<Long?>(null) }
     var query by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf(state.effectDetail?.let(catalog::find)) }
@@ -534,7 +532,6 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     val recommended = if (!audio && !searching && category == null && state.effectDetail == null) rememberRecommended(state, catalog, layer, model) else emptyList()
     if (recommended.isNotEmpty()) model.shownRecommended[0] = recommended.map { it.id }
     Column(Modifier.fillMaxSize().background(BrowserBg).systemBarsPadding().then(if (deskLayout) Modifier.focusRequester(rootFocus).onKeyEvent(::browserKey).focusable() else Modifier)) {
-        helpPage?.let { page -> HelpScreen(page) { helpPage = null } }
         if (deskLayout) Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (stepping) DeskIcon(ChromeIcons.Back, stringResource(R.string.topbar_back), action = ::back)
             Text(if (searching) stringResource(R.string.effectbrowser_title) else heading, Modifier.weight(1f).padding(start = if (stepping) 4.dp else 12.dp, end = 12.dp), color = Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -568,7 +565,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             shownDetail?.let { effect ->
                 Crossfade(effect, animationSpec = tween(Motion.FastMs), label = "effect") { shown ->
                     EffectPage(catalog, shown, shown.usable(blocked, layerKind), state.effectDetail == null, shown.id in favourites, { favourite(shown) },
-                        { presetFavourites.contains(shown, it) }, { presetFavourites.toggle(shown, it) }, { helpPage = "effects/${shown.page}.html" }, { add(shown, it) }) { detail = it }
+                        { presetFavourites.contains(shown, it) }, { presetFavourites.toggle(shown, it) }, { add(shown, it) }) { detail = it }
                 }
             }
         }

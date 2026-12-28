@@ -64,7 +64,6 @@ import app.absentmotion.ui.editor.RecordingKeyframeButton
 import app.absentmotion.ui.editor.Reorder
 import app.absentmotion.ui.editor.rememberReorder
 import app.absentmotion.ui.export.ExportIcons
-import app.absentmotion.ui.home.HelpScreen
 import app.absentmotion.ui.editor.reorderGrip
 import app.absentmotion.ui.editor.reorderLift
 import app.absentmotion.ui.editor.reorderSlot
@@ -335,7 +334,6 @@ private fun EffectAccordionItem(
     var offset by remember { mutableFloatStateOf(0f) }
     var shrink by remember { mutableFloatStateOf(0f) }
     var deleting by remember { mutableStateOf(false) }
-    var help by remember { mutableStateOf(false) }
     val back = remember { arrayOfNulls<Job>(1) }
     val open by remember { derivedStateOf { offset > 0f } }
     fun accept(way: Int): Boolean {
@@ -412,7 +410,7 @@ private fun EffectAccordionItem(
                     }
                 }
                 if (expanded) {
-                    EffectHeaderActions(state, index, effect, definition, shape, rail, expanded) { help = true }
+                    EffectHeaderActions(state, index, effect, definition, shape, rail, expanded)
                 } else {
                     if (rail) {
                         Box(Modifier.width(trailingWidth).fillMaxHeight().clickable { state.editSelected { it.withEffect(index) { node -> node.with("hidden", if (visible) "true" else null) } } }, Alignment.Center) {
@@ -447,7 +445,6 @@ private fun EffectAccordionItem(
             }
         }
     }
-    if (help && definition != null) HelpScreen("effects/${definition.page}.html") { help = false }
 }
 
 @Composable
@@ -459,7 +456,6 @@ private fun EffectHeaderActions(
     shape: RoundedCornerShape,
     rail: Boolean,
     expanded: Boolean,
-    onHelp: () -> Unit,
 ) {
     var menu by remember(expanded) { mutableStateOf(false) }
     var presets by remember(expanded) { mutableStateOf(false) }
@@ -489,10 +485,6 @@ private fun EffectHeaderActions(
                     }
                 }
             }
-        }
-        if (definition != null) Box(Modifier.width(actionWidth).fillMaxHeight().clickable(onClick = onHelp), contentAlignment = Alignment.Center) {
-            DeskTip(stringResource(R.string.effect_help)) { Icon(ExportIcons.Help, stringResource(R.string.effect_help), Modifier.size(22.dp), tint = Am.OnDark) }
-            HoldName(stringResource(R.string.effect_help))
         }
         Box(Modifier.width(actionWidth).fillMaxHeight().clickable { menu = true }, contentAlignment = Alignment.Center) {
             DeskTip(stringResource(R.string.effects_more)) { Icon(EffectIcons.MoreVert, stringResource(R.string.effects_more), Modifier.size(24.dp), tint = Am.OnDark) }

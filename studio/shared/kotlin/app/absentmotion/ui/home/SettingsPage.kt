@@ -110,7 +110,6 @@ internal enum class SettingsSection(@StringRes val title: Int, @StringRes val su
     Backup(R.string.settings_group_backup, R.string.settings_summary_backup, "backup", Color(0xFF6366F1)),
     Tools(R.string.home_tab_tools, R.string.settings_summary_tools, "tools", Color(0xFF0EA5A5)),
     Language(R.string.settings_language, 0, "globe", Color(0xFFE0508F)),
-    Help(R.string.settings_help, R.string.settings_summary_help, "help", Color(0xFF64748B)),
     Advanced(R.string.settings_section_advanced, R.string.settings_summary_advanced, "alert", Color(0xFFE0A100)),
 }
 
@@ -123,7 +122,6 @@ internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose
         HomeChrome.settingsSection?.let { open = it; HomeChrome.settingsSection = null }
     }
     var about by remember { mutableStateOf(false) }
-    var help by remember { mutableStateOf(false) }
     var crashLogs by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(false) }
     var demoNote by remember { mutableStateOf(false) }
@@ -147,14 +145,13 @@ internal fun SettingsPage(settings: AppSettings, onRestored: () -> Unit, onClose
                             (slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160)))
                     }, label = "settings") { page ->
                         if (page == null) Main(settings, mainScroll, ::choose, { about = true }, { crashLogs = true }, onClose)
-                        else Page(page, settings, onRestored, { help = true }, { demoNote = it }) { open = null }
+                        else Page(page, settings, onRestored, { demoNote = it }) { open = null }
                     }
                 }
             }
         }
         if (language) app.absentmotion.ui.editor.panels.NativeOverlayLayer { LanguageDialog { language = false } }
         if (tools) app.absentmotion.ui.editor.panels.NativeOverlayLayer { CustomizeToolsSheet(settings) { tools = false } }
-        if (help) app.absentmotion.ui.editor.panels.NativeOverlayLayer { HelpScreen { help = false } }
         if (about) app.absentmotion.ui.editor.panels.NativeOverlayLayer { AboutScreen(settings) { about = false } }
         if (crashLogs) app.absentmotion.ui.editor.panels.NativeOverlayLayer { CrashLogsScreen { crashLogs = false } }
         if (demoNote) AppDialog(
@@ -231,7 +228,7 @@ private fun Main(
 ) {
     val primarySections = listOf(
         SettingsSection.Editor, SettingsSection.Playback, SettingsSection.Projects, SettingsSection.Ai,
-        SettingsSection.Backup, SettingsSection.Tools, SettingsSection.Language, SettingsSection.Help,
+        SettingsSection.Backup, SettingsSection.Tools, SettingsSection.Language,
         SettingsSection.Advanced,
     )
     Column(Modifier.fillMaxSize()) {
@@ -339,7 +336,7 @@ private fun SupportCard(onCrashLogs: () -> Unit, onAbout: () -> Unit) {
 
 @Composable
 private fun Page(
-    section: SettingsSection, settings: AppSettings, onRestored: () -> Unit, onHelp: () -> Unit, onDemoMode: (Boolean) -> Unit, onBack: () -> Unit,
+    section: SettingsSection, settings: AppSettings, onRestored: () -> Unit, onDemoMode: (Boolean) -> Unit, onBack: () -> Unit,
 ) {
     val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
@@ -378,13 +375,6 @@ private fun Page(
                 }
                 SettingsSection.Ai -> Appear(1) { SettingsBubble { Column(Modifier.padding(vertical = 6.dp)) { AiRows() } } }
                 SettingsSection.Backup -> Appear(1) { SettingsBubble { Column(Modifier.padding(vertical = 6.dp)) { BackupRows(settings, onRestored) } } }
-                SettingsSection.Help -> Appear(1) {
-                    SettingsBubble {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            ActionRow(stringResource(R.string.settings_help), chevron = true, onClick = onHelp)
-                        }
-                    }
-                }
                 SettingsSection.Advanced -> {
                     Appear(1) {
                         SettingsBubble {
