@@ -14,6 +14,7 @@ Each record says what was decided, why, and what follows from it, so every contr
 | [0008](0008-project-files.md) | Project files: saved by the person, imported on Home | Accepted |
 | [0009](0009-hdr-to-sdr.md) | HDR videos: tone-mapped to SDR in Clipra's shader | Accepted, amended by 0010 |
 | [0010](0010-hdr-frames.md) | Frames of HDR videos: read by Clipra's own decoder where the system's retriever can't | Accepted |
+| [0011](0011-preview-lives-through-edits.md) | The preview lives through edits: the timeline is swapped, decoders belong to files | Accepted |
 
 ## Template
 
