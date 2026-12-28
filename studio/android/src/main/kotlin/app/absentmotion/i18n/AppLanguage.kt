@@ -19,36 +19,7 @@ import androidx.compose.ui.unit.LayoutDirection
 
 enum class AppLanguage(val tag: String, val nativeName: String) {
     English("en", "English"),
-    EnglishUk("en-GB", "English (UK)"),
-    Indonesian("id", "Bahasa Indonesia"),
-    Hindi("hi", "हिन्दी"),
-    Portuguese("pt-BR", "Português (Brasil)"),
-    PortuguesePortugal("pt-PT", "Português (Portugal)"),
-    Spanish("es", "Español (Latinoamérica)"),
-    SpanishSpain("es-ES", "Español (España)"),
-    Filipino("fil", "Filipino"),
-    Vietnamese("vi", "Tiếng Việt"),
-    Thai("th", "ไทย"),
-    Malay("ms", "Bahasa Melayu"),
-    Arabic("ar", "العربية"),
-    Persian("fa", "فارسی"),
-    Urdu("ur", "اردو"),
-    Turkish("tr", "Türkçe"),
-    Russian("ru", "Русский"),
-    Bengali("bn", "বাংলা"),
-    Japanese("ja", "日本語"),
-    Korean("ko", "한국어"),
-    ChineseTraditional("zh-TW", "繁體中文"),
-    ChineseSimplified("zh-CN", "简体中文"),
-    French("fr", "Français"),
-    German("de", "Deutsch"),
-    Italian("it", "Italiano"),
-    Polish("pl", "Polski"),
-    Dutch("nl", "Nederlands"),
-    Ukrainian("uk", "Українська"),
-    Tamil("ta", "தமிழ்"),
-    Romanian("ro", "Română"),
-    Telugu("te", "తెలుగు");
+    Vietnamese("vi", "Tiếng Việt");
 
     val language: String get() = tag.substringBefore('-')
     val region: String? get() = tag.substringAfter('-', "").ifEmpty { null }

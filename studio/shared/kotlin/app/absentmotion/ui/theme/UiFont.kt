@@ -45,6 +45,14 @@ object UiFonts {
     )
 }
 
+/** The app's own type. Every weight carries all Vietnamese marks. */
+val BeVietnamPro: FontFamily = FontFamily(
+    Font(app.absentmotion.R.font.be_vietnam_pro_400, FontWeight.Normal),
+    Font(app.absentmotion.R.font.be_vietnam_pro_500, FontWeight.Medium),
+    Font(app.absentmotion.R.font.be_vietnam_pro_600, FontWeight.SemiBold),
+    Font(app.absentmotion.R.font.be_vietnam_pro_700, FontWeight.Bold),
+)
+
 val LocalUiFont = staticCompositionLocalOf<FontFamily?> { null }
 
 @Composable
@@ -55,7 +63,7 @@ fun UiFontHost(settings: AppSettings, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val name = settings.uiFont
     val family = remember(name) {
-        name?.let { chosen -> val library = FontLibrary(context); UiFonts.family(UiFonts.files(FontName.parse(chosen)) { library.renderFile(it.xml) }) }
+        if (name == null) BeVietnamPro else name.let { chosen -> val library = FontLibrary(context); UiFonts.family(UiFonts.files(FontName.parse(chosen)) { library.renderFile(it.xml) }) }
     }
     UiFontTheme(family, content)
 }
