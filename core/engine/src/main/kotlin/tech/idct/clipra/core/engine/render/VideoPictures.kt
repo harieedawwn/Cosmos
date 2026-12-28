@@ -91,11 +91,11 @@ internal class VideoPictures(
                 return it.video().getReady(fromUs, toleranceUs)
             }
             if (!reels.makeRoom(decodersAtOnce)) return
-            val make = { warm: WarmVideo? -> open(file, warm) }
             val reel = if (file.mirrorUs == null) {
-                Reel.ahead(context, file.path, fromUs, toleranceUs, later.value, make)
+                ahead(file, fromUs)
             } else {
-                Reel.now(null, make).also { it.video().getReady(fromUs, toleranceUs) }
+                Reel.now(null) { open(file, it) }
+                    .also { it.video().getReady(fromUs, toleranceUs) }
             }
             reels.put(clip.id, file, reel)
         } catch (e: Exception) {
@@ -178,8 +178,18 @@ internal class VideoPictures(
         } else {
             WarmDecoders.shared.take(file.path)
         }
-        return Reel.now(warm) { open(file, it) }.also { reels.put(clip.id, file, it) }
+        // While playing, the others don't wait for the file to be read either.
+        val reel = if (plays && warm == null && file.mirrorUs == null) {
+            ahead(file, sourceTimeUs)
+        } else {
+            Reel.now(warm) { open(file, it) }
+        }
+        reels.put(clip.id, file, reel)
+        return reel
     }
+
+    private fun ahead(file: DecoderPool.Source, sourceTimeUs: Long) =
+        Reel.ahead(context, file.path, sourceTimeUs, toleranceUs, later.value) { open(file, it) }
 
     private fun open(file: DecoderPool.Source, warm: WarmVideo?) =
         VideoFrameSource(context, file.path, callbackHandler, file.mirrorUs, false, warm)
