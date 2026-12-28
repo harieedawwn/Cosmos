@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -449,10 +448,9 @@ class ExportScreenRestoreTest {
         compose.onNodeWithTag("tracks").performTouchInput {
             swipe(center, center - Offset(width / 4f, 0f), durationMillis = 400)
         }
-        compose.waitForIdle()
-        val moved = clock()
-        assertNotEquals(start, moved)
-        return moved
+        // The time is told once the playhead has stood still for a moment, which idling skips.
+        compose.waitUntil(WAIT_MS) { clock() != start }
+        return clock()
     }
 
     /** The playhead's time over the timeline, such as "0:01.3". */
