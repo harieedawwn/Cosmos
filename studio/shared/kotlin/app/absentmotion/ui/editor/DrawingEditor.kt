@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import app.absentmotion.ui.tutorial.tutorialGuard
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -312,7 +311,7 @@ private fun FrameStepButton(state: EditorState, icon: ImageVector, description: 
         return frame in range
     }
     Box(
-        modifier.tutorialGuard().alpha(if (enabled) 1f else DimAlpha)
+        modifier.alpha(if (enabled) 1f else DimAlpha)
             .semantics { role = Role.Button; contentDescription = description; if (enabled) onClick { go(state.frame + step); true } }
             .pointerInput(step) {
                 awaitEachGesture {

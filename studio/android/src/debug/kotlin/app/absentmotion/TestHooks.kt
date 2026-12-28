@@ -256,7 +256,6 @@ internal object TestHooks {
         intent.getStringExtra("slowmo")?.let { path -> scope.launch { slowmo(activity, intent, path) } }
         intent.getStringExtra("soundtracks")?.let { path -> scope.launch(Dispatchers.IO) { soundTracks(activity, path) } }
         intent.getStringExtra("addons")?.let { app.absentmotion.ai.AddonRelease.base = it }
-        intent.getFloatExtra("tutorialfont", 0f).takeIf { it > 0f }?.let { app.absentmotion.ui.tutorial.Tutorial.fontScale = it }
         if (intent.getBooleanExtra("thumbdecode", false)) scope.launch(Dispatchers.IO) {
             val catalog = engine.effects.first { it.definitions.isNotEmpty() }
             val times = catalog.definitions.mapNotNull { it.thumbnail }.distinct().map { path ->

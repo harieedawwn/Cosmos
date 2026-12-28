@@ -124,8 +124,6 @@ import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.theme.pressScale
 import app.absentmotion.ui.theme.scrimClose
 import app.absentmotion.ui.theme.windowFade
-import app.absentmotion.ui.tutorial.tutorialGuard
-import app.absentmotion.ui.tutorial.tutorialTarget
 import java.util.Locale
 import kotlin.math.roundToInt
 import app.absentmotion.ui.theme.Motion as ThemeMotion
@@ -151,7 +149,7 @@ internal fun TransitionButton(state: EditorState, modifier: Modifier, compact: B
         val hide = stringResource(R.string.transition_hide)
         val press = remember { MutableInteractionSource() }
         val desk = deskLayout
-        Box(modifier.size(if (desk) 36.dp else if (compact) 46.dp else 73.dp).tutorialGuard()
+        Box(modifier.size(if (desk) 36.dp else if (compact) 46.dp else 73.dp)
             .semantics { customActions = listOf(CustomAccessibilityAction(hide) { state.transitionButtonDismissed = true; true }) }
             .pointerInput(state) {
                 detectHorizontalDragGestures(
@@ -181,13 +179,12 @@ internal fun AnimateButton(state: EditorState, modifier: Modifier) {
     Presence(shown) {
         val press = remember { MutableInteractionSource() }
         Box(
-            (if (deskLayout) modifier.presence(scaleFrom = 0.6f).size(30.dp) else modifier.offset { IntOffset(-clear.value.roundToPx(), 0) }.padding(12.dp).presence(scaleFrom = 0.6f).size(48.dp)).tutorialTarget("animate").tutorialGuard().pressScale(press)
+            (if (deskLayout) modifier.presence(scaleFrom = 0.6f).size(30.dp) else modifier.offset { IntOffset(-clear.value.roundToPx(), 0) }.padding(12.dp).presence(scaleFrom = 0.6f).size(48.dp)).pressScale(press)
                 .shadow(if (deskLayout) 0.dp else 4.dp, CircleShape).background(Am.Panel, CircleShape).border(if (deskLayout) 1.2.dp else 1.8.dp, Am.Accent, CircleShape)
                 .clickable(press, null) {
                     state.selectedId?.let {
                         state.playing = false
-                        if (deskLayout && app.absentmotion.ui.tutorial.Tutorial.running && state.projectId == state.settings.tutorialProject) state.tutorialAnimation = it
-                        else open = it
+                        open = it
                     }
                 },
             contentAlignment = Alignment.Center,
@@ -197,12 +194,6 @@ internal fun AnimateButton(state: EditorState, modifier: Modifier) {
         }
     }
     open?.let { id ->
-        if (app.absentmotion.ui.tutorial.Tutorial.running && state.projectId == state.settings.tutorialProject) LaunchedEffect(id) {
-            snapshotFlow { state.scene.layer(id)?.let { layer -> MotionSlot.entries.map { layer.node[it.attr] } } }.drop(1).collect {
-                delay(700)
-                if (app.absentmotion.ui.tutorial.Tutorial.tour?.step?.id.let { it != "motion" && it != "shake" }) open = null
-            }
-        }
         AnimationSheet(state, id) { open = null }
     }
 }
@@ -308,7 +299,7 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
         if (ids.size > 1 && key == null) Toast.makeText(context, context.resources.getQuantityString(R.plurals.multi_applied_count, count, count.toString()), Toast.LENGTH_SHORT).show()
         if (motionId != null && key == null) onPick?.invoke()
     }
-    Row(Modifier.fillMaxWidth().height(40.dp).tutorialTarget("animation_tabs".takeIf { onPick != null }), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
         Choices(listOf(stringResource(R.string.animation_in), stringResource(R.string.animation_out), stringResource(R.string.animation_loop)), tab) { tab = it }
     }
     CategoryRow(chipScroll) {
@@ -316,7 +307,7 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
             if (!loop) category = null
         }
         if (!loop) MotionCategory.entries.forEach { cat ->
-            Box(Modifier.tutorialTarget("animation_shake".takeIf { onPick != null && cat == MotionCategory.Shake })) {
+            Box(Modifier) {
                 CategoryChip(stringResource(cat.label), category == cat) { category = cat }
             }
         }
@@ -328,7 +319,7 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
     }
     TileGrid(
         items = items,
-        modifier = Modifier.tutorialTarget("animation_choices".takeIf { onPick != null }),
+        modifier = Modifier,
         gridHeight = if (onPick != null) CompactGridHeight else DefaultGridHeight,
         state = gridState,
     ) { item, modifier ->

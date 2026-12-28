@@ -4,7 +4,6 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import app.absentmotion.ui.tutorial.tutorialGuard
 import app.absentmotion.ui.AppDialog
 
 import app.absentmotion.ui.theme.Am
@@ -405,7 +404,7 @@ internal val LanguageLabels = mapOf(
 
 @Composable
 internal fun FontIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = Am.OnDark, onClick: () -> Unit) {
-    Box(modifier.size(42.dp).tutorialGuard().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.size(42.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, Modifier.size(24.dp), tint = tint)
         HoldName(label)
     }

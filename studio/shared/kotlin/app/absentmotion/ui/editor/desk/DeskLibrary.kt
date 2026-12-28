@@ -65,8 +65,6 @@ import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.home.EmbedRequest
 import app.absentmotion.ui.home.rememberFileBitmap
 import app.absentmotion.ui.theme.Am
-import app.absentmotion.ui.tutorial.tutorialTarget
-import app.absentmotion.ui.tutorial.tutorialGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,7 +86,7 @@ internal val DeskRailHeight = (Sections.size * 54 + 8).dp
 
 @Composable
 internal fun DeskLibraryRail(selected: Int, expanded: Boolean, modifier: Modifier, select: (Int) -> Unit) {
-    Column(modifier.background(Am.Panel).tutorialTarget("lib_rail").deskVerticalScroll().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.background(Am.Panel).deskVerticalScroll().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Sections.forEachIndexed { index, section ->
             val title = stringResource(section.title)
             val active = expanded && selected == index
@@ -96,8 +94,8 @@ internal fun DeskLibraryRail(selected: Int, expanded: Boolean, modifier: Modifie
             Hint(title) {
                 val source = remember { MutableInteractionSource() }
                 val hovered by source.collectIsHoveredAsState()
-                Column(Modifier.width(56.dp).height(54.dp).tutorialTarget(when (index) { 0 -> "lib_tab_media"; 1 -> "lib_tab_audio"; 3 -> "lib_tab_text"; else -> null }).clip(RoundedCornerShape(8.dp)).background(if (active) Am.Accent.copy(alpha = .16f) else if (hovered) Am.Field else androidx.compose.ui.graphics.Color.Transparent)
-                    .tutorialGuard().hoverable(source).pointerHoverIcon(PointerIcon.Hand).clickable { select(index) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Column(Modifier.width(56.dp).height(54.dp).clip(RoundedCornerShape(8.dp)).background(if (active) Am.Accent.copy(alpha = .16f) else if (hovered) Am.Field else androidx.compose.ui.graphics.Color.Transparent)
+                    .hoverable(source).pointerHoverIcon(PointerIcon.Hand).clickable { select(index) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(section.icon, null, Modifier.size(22.dp), tint = tint)
                     Text(stringResource(section.rail), Modifier.fillMaxWidth().padding(top = 3.dp), color = if (active) Am.Accent else Am.OnDarkDim,
                         lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Clip, textAlign = TextAlign.Center,
@@ -115,7 +113,7 @@ internal fun DeskLibrary(state: EditorState, library: AddLibrary, tab: Int, modi
             Text(stringResource(Sections[tab].title), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, deskKeys("Library", "${DeskMod}1")), shortcut = app.absentmotion.desk.Shortcut.Library, action = close)
         }
-        Box(Modifier.weight(1f).fillMaxWidth().tutorialGuard(any = true)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> DeskMedia(state, library)
                 1 -> DeskAudio(state, library)
@@ -170,7 +168,7 @@ internal fun DeskTile(state: EditorState, label: String, picture: @Composable ()
     }
     val body: @Composable () -> Unit = {
         Column(
-            Modifier.fillMaxWidth().tutorialTarget(target).tutorialGuard().alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(8.dp)).background(if (hovered && enabled) Am.Button else Am.Field).hoverable(source)
+            Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).clip(RoundedCornerShape(8.dp)).background(if (hovered && enabled) Am.Button else Am.Field).hoverable(source)
                 .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier).then(if (direct && enabled) Modifier.deskDrag(state, label, add, picture) else Modifier).clickable(enabled = enabled, onClick = add).padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

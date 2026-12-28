@@ -5,7 +5,6 @@ import app.absentmotion.editor.pasteStyleOnChosen
 import app.absentmotion.model.withEdgeMotions
 import app.absentmotion.ui.AppDialog
 import app.absentmotion.ui.adaptive.deskLayout
-import app.absentmotion.ui.tutorial.tutorialGuard
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.shownName
@@ -210,9 +209,6 @@ import app.absentmotion.model.KeyScope
 import app.absentmotion.model.withKeyframesMoved
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
-import app.absentmotion.ui.tutorial.TourFacts
-import app.absentmotion.ui.tutorial.kindOf
-import app.absentmotion.ui.tutorial.tutorialRegion
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -457,9 +453,6 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
             })
             .onSizeChanged { view.resizeViewport(it) }
             .then(if (deskLayout) Modifier.onGloballyPositioned { view.coordinates = it } else Modifier)
-            .tutorialRegion("ruler") { listOf(Rect(0f, 0f, view.size.width.toFloat(), view.rulerH)) }
-            .tutorialRegion("clip") { view.clipRows(media = false) }
-            .tutorialRegion("clip_media") { view.clipRows(media = true) }
             .pointerInput(view) { sideButtons(view) }
             .pointerInput(view) {
                 if (deskLayout) desktopTimelineGestures(view, focus)
@@ -740,12 +733,12 @@ private fun RowSemantics(view: TimelineView) {
             val layer = view.layerAt(row) ?: continue
             key(layer.id) {
                 val chosen = layer.id == view.state.selectedId || layer.id in MultiSelect.ids
-                Box(Modifier.offset { IntOffset(0, (view.rowTop(row) - view.rulerH).roundToInt()) }.fillMaxWidth().height(TrackHeight).tutorialGuard(any = true).semantics {
+                Box(Modifier.offset { IntOffset(0, (view.rowTop(row) - view.rulerH).roundToInt()) }.fillMaxWidth().height(TrackHeight).semantics {
                     contentDescription = layer.shownName()
                     selected = chosen
                     listOfNotNull(hidden.takeIf { layer.hidden }, if (layer.locked) locked else timingLocked.takeIf { layer.timingLocked }).takeIf { it.isNotEmpty() }?.let { stateDescription = it.joinToString(", ") }
                     onClick(select) { view.tap(Hit.Header(layer.id)); true }
-                    customActions = if (app.absentmotion.ui.tutorial.Tutorial.running || view.state.lookOnly) emptyList() else listOf(
+                    customActions = if (view.state.lookOnly) emptyList() else listOf(
                         CustomAccessibilityAction(if (layer.hidden) show else hide) { view.state.toggleHidden(layer.id); true },
                         CustomAccessibilityAction(if (layer.node["lock"] == null) lock else unlock) { view.state.toggleLock(layer.id); true },
                     )
@@ -767,7 +760,7 @@ private fun TrackSemantics(view: TimelineView) {
     val unlock = stringResource(R.string.layer_unlock)
     val locked = stringResource(R.string.a11y_layer_locked)
     val timingLocked = stringResource(R.string.a11y_layer_timing_locked)
-    val still = app.absentmotion.ui.tutorial.Tutorial.running || view.state.lookOnly
+    val still = view.state.lookOnly
     fun place(bounds: () -> Rect) = Modifier.layout { measurable, _ ->
         val at = if (view.state.playing) Snapshot.withoutReadObservation(bounds) else bounds()
         val placeable = measurable.measure(Constraints.fixed(at.width.roundToInt().coerceAtLeast(0), at.height.roundToInt()))
@@ -780,7 +773,7 @@ private fun TrackSemantics(view: TimelineView) {
             key("track", row) {
                 val away = layers.all { it.hidden }
                 val shut = layers.all { it.node["lock"] != null }
-                Box(place { Rect(0f, view.rowTop(row), view.headerWidth, view.rowTop(row) + view.rowH) }.tutorialGuard(any = true).semantics {
+                Box(place { Rect(0f, view.rowTop(row), view.headerWidth, view.rowTop(row) + view.rowH) }.semantics {
                     contentDescription = view.trackName(row)
                     selected = view.trackChosen(row)
                     listOfNotNull(hidden.takeIf { away }, locked.takeIf { shut }).takeIf { it.isNotEmpty() }?.let { stateDescription = it.joinToString(", ") }
@@ -795,7 +788,7 @@ private fun TrackSemantics(view: TimelineView) {
         for ((row, id) in clips) {
             val layer = view.state.scene.layer(id) ?: continue
             key(id) {
-                Box(place { view.clipRect(row, layer) }.tutorialGuard(any = true).semantics {
+                Box(place { view.clipRect(row, layer) }.semantics {
                     contentDescription = layer.shownName()
                     selected = view.chosen(id)
                     listOfNotNull(hidden.takeIf { layer.hidden }, if (layer.locked) locked else timingLocked.takeIf { layer.timingLocked }).takeIf { it.isNotEmpty() }?.let { stateDescription = it.joinToString(", ") }
@@ -1597,20 +1590,6 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     private fun rowAt(y: Float): Int = floor((y - rulerH + scroll) / rowH).toInt()
 
     fun visibleRows(): IntRange = TimelineMath.visibleRows(rowCount, rowH, rulerH, rowsBottom, scroll)
-
-    fun clipRows(media: Boolean): List<Rect> {
-        val time = timeScale()
-        val from = headerWidth
-        val to = size.width.toFloat()
-        return visibleRows().flatMap { row -> layersAt(row).map { row to it } }.mapNotNull { (row, layer) ->
-            val kind = kindOf(layer)
-            val top = maxOf(rowTop(row), rulerH)
-            val bottom = minOf(rowTop(row) + rowH, rowsBottom)
-            val left = maxOf(time.x(layer.startTime.toFloat()), from)
-            val right = minOf(time.x(layer.endTime + 1f), to)
-            if (bottom > top && right > left && (kind == TourFacts.MEDIA || !media && kind == TourFacts.TEXT)) Rect(left, top, right, bottom) else null
-        }
-    }
 
     fun stripWindow(): StripWindow {
         val time = timeScale()

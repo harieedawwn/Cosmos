@@ -47,7 +47,7 @@ sealed interface PresetPlaceholder {
 }
 
 val PresetPictures = listOf(
-    "tutorial/picture.jpg", "tutorial/picture2.jpg", "presets/placeholders/hills.webp",
+    "presets/placeholders/hills.webp",
     "presets/placeholders/city.webp", "presets/placeholders/shapes.webp", "presets/placeholders/ocean.webp",
 )
 

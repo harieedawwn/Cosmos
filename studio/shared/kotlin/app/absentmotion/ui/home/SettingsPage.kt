@@ -400,8 +400,6 @@ private fun Page(
                     SettingsBubble {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             ActionRow(stringResource(R.string.settings_help), chevron = true, onClick = onHelp)
-                            Divider(16.dp)
-                            app.absentmotion.ui.tutorial.TutorialRows(settings)
                         }
                     }
                 }

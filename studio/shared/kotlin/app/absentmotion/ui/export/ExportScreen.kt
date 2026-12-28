@@ -2,9 +2,7 @@ package app.absentmotion.ui.export
 
 import app.absentmotion.ui.editor.panels.textScale
 import androidx.compose.foundation.layout.IntrinsicSize
-import app.absentmotion.ui.tutorial.tutorialGuard
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.tutorial.tutorialTarget
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -479,7 +477,7 @@ private fun TitleBar(title: String, icon: ImageVector, description: String, onCl
 
 @Composable
 private fun CustomizeButton(modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.size(44.dp).tutorialGuard().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.size(44.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(app.absentmotion.ui.editor.PanelIcons.RgbSliders, stringResource(R.string.export_customize), Modifier.size(22.dp), tint = Navy)
         HoldName(stringResource(R.string.export_customize))
     }
@@ -1211,7 +1209,7 @@ private fun DeskExport(
                     Text(title, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(scene.title, Modifier.weight(1f).padding(start = 12.dp), color = NoteGrey, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onCustomize != null && idle) CustomizeButton(Modifier, onCustomize)
-                    Box(Modifier.size(40.dp).tutorialTarget("export_close").tutorialGuard().clip(RoundedCornerShape(10.dp)).deskPress(10.dp).clickable(enabled = closable, onClick = onClose), Alignment.Center) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).deskPress(10.dp).clickable(enabled = closable, onClick = onClose), Alignment.Center) {
                         Icon(ExportIcons.Close, stringResource(R.string.cancel), Modifier.size(22.dp), tint = Navy)
                         HoldName(stringResource(R.string.cancel))
                     }

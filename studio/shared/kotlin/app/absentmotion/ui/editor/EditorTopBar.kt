@@ -3,8 +3,6 @@ package app.absentmotion.ui.editor
 import app.absentmotion.model.shownName
 import app.absentmotion.ui.editor.panels.buttonLabel
 import app.absentmotion.ui.adaptive.deskLayout
-import app.absentmotion.ui.tutorial.tutorialTarget
-import app.absentmotion.ui.tutorial.tutorialGuard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -128,7 +126,7 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
         } else if (place == BarPlace.Project && !crumbs) Spacer(Modifier.width(8.dp))
         else if (!crumbs) TopButton(
             if (layer == null) ChromeIcons.Exit else ChromeIcons.Back,
-            stringResource(if (layer == null) R.string.topbar_exit_to_project_list else R.string.topbar_back), color, cell.tutorialTarget(if (layer == null) null else "back"),
+            stringResource(if (layer == null) R.string.topbar_exit_to_project_list else R.string.topbar_back), color, cell,
         ) {
             act { if (layer == null) onExit() else state.stepBack() }
         }
@@ -154,7 +152,7 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
                         }
                     }
                 }
-                TopButton(ChromeIcons.Close, stringResource(R.string.action_close), color, cell.tutorialTarget("back")) { act { state.effectIndex = -1; state.panel = EditorPanel.Tools } }
+                TopButton(ChromeIcons.Close, stringResource(R.string.action_close), color, cell) { act { state.effectIndex = -1; state.panel = EditorPanel.Tools } }
             }
         } else if (crumbs) {
             Row(Modifier.weight(1f).padding(start = 8.dp).enterFade(), verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +179,7 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
         }
         if (layer == null) {
             ToolBadges()
-            TopButton(ChromeIcons.Gear, stringResource(R.string.topbar_project_settings), color, cell.enterFade().tutorialTarget("gear")) { act { settingsOpen = true } }
+            TopButton(ChromeIcons.Gear, stringResource(R.string.topbar_project_settings), color, cell.enterFade()) { act { settingsOpen = true } }
             val exportLabel = stringResource(if (state.inGroup) R.string.export_group else R.string.topbar_export_share)
             val export = {
                 act {
@@ -191,13 +189,13 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
             }
             val splitBar = place == BarPlace.Project
             val prominent = splitBar || LocalWide.current
-            val exportTarget = Modifier.enterFade().tutorialTarget("export")
+            val exportTarget = Modifier.enterFade()
             val wideCell = Modifier.width(52.dp).fillMaxHeight()
-            val nativeCell = (if (prominent) wideCell else cell).then(exportTarget).tutorialGuard()
+            val nativeCell = (if (prominent) wideCell else cell).then(exportTarget)
             if (NativeGlass.button?.invoke(ChromeIcons.Share.name, exportLabel, prominent, color, nativeCell, export) != true) {
                 if (splitBar) {
                     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    Box(wideCell.then(exportTarget).tutorialGuard().clickable(press, null, onClick = export), contentAlignment = Alignment.Center) {
+                    Box(wideCell.then(exportTarget).clickable(press, null, onClick = export), contentAlignment = Alignment.Center) {
                         Box(Modifier.size(40.dp, 28.dp).pressScale(press).background(Am.Accent, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
                             Icon(ChromeIcons.Share, exportLabel, Modifier.size(18.dp), tint = Am.OnAccent)
                         }

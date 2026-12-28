@@ -112,7 +112,6 @@ import app.absentmotion.ui.home.autoBackupIfDue
 import app.absentmotion.ui.home.VersionHistory
 import app.absentmotion.ui.theme.PressIndication
 import app.absentmotion.ui.theme.enterFade
-import app.absentmotion.ui.tutorial.Tutorial
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -376,7 +375,6 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.presence()) {
                             Onboarding(settings, page, { engine }) {
                                 firstRun = null
-                                app.absentmotion.ui.tutorial.Tutorial.firstRunFinished(settings)
                                 if (whatsNew == null) whatsNew = app.absentmotion.ui.home.WhatsNewNotes.pending(this@MainActivity, settings)
                             }
                         }
@@ -451,20 +449,13 @@ class MainActivity : ComponentActivity() {
                     onClose = { seenCrash() },
                 ) else if (open == null && first == null && !opening && editingTemplate == null && exportingFromList == null && app.absentmotion.ui.export.PresetSharing.preset == null) {
                     val notes = whatsNew
-                    val whatsNewReady = startupChecked && !openingProject && !recovering && imported.isEmpty() && chooseLinkApp == null && projectLinkInput == null && openFailed == null && importFailed == null && historyFor == null && deskSheet == null && addedEffects.idle && !app.absentmotion.ui.tutorial.Tutorial.running
+                    val whatsNewReady = startupChecked && !openingProject && !recovering && imported.isEmpty() && chooseLinkApp == null && projectLinkInput == null && openFailed == null && importFailed == null && historyFor == null && deskSheet == null && addedEffects.idle
                     if (notes != null) {
                         if (whatsNewReady) app.absentmotion.ui.home.WhatsNewDialog(notes) { whatsNew = null; app.absentmotion.ui.home.WhatsNewNotes.seen(this, settings) }
                     } else if (homeFree && !openingProject && openFailed == null && importFailed == null && historyFor == null && sharedMedia.isNotEmpty()) {
-                        if (Tutorial.running || Tutorial.offerDismissed || settings.tutorialAsk != Tutorial.ASK) {
-                            SharedMediaDialog(sharedMedia, store, projectsChanged, { openShared(null) }, ::openShared) { sharedMedia = emptyList() }
-                        }
+                        SharedMediaDialog(sharedMedia, store, projectsChanged, { openShared(null) }, ::openShared) { sharedMedia = emptyList() }
                     }
                 }
-                app.absentmotion.ui.tutorial.TutorialHost(
-                    open, store, settings,
-                    homeFree = homeFree,
-                    onOpen = ::open, onCloseEditor = ::closeEditor, onChanged = { projectsChanged++ },
-                )
             }
         } }
         }
@@ -1044,12 +1035,6 @@ class MainActivity : ComponentActivity() {
         val free = app.absentmotion.platform.Peripherals.landscapeFree(isInMultiWindowMode, tablet, settings.allowLandscape)
         val wanted = if (free) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         if (requestedOrientation != wanted) requestedOrientation = wanted
-    }
-
-    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        app.absentmotion.ui.tutorial.Tutorial.pickerClosed(resultCode == RESULT_OK)
     }
 
     override fun onNewIntent(intent: Intent) {

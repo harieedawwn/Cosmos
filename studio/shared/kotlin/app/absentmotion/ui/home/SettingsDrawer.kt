@@ -167,7 +167,6 @@ internal fun QuickItem(id: String, settings: AppSettings, onAdvanced: () -> Unit
             LinkRow(stringResource(R.string.settings_help)) { onOpen(id) }
             if (app.absentmotion.ui.adaptive.DeskLayout.keyboard) LinkRow(stringResource(R.string.desk_shortcuts)) { onOpen("shortcuts") }
         }
-        "tutorial" -> app.absentmotion.ui.tutorial.TutorialRows(settings)
         "about" -> LinkRow(stringResource(R.string.settings_about)) { onOpen(id) }
         "report" -> {
             val links = LocalUriHandler.current
@@ -196,7 +195,7 @@ internal fun QuickItem(id: String, settings: AppSettings, onAdvanced: () -> Unit
     }
 }
 
-internal val QuickDefault = listOf("app", "advanced", "theme", "language", "help", "tutorial", "about", "report", "discord", "crash")
+internal val QuickDefault = listOf("app", "advanced", "theme", "language", "help", "about", "report", "discord", "crash")
 internal val QuickAll = QuickDefault + listOf("accent", "font", "duration", "vibration", "transition")
 
 internal fun quickSettings(saved: List<String>?): List<String> = saved?.let { (listOf("app") + it.map(String::trim)).filter { id -> id in QuickAll }.distinct() } ?: QuickDefault
@@ -208,7 +207,6 @@ internal fun quickLabel(id: String): String = when (id) {
     "theme" -> stringResource(R.string.theme_select)
     "language" -> stringResource(R.string.settings_language)
     "help" -> stringResource(R.string.settings_help)
-    "tutorial" -> stringResource(R.string.tutorials_title)
     "about" -> stringResource(R.string.settings_about)
     "report" -> stringResource(R.string.settings_report_issue) + " · " + stringResource(R.string.settings_suggest_feature)
     "discord" -> stringResource(R.string.join_discord)

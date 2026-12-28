@@ -15,8 +15,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.absentmotion.ui.editor.DeskDrop
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.editor.effects.Thumbnail
-import app.absentmotion.ui.tutorial.tutorialGuard
-import app.absentmotion.ui.tutorial.tutorialTarget
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -169,7 +167,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                 }
             }
             Box(Modifier.padding(horizontal = 10.dp, vertical = 10.dp).fillMaxWidth().height(46.dp).clip(RoundedCornerShape(8.dp)).background(Am.Button)
-                .tutorialTarget("effect_add".takeIf { deskLayout && instance == null }).tutorialGuard().clickable { state.playing = false; state.effectBrowserOpen = true }, contentAlignment = Alignment.Center) {
+                .clickable { state.playing = false; state.effectBrowserOpen = true }, contentAlignment = Alignment.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(EffectIcons.Add, null, Modifier.size(20.dp), tint = Am.OnDark)
                     Spacer(Modifier.width(8.dp))
@@ -181,7 +179,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
     }
     Row(modifier.background(Am.Panel)) {
         Column(Modifier.width(168.px).heightIn(max = PanelHeight).fillMaxHeight()) {
-            EffectFrameButton(PanelIcons.Back, stringResource(R.string.topbar_back), Modifier.weight(1f).tutorialTarget("back".takeIf { deskLayout })) { state.stepBack() }
+            EffectFrameButton(PanelIcons.Back, stringResource(R.string.topbar_back), Modifier.weight(1f)) { state.stepBack() }
             val onKeyframe = target != null && layer.onKeyframe(target.ref)
             RecordingKeyframeButton(state, Modifier.weight(1f).fillMaxWidth(), target != null, { state.toggleKeyframe() }) {
                 val description = stringResource(if (onKeyframe) R.string.a11y_remove_keyframe else R.string.a11y_add_keyframe)
@@ -227,7 +225,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                 }
             }
             Box(Modifier.padding(6.5.dp).fillMaxWidth().height(37.dp).clip(RowShape).background(Am.Button)
-                .tutorialTarget("effect_add".takeIf { deskLayout && instance == null }).tutorialGuard().clickable { state.playing = false; state.effectBrowserOpen = true }, contentAlignment = Alignment.Center) {
+                .clickable { state.playing = false; state.effectBrowserOpen = true }, contentAlignment = Alignment.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(EffectIcons.Add, null, Modifier.size(18.dp), tint = Am.OnDark)
                     Spacer(Modifier.width(6.dp))
@@ -442,8 +440,8 @@ private fun EffectAccordionItem(
                 Column(
                     Modifier.fillMaxWidth()
                         .padding(bottom = if (rail) 6.dp else 0.dp)
-                        .then(if (expanded && deskLayout) Modifier.tutorialTarget("effect_adjust") else Modifier)
-                        .tutorialGuard(any = true),
+                        .then(if (expanded && deskLayout) Modifier else Modifier)
+                        ,
                     content = content,
                 )
             }
@@ -544,7 +542,7 @@ private fun Modifier.deleteWhenHovered(remove: () -> Unit): Modifier {
 
 @Composable
 private fun EffectFrameButton(icon: ImageVector, description: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().tutorialGuard().alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark)
         HoldName(description)
     }

@@ -25,7 +25,6 @@ import app.absentmotion.editor.skipToEnd
 import app.absentmotion.editor.skipToStart
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Presence
-import app.absentmotion.ui.tutorial.tutorialTarget
 
 @Composable
 fun PlayBar(state: EditorState, modifier: Modifier = Modifier, transportOnly: Boolean = false) {
@@ -33,12 +32,12 @@ fun PlayBar(state: EditorState, modifier: Modifier = Modifier, transportOnly: Bo
     Row(modifier.background(Am.TimelineBg)) {
         val cell = Modifier.weight(1f).fillMaxHeight()
         if (!transportOnly) {
-            BarButton(ChromeIcons.Undo, stringResource(R.string.play_undo), cell.tutorialTarget("undo"), enabled = state.canUndo) { state.undo() }
-            BarButton(ChromeIcons.Redo, stringResource(R.string.play_redo), cell.tutorialTarget("redo"), enabled = state.canRedo) { state.redo() }
+            BarButton(ChromeIcons.Undo, stringResource(R.string.play_undo), cell, enabled = state.canUndo) { state.undo() }
+            BarButton(ChromeIcons.Redo, stringResource(R.string.play_redo), cell, enabled = state.canRedo) { state.redo() }
         }
-        BarButton(ChromeIcons.SkipBack, stringResource(R.string.play_skip_back), cell.tutorialTarget("skip_back"), onLongClick = { state.skipToStart() }) { state.skipBack() }
-        PlaybackControl(state, cell.tutorialTarget("play"))
-        BarButton(ChromeIcons.SkipForward, stringResource(R.string.play_skip_forward), cell.tutorialTarget("skip_forward"), onLongClick = { state.skipToEnd() }) { state.skipForward() }
+        BarButton(ChromeIcons.SkipBack, stringResource(R.string.play_skip_back), cell, onLongClick = { state.skipToStart() }) { state.skipBack() }
+        PlaybackControl(state, cell)
+        BarButton(ChromeIcons.SkipForward, stringResource(R.string.play_skip_forward), cell, onLongClick = { state.skipToEnd() }) { state.skipForward() }
         BarButton(ChromeIcons.CopyPaste, stringResource(R.string.play_copy_paste), cell) { menuOpen = true }
         if (!transportOnly) Box(cell) {
             BarButton(

@@ -81,8 +81,6 @@ import androidx.compose.runtime.remember
 import app.absentmotion.model.mediaUris
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
-import app.absentmotion.ui.tutorial.tutorialGuard
-import app.absentmotion.ui.tutorial.tutorialTarget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -400,22 +398,22 @@ private fun PhoneEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: 
             val scroll = androidx.compose.foundation.rememberScrollState()
             LaunchedEffect(scroll) { androidx.compose.runtime.snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
             val top: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-                EditorTopBar(state, onExit, Modifier.fillMaxWidth().height(42.dp).stillLayer(state).enterFade(skip = shown).tutorialGuard(any = true))
-                Box(Modifier.fillMaxWidth().weight(1f).tutorialTarget("preview")) {
+                EditorTopBar(state, onExit, Modifier.fillMaxWidth().height(42.dp).stillLayer(state).enterFade(skip = shown))
+                Box(Modifier.fillMaxWidth().weight(1f)) {
                     Preview(state, Modifier.fillMaxSize())
                     (state.drawing as? app.absentmotion.editor.PointMode)?.let { PointOverlay(state, it, Modifier.fillMaxSize()) }
-                    Presence(state.previewPanelOpen) { PreviewModePanel(state, Modifier.align(Alignment.CenterEnd).presence(slideX = 0.4f).tutorialGuard(any = true)) }
+                    Presence(state.previewPanelOpen) { PreviewModePanel(state, Modifier.align(Alignment.CenterEnd).presence(slideX = 0.4f)) }
                     AnimateButton(state, Modifier.align(Alignment.BottomEnd))
-                    if (state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.BottomStart).padding(12.dp).tutorialTarget("transition"))
+                    if (state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.BottomStart).padding(12.dp))
                     HistoryNotes(state, Modifier.align(Alignment.BottomCenter))
                 }
-                Box(Modifier.fillMaxWidth().height(46.dp).enterFade(skip = shown).tutorialTarget("playbar")) {
-                    PlayBar(state, Modifier.fillMaxSize().stillLayer(state).tutorialGuard(any = true))
+                Box(Modifier.fillMaxWidth().height(46.dp).enterFade(skip = shown)) {
+                    PlayBar(state, Modifier.fillMaxSize().stillLayer(state))
                     LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
                 }
             }
             val bottom: @Composable (Modifier) -> Unit = { modifier ->
-                Box(modifier.onFocusChanged { below = it.hasFocus }.enterFade(skip = shown).timelineBack(state.settings).tutorialTarget("timeline").verticalScroll(scroll, enabled = lower < wanted)) {
+                Box(modifier.onFocusChanged { below = it.hasFocus }.enterFade(skip = shown).timelineBack(state.settings).verticalScroll(scroll, enabled = lower < wanted)) {
                     Box(Modifier.fillMaxWidth().height(wanted)) {
                         Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
                         LowerPanels(state, addLibrary)
@@ -475,29 +473,29 @@ internal fun LowerPanels(state: EditorState, addLibrary: AddLibrary, top: Boolea
         if (top) Modifier.fillMaxSize() else Modifier.fillMaxSize().stillLayer(state),
     ) {
         val rail = LocalRail.current
-        val lower = Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) {}.tutorialGuard(any = true)
+        val lower = Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) {}
         val tall = (top && (rail || !state.easingOpen) && (state.panel == EditorPanel.Blending || state.panel == EditorPanel.Effects || state.panel == EditorPanel.MoveTransform || (rail && (state.panel == EditorPanel.BorderShadow || state.panel in ListPanels)))) ||
             (state.panel == EditorPanel.SpriteController && !state.easingOpen)
         val nativeScale = rail && (state.panel == EditorPanel.Effects || state.panel == EditorPanel.BorderShadow || state.panel == EditorPanel.Blending)
         when {
             state.sourcePick != null -> SourcePickBar(state, lower)
             state.drawing is app.absentmotion.editor.PointMode -> if (state.easingOpen && !rail) {
-                app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight).tutorialTarget("panel")) {
+                app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight)) {
                     app.absentmotion.ui.editor.panels.EasingPanel(state, Modifier.fillMaxSize())
                 }
             } else {
-                Box(lower.height(PanelHeight).background(Am.Panel).tutorialTarget("panel")) { (state.drawing as? app.absentmotion.editor.PointMode)?.let { PointPanel(state, it) } }
+                Box(lower.height(PanelHeight).background(Am.Panel)) { (state.drawing as? app.absentmotion.editor.PointMode)?.let { PointPanel(state, it) } }
             }
-            state.addOpen -> AddPopup(state, lower.height(AddPopupHeight).tutorialTarget("add_panel"), addLibrary)
+            state.addOpen -> AddPopup(state, lower.height(AddPopupHeight), addLibrary)
             MultiSelect.active -> MultiBar(state, lower.height(48.dp))
             state.selectedId == null -> {
-                if (transitionHere && !state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.BottomEnd).padding(bottom = 58.dp).tutorialTarget("transition"), fromEnd = true)
-                AddButton(state, Modifier.align(Alignment.BottomEnd).tutorialTarget("add"))
+                if (transitionHere && !state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.BottomEnd).padding(bottom = 58.dp), fromEnd = true)
+                AddButton(state, Modifier.align(Alignment.BottomEnd))
             }
-            state.volumeOpen && tools -> key(state.selectedId) { app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight).tutorialTarget("panel")) { VolumePanel(state, Modifier.fillMaxSize()) } }
-            tools -> LayerTools(state, (if (top) lower else lower.height(PanelHeight)).tutorialTarget("tools"), side = top)
-            nativeScale -> LayerPanel(state, lower.fillMaxHeight().tutorialTarget("panel"))
-            else -> app.absentmotion.ui.editor.panels.PhoneFit((if (tall) lower.fillMaxHeight() else lower.height(PanelHeight)).tutorialTarget("panel")) { LayerPanel(state, Modifier.fillMaxSize()) }
+            state.volumeOpen && tools -> key(state.selectedId) { app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight)) { VolumePanel(state, Modifier.fillMaxSize()) } }
+            tools -> LayerTools(state, (if (top) lower else lower.height(PanelHeight)), side = top)
+            nativeScale -> LayerPanel(state, lower.fillMaxHeight())
+            else -> app.absentmotion.ui.editor.panels.PhoneFit((if (tall) lower.fillMaxHeight() else lower.height(PanelHeight))) { LayerPanel(state, Modifier.fillMaxSize()) }
         }
     }
     Swap(state.keypad, Modifier.fillMaxSize(), rise = 0.dp) {

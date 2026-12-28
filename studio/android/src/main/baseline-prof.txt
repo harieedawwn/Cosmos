@@ -646,11 +646,3 @@ HSPLapp/absentmotion/ui/theme/ThemeFile*;->**(**)**
 Lapp/absentmotion/ui/theme/ThemeFile*;
 HSPLapp/absentmotion/ui/theme/Themes*;->**(**)**
 Lapp/absentmotion/ui/theme/Themes*;
-HSPLapp/absentmotion/ui/tutorial/Tour*;->**(**)**
-Lapp/absentmotion/ui/tutorial/Tour*;
-HSPLapp/absentmotion/ui/tutorial/Tutorial*;->**(**)**
-Lapp/absentmotion/ui/tutorial/Tutorial*;
-HSPLapp/absentmotion/ui/tutorial/TutorialHostKt*;->**(**)**
-Lapp/absentmotion/ui/tutorial/TutorialHostKt*;
-HSPLapp/absentmotion/ui/tutorial/TutorialKt*;->**(**)**
-Lapp/absentmotion/ui/tutorial/TutorialKt*;

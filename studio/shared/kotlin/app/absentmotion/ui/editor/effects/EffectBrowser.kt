@@ -1,9 +1,7 @@
 package app.absentmotion.ui.editor.effects
 
 import app.absentmotion.model.bookPages
-import app.absentmotion.ui.tutorial.tutorialGuard
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.tutorial.tutorialTarget
 
 import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.adaptive.deskLayout
@@ -544,8 +542,8 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             if (!audio) SearchField(query, {
                 query = it
                 if (it.isNotEmpty() && !searching) { state.effectDetail = null; detail = null; searching = true } else if (it.isEmpty() && searching) searching = false
-            }, Modifier.width(260.dp).height(36.dp).tutorialTarget("effect_search").tutorialGuard(), hint = stringResource(R.string.home_search), background = Am.Panel, autoFocus = app.absentmotion.platform.PlatformFeatures.desktop || app.absentmotion.ui.adaptive.DeskLayout.detected)
-            Box(Modifier.tutorialTarget("effect_browser_close")) {
+            }, Modifier.width(260.dp).height(36.dp), hint = stringResource(R.string.home_search), background = Am.Panel, autoFocus = app.absentmotion.platform.PlatformFeatures.desktop || app.absentmotion.ui.adaptive.DeskLayout.detected)
+            Box(Modifier) {
                 DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, "Esc")) { close() }
             }
         } else Row(Modifier.fillMaxWidth().height(44.dp).background(BrowserBg), verticalAlignment = Alignment.CenterVertically) {
@@ -887,7 +885,7 @@ internal fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width:
     val scope = rememberCoroutineScope()
     var menu by remember(effect.id) { mutableStateOf(false) }
     val hold: () -> Unit = if (effect.isAdded && importer != null) ({ menu = true }) else onLongClick
-    Column(Modifier.width(width.dp).tutorialTarget(target).tutorialGuard().pressScale(press, TilePress).alpha(if (effect.usable(LocalBlockedCategory.current, LocalLayerKind.current)) 1f else 0.35f).clip(RoundedCornerShape(6.dp)).hoverFill(6.dp, Am.Field).handCursor()
+    Column(Modifier.width(width.dp).pressScale(press, TilePress).alpha(if (effect.usable(LocalBlockedCategory.current, LocalLayerKind.current)) 1f else 0.35f).clip(RoundedCornerShape(6.dp)).hoverFill(6.dp, Am.Field).handCursor()
         .rightClick(hold).combinedClickable(press, LocalIndication.current, onClick = onClick, onLongClick = hold).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             Thumbnail(catalog, preset?.let(effect::thumbnail) ?: effect.thumbnail, Modifier.size((width - 7).dp).clip(RoundedCornerShape(5.dp)))

@@ -689,23 +689,6 @@ class AppSettings(internal val context: Context) {
         get() = allowLandscapeState
         set(value) { allowLandscapeState = value; prefs.edit().putBoolean("allowLandscape", value).apply() }
 
-    private var tutorialStepState by mutableStateOf(prefs.getString("tutorialStep", null))
-
-    var tutorialStep: String?
-        get() = tutorialStepState
-        set(value) { tutorialStepState = value; prefs.edit().putString("tutorialStep", value).apply() }
-
-    var tutorialProject: String?
-        get() = prefs.getString("tutorialProject", null)
-        set(value) { prefs.edit().putString("tutorialProject", value).apply() }
-
-    var tutorialCourse: String?
-        get() = prefs.getString("tutorialCourse", null)
-        set(value) { prefs.edit().putString("tutorialCourse", value).apply() }
-
-    var tutorialAsk: Int
-        get() = prefs.getInt("tutorialAsk", 0)
-        set(value) { prefs.edit().putInt("tutorialAsk", value).apply() }
 
     var sortBy: String
         get() = sortByState
