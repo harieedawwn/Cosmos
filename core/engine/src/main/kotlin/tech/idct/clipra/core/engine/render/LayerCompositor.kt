@@ -1,10 +1,8 @@
 package tech.idct.clipra.core.engine.render
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.opengl.GLES20
-import android.opengl.GLUtils
 import android.opengl.Matrix
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlProgram
@@ -35,14 +33,10 @@ import tech.idct.clipra.core.model.Point
 import tech.idct.clipra.core.model.Stabilizing
 import tech.idct.clipra.core.model.ToneCurve
 import tech.idct.clipra.core.model.Transform
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 import tech.idct.clipra.core.model.Size as FrameSize
 
 /**
@@ -93,9 +87,7 @@ private class LayerCompositorProgram(
     1,
 ) {
     private val videos = VideoPictures(context, timeline, listener, live)
-    private val bitmapTextures = HashMap<String, Int>()
-    private val drawnSizes = HashMap<String, Pair<Int, Int>>()
-    private val liveShapes = LiveShapes()
+    private val textures = ClipTextures(live)
 
     private val bitmapProgram = GlProgram(Shaders.VERTEX, Shaders.CLIP_2D)
     private val blendProgram = GlProgram(Shaders.VERTEX, Shaders.BLEND)
@@ -105,13 +97,6 @@ private class LayerCompositorProgram(
     private val transitionPass = TransitionPass()
     private val gradeProgram = GlProgram(Shaders.VERTEX, Shaders.GRADE)
     private val cutoutProgram = GlProgram(Shaders.VERTEX, Shaders.CUTOUT)
-
-    /** Each cut-out clip's mask texture (#50) and the frame it holds. */
-    private val maskTextures = HashMap<String, MaskTexture>()
-    private val maskBytes = ByteArray(CutoutMasks.SIZE * CutoutMasks.SIZE)
-
-    // LUTs (#28) as textures, by table; a few hundred kilobytes each.
-    private val lutTextures = HashMap<CubeLut, LutTexture>()
 
     // The two clips of a transition, each drawn alone; made on the first transition.
     private var transitionTargets: Array<Target>? = null
@@ -127,11 +112,6 @@ private class LayerCompositorProgram(
     // Pairs of small textures the Blur background (#334) blurs in, by size, freed the same way.
     private val fillTargets = HashMap<Long, Array<Target>>()
     private val fillSizesUsed = HashSet<Long>()
-    private val flipY = FloatArray(16).apply {
-        Matrix.setIdentityM(this, 0)
-        Matrix.translateM(this, 0, 0f, 1f, 0f)
-        Matrix.scaleM(this, 0, 1f, -1f, 1f)
-    }
     private val identity = GlUtil.create4x4IdentityMatrix()
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -224,9 +204,7 @@ private class LayerCompositorProgram(
     override fun release() {
         super.release()
         videos.release()
-        bitmapTextures.values.forEach { GlUtil.deleteTexture(it) }
-        bitmapTextures.clear()
-        liveShapes.release()
+        textures.release()
         (canvas + clipTarget).filterNotNull().forEach { it.delete() }
         transitionTargets?.forEach { it.delete() }
         transitionTargets = null
@@ -234,8 +212,6 @@ private class LayerCompositorProgram(
         effectTargets.clear()
         fillTargets.values.forEach { pair -> pair.forEach { it.delete() } }
         fillTargets.clear()
-        lutTextures.values.forEach { GlUtil.deleteTexture(it.id) }
-        lutTextures.clear()
         val programs = listOf(
             bitmapProgram,
             blendProgram,
@@ -247,8 +223,6 @@ private class LayerCompositorProgram(
         programs.forEach { it.delete() }
         transitionPass.release()
         coverPass.release()
-        maskTextures.values.forEach { GlUtil.deleteTexture(it.id) }
-        maskTextures.clear()
     }
 
     /** A clip's picture at a time, through its filters, with where it lands. */
@@ -568,9 +542,6 @@ private class LayerCompositorProgram(
         val mediaUs: Long,
     )
 
-    /** A clip's mask texture and the frame of its masks it holds. */
-    private class MaskTexture(val id: Int, var frame: Int, var masks: CutoutMasks)
-
     /**
      * Stabilization (#54) as a texture matrix on the picture's unit coordinates (origin at the
      * bottom-left): each point of the steadied picture reads from where `Stabilizing.source`
@@ -602,9 +573,6 @@ private class LayerCompositorProgram(
             is RenderSource.Video -> source.inPointUs + clip.sourceOffsetAt(timeUs)
             else -> 0
         }
-
-    /** A LUT's slices in a grid of tiles, [columns] across and [rows] down. */
-    private class LutTexture(val id: Int, val columns: Int, val rows: Int)
 
     /** The size of the effect texture [frame] goes through its look in, at most the frame's. */
     private fun effectSize(frame: ClipFrame): Pair<Int, Int> {
@@ -732,7 +700,13 @@ private class LayerCompositorProgram(
         program.setSamplerTexIdUniform("uTex", input.texture, 0)
         val key = settings.key
         // A chroma key reads no mask; the sampler still needs a texture.
-        val mask = if (key == null) maskTexture(cutout) else input.texture
+        val mask = if (key ==
+            null
+        ) {
+            textures.mask(cutout.clipId, cutout.masks!!, cutout.mediaUs)
+        } else {
+            input.texture
+        }
         program.setSamplerTexIdUniform("uMask", mask, 1)
         program.setSamplerTexIdUniform("uBlurred", blurred.texture, 2)
         val behind = if (background) {
@@ -773,37 +747,6 @@ private class LayerCompositorProgram(
         drawQuad(program, FULL_FRAME, FULL_UNIT, identity)
     }
 
-    /** The clip's mask at its media time, uploaded when the frame changes. */
-    private fun maskTexture(cutout: Cutting): Int {
-        val masks = cutout.masks!!
-        val frame = masks.indexAt(cutout.mediaUs)
-        val held = maskTextures[cutout.clipId]
-        if (held != null && held.frame == frame && held.masks === masks) return held.id
-        masks.frame(frame, maskBytes)
-        val id = held?.id ?: GlUtil.generateTexture()
-        GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, id, GLES20.GL_LINEAR)
-        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-        GLES20.glTexImage2D(
-            GLES20.GL_TEXTURE_2D,
-            0,
-            GLES20.GL_LUMINANCE,
-            CutoutMasks.SIZE,
-            CutoutMasks.SIZE,
-            0,
-            GLES20.GL_LUMINANCE,
-            GLES20.GL_UNSIGNED_BYTE,
-            ByteBuffer.wrap(maskBytes),
-        )
-        GlUtil.checkGlError()
-        if (held == null) {
-            maskTextures[cutout.clipId] = MaskTexture(id, frame, masks)
-        } else {
-            held.frame = frame
-            held.masks = masks
-        }
-        return id
-    }
-
     /** The grade pass (#28) into the focused target, as `ColorMath` grades a pixel. */
     private fun gradePass(input: Target, grading: Grading) {
         val grade = grading.grade
@@ -833,7 +776,7 @@ private class LayerCompositorProgram(
             program.setFloatsUniform("uH$i", shifts.copyOfRange(i * 3, i * 3 + 3))
         }
         val lut = grading.lut?.takeIf { grade.lut != null && grade.lutStrength > 0f }
-        val texture = lut?.let(::lutTexture)
+        val texture = lut?.let(textures::lut)
         program.setIntUniform("uHasLut", if (texture != null) 1 else 0)
         // Without a LUT the sampler still needs a texture; the shader doesn't read it.
         program.setSamplerTexIdUniform("uLut", texture?.id ?: input.texture, 1)
@@ -848,67 +791,6 @@ private class LayerCompositorProgram(
         program.setFloatUniform("uVignette", grade.vignette / 100f)
         program.setFloatUniform("uSplit", grading.split ?: -1f)
         drawQuad(program, FULL_FRAME, FULL_UNIT, identity)
-    }
-
-    /** [lut] as a texture: blue picks the tile, red runs across it and green down. */
-    private fun lutTexture(lut: CubeLut): LutTexture = lutTextures.getOrPut(lut) {
-        val n = lut.size
-        val columns = ceil(sqrt(n.toDouble())).toInt()
-        val rows = (n + columns - 1) / columns
-        val width = columns * n
-        val height = rows * n
-        val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
-        for (b in 0 until n) {
-            val left = b % columns * n
-            val top = b / columns * n
-            for (g in 0 until n) {
-                for (r in 0 until n) {
-                    val i = lut.index(r, g, b)
-                    val at = ((top + g) * width + left + r) * 4
-                    for (c in 0 until 3) {
-                        val value = (lut.values[i + c].coerceIn(0f, 1f) * 255 + 0.5f).toInt()
-                        pixels.put(at + c, value.toByte())
-                    }
-                    pixels.put(at + 3, 255.toByte())
-                }
-            }
-        }
-        val ids = IntArray(1)
-        GLES20.glGenTextures(1, ids, 0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ids[0])
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_MIN_FILTER,
-            GLES20.GL_LINEAR,
-        )
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_MAG_FILTER,
-            GLES20.GL_LINEAR,
-        )
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_WRAP_S,
-            GLES20.GL_CLAMP_TO_EDGE,
-        )
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_WRAP_T,
-            GLES20.GL_CLAMP_TO_EDGE,
-        )
-        GLES20.glTexImage2D(
-            GLES20.GL_TEXTURE_2D,
-            0,
-            GLES20.GL_RGBA,
-            width,
-            height,
-            0,
-            GLES20.GL_RGBA,
-            GLES20.GL_UNSIGNED_BYTE,
-            pixels,
-        )
-        GlUtil.checkGlError()
-        LutTexture(ids[0], columns, rows)
     }
 
     private fun blur(from: Target, to: Target, stepX: Float, stepY: Float) {
@@ -949,46 +831,14 @@ private class LayerCompositorProgram(
     private fun clipFrame(clip: RenderClip, timeUs: Long): ClipFrame? =
         when (val source = clip.source) {
             is RenderSource.Video -> videos.frame(clip, source, timeUs)
-            is RenderSource.Image -> imageFrame(clip, source.bitmap)
-            is RenderSource.Drawn -> drawnFrame(clip, source)
+            is RenderSource.Image -> textures.image(clip, source.bitmap)
+            is RenderSource.Drawn -> textures.drawn(clip, source)
             is RenderSource.Audio, RenderSource.Adjustment -> null
         }
 
-    private fun imageFrame(clip: RenderClip, bitmap: Bitmap): ClipFrame {
-        live?.shape(clip.clipId)?.let { shape ->
-            val drawn = liveShapes.texture(clip.id, shape, bitmap.width, bitmap.height)
-            return ClipFrame(drawn, flipY, bitmap.width, bitmap.height)
-        }
-        val texture = bitmapTextures.getOrPut(clip.id) { upload(bitmap) }
-        return ClipFrame(texture, flipY, bitmap.width, bitmap.height)
-    }
-
-    /** Draws the picture once, when it first shows, and keeps only its texture. */
-    private fun drawnFrame(clip: RenderClip, source: RenderSource.Drawn): ClipFrame {
-        if (clip.id !in bitmapTextures) {
-            val bitmap = source.draw()
-            bitmapTextures[clip.id] = upload(bitmap)
-            drawnSizes[clip.id] = bitmap.width to bitmap.height
-            bitmap.recycle()
-        }
-        val (width, height) = drawnSizes.getValue(clip.id)
-        return ClipFrame(bitmapTextures.getValue(clip.id), flipY, width, height)
-    }
-
-    private fun upload(bitmap: Bitmap): Int = GlUtil.generateTexture().also { id ->
-        GlUtil.bindTexture(GLES20.GL_TEXTURE_2D, id, GLES20.GL_LINEAR)
-        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
-    }
-
     private fun releaseInactive(active: Set<String>) {
-        maskTextures.keys.filter { it !in active }.forEach {
-            maskTextures.remove(it)?.let { texture -> GlUtil.deleteTexture(texture.id) }
-        }
         videos.keepOnly(active)
-        bitmapTextures.keys.filter { it !in active }.forEach {
-            bitmapTextures.remove(it)?.let { id -> GlUtil.deleteTexture(id) }
-            drawnSizes.remove(it)
-        }
+        textures.keepOnly(active)
     }
 
     /** A clip's quad in NDC, its unit texture coordinates, and its corners in frame pixels. */
