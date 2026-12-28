@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-28T09:28Z
 Needs: P02, P13
 Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/DecoderTraffic.kt, core/engine/src/test/**, core/engine/src/androidTest/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPlayback.kt, feature/settings/**, docs/adr/**, docs/spec/smoothness.md
 Model: Opus 5.6 · medium — threads and decoders at the heart of the app, but the causes and the shape are given
