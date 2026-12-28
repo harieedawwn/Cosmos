@@ -1,6 +1,6 @@
 # Có gì mới
 
-## 0.1.5 · 2026-12-28
+## 0.1.6 · 2026-12-28
 - Sửa là thấy: màu, vị trí, chữ, keyframe hiện ngay ở hình kế tiếp, khung xem không dựng lại nữa.
 - Phát qua chỗ cắt không còn phải mở video ngay lúc đó, nên đỡ khựng hẳn.
 - Một video chạy chậm không còn kéo các lớp khác chậm theo.

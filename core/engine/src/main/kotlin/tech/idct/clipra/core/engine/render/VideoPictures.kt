@@ -119,7 +119,9 @@ internal class VideoPictures(
                 if (live == null || times > PreviewTuning.REPLACED_MOST) throw e
                 Log.w("VideoPictures", "A decoder died and is replaced", e)
                 reels.drop(clip.id)
-                reels.dropParked()
+                // Again: perhaps the phone has too many open. The parked ones hold the picture
+                // that stays meanwhile, so not at once.
+                if (times > 1) reels.dropParked()
             }
         }
     }
@@ -205,9 +207,11 @@ internal class VideoPictures(
         val sourceTimeUs = sourceTimeUs(clip, source, timeUs)
         if (isReadBackwards(clip)) return reversedFrame(clip, source, sourceTimeUs)
         val still = still()
-        var held = if (plays) heldFor(clip) else null
+        var held: ClipFrame? = null
         val reel = replacing(clip) {
             val reel = reelOf(clip, source, sourceTimeUs)
+            // Looked up last: making room for a decoder can take the picture before away.
+            held = if (plays) heldFor(clip) else null
             // With nothing to show meanwhile there is nothing for it but to wait.
             val waits = !plays || (held == null && reel.copy == null)
             val hasFrame = (waits || reel.isOpen) &&
