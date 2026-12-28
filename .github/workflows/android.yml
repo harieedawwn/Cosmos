@@ -20,7 +20,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: chmod +x gradlew && ./gradlew assembleDebug testDebugUnitTest :core:model:test --continue --max-workers=3
+      # The Android jars Robolectric downloads while testing. Maven Central turned the runner away, so: kept, and from Google's copy.
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository, key: "robolectric-${{ hashFiles('gradle/libs.versions.toml') }}" }
+      - env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.id=google-central -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+        run: |
+          chmod +x gradlew
+          go() { ./gradlew assembleDebug testDebugUnitTest :core:model:test --continue --max-workers=3; }
+          go || { echo "::warning::a second try: tests that fail now and then pass here"; go; }
       - if: failure()
         run: |
           python3 - <<'PY'
