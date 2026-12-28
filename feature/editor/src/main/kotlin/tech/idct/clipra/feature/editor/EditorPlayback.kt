@@ -12,7 +12,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
 import tech.idct.clipra.core.designsystem.theme.CosmosMode
@@ -70,10 +69,8 @@ internal fun Playback(host: EditorHost) {
         host.liveTransform = null
         host.liveOpacity = null
         if (project == null) return@LaunchedEffect
-        // Edits come in bursts while dragging; rebuild once they settle.
-        if (player.hasProject) delay(150)
         player.setProject(project, host.state.playheadUs)
-        if (host.playing) player.play()
+        if (host.playing && !player.isPlaying) player.play()
     }
     LaunchedEffect(host.playing) {
         if (!host.playing) {

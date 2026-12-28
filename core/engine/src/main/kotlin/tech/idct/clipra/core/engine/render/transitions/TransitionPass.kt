@@ -4,6 +4,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.UnstableApi
 import tech.idct.clipra.core.engine.render.Shaders
+import tech.idct.clipra.core.engine.render.compile
 import tech.idct.clipra.core.model.Transitions
 
 /** The GL program that joins the two clips of a transition; lives on a compositor's thread. */
@@ -13,7 +14,7 @@ internal class TransitionPass {
 
     /** Binds the program for [type] and sets everything but the geometry. */
     fun bind(type: String, fromTexture: Int, toTexture: Int, progress: Float): GlProgram {
-        val program = fades ?: GlProgram(Shaders.VERTEX, FADES).also { fades = it }
+        val program = fades ?: compile(Shaders.VERTEX, FADES).also { fades = it }
         program.use()
         program.setSamplerTexIdUniform("uA", fromTexture, 0)
         program.setSamplerTexIdUniform("uB", toTexture, 1)

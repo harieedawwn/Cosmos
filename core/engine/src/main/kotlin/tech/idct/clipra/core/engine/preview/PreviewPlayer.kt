@@ -20,9 +20,11 @@ import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.ProjectMediaResolver
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.CompositionFactory
+import tech.idct.clipra.core.engine.render.CompositionPlan
 import tech.idct.clipra.core.engine.render.DrawnValues
 import tech.idct.clipra.core.engine.render.LayerCompositor
 import tech.idct.clipra.core.engine.render.LiveEdits
+import tech.idct.clipra.core.engine.render.LiveTimeline
 import tech.idct.clipra.core.engine.render.ProjectRender
 import tech.idct.clipra.core.engine.render.RenderTimeline
 import tech.idct.clipra.core.engine.render.drawn
@@ -90,9 +92,16 @@ class PreviewPlayer internal constructor(
     /** CompositionPlayer can't seek or play before it has a composition. */
     private var hasComposition = false
 
-    /** The current composition's gesture values; each rebuild starts without any. */
-    @Volatile
-    private var live = LiveEdits()
+    /** The gesture values, which every edit clears, and the moment a finger scrubs to. */
+    private val live = LiveEdits()
+
+    /** The timeline the compositor draws and the compositor itself, kept while they fit. */
+    private class Stage(val timeline: LiveTimeline, val compositor: LayerCompositor)
+
+    private var stage: Stage? = null
+
+    /** What the player's composition plays; an edit that keeps it needs no new one. */
+    private var built: CompositionPlan? = null
 
     /** The positions a finger drags through while paused; the player follows once it is still. */
     private val scrub = ScrubQueue(
@@ -134,9 +143,6 @@ class PreviewPlayer internal constructor(
         }
     }
 
-    /** The Color board's before and after (#28), kept across rebuilds. */
-    private val splits = HashMap<String, Float>()
-
     /** The project of the last [setProject], to rebuild with once its canvas clip is made. */
     private var project: Project? = null
     private var timeline: RenderTimeline? = null
@@ -152,17 +158,69 @@ class PreviewPlayer internal constructor(
     val isPlaying: Boolean get() = player.playWhenReady
 
     /**
-     * Rebuilds the composition after an edit and returns to [positionUs]. A player that failed
-     * is replaced first, without asking [retries]: an edit is the user's own retry.
+     * Shows [project], at [positionUs]. After an edit the compositor draws the new timeline from
+     * its next picture on, with everything it has open; only what changes the sound, the length
+     * or the format takes a new composition ([CompositionPlan]). A player that failed is replaced
+     * first, without asking [retries]: an edit is the user's own retry.
      */
     fun setProject(project: Project, positionUs: Long) {
+        this.project = project
+        val size = previewSize(project.format, if (stage == null) wantedSide() else builtSide)
+        val timeline = ProjectRender.timeline(project, media, size.width, size.height)
+        if (!swap(timeline, positionUs)) build(timeline, positionUs)
+    }
+
+    /** Draws [timeline] from the next picture on; false when that takes a new composition. */
+    private fun swap(timeline: RenderTimeline, positionUs: Long): Boolean {
+        val stage = stage ?: return false
+        if (!hasComposition || player.playerError != null || !stage.timeline.fits(timeline)) {
+            return false
+        }
+        if (CompositionFactory.plan(timeline, built?.canvas) != built) return false
+        val shownUs = live.scrubUs
+            ?: CanvasTimes.shownAt(this.positionUs / 1_000, frameRate, durationUs)
+        this.timeline = timeline
+        durationUs = timeline.durationUs
+        // In this order: a picture in between shows the edit with the gesture that made it.
+        stage.timeline.current = timeline
+        live.clear()
+        if (player.playWhenReady) return true
+        val ms = positionUs / 1_000
+        if (CanvasTimes.shownAt(ms, frameRate, durationUs) != shownUs) {
+            seekTo(positionUs)
+        } else {
+            showEdit(PreviewTuning.LOST_TIMES)
+        }
+        return true
+    }
+
+    /** Draws the paused picture until it is the edited one: a player that seeks drops a redraw. */
+    private fun showEdit(times: Int) {
+        redraw()
+        main.removeCallbacks(redrawLost)
+        redrawsLeft = times - 1
+        main.postDelayed(redrawLost, PreviewTuning.LOST_MS)
+    }
+
+    private var redrawsLeft = 0
+    private val redrawLost = Runnable {
+        val shown = stage?.timeline
+        val isLate = shown != null && shown.drawn !== shown.current
+        if (!released && isLate && redrawsLeft > 0) showEdit(redrawsLeft)
+    }
+
+    /** Builds the composition of the project again, at the size it is wanted at now. */
+    private fun rebuild(project: Project) {
+        val size = previewSize(project.format, wantedSide())
+        build(ProjectRender.timeline(project, media, size.width, size.height), positionUs)
+    }
+
+    /** Has the player play a composition of [timeline] from [positionUs]. */
+    private fun build(timeline: RenderTimeline, positionUs: Long) {
         val wasPlaying = player.playWhenReady
         val replaced = player.playerError != null
         if (replaced) replacePlayer()
-        this.project = project
-        builtSide = wantedSide()
-        val size = previewSize(project.format, builtSide)
-        val timeline = ProjectRender.timeline(project, media, size.width, size.height)
+        builtSide = minOf(timeline.width, timeline.height)
         this.timeline = timeline
         // Background work leaves the decoders alone while the new composition opens its own.
         traffic.busy(this)
@@ -171,9 +229,24 @@ class PreviewPlayer internal constructor(
         aheadMs = null
         frameRate = timeline.frameRate
         durationUs = timeline.durationUs
-        live = LiveEdits().also { it.playing = wasPlaying }
-        splits.forEach { (clipId, split) -> live.setSplit(clipId, split) }
+        // Media3 keeps its effects, and so the shaders and decoders, while the compositor is the
+        // same one: only another size or rate, or another player, takes a new one.
+        val kept = stage?.takeIf { !replaced && it.timeline.fits(timeline) }
+        val stage = kept ?: LiveTimeline(timeline).let {
+            Stage(it, LayerCompositor(timeline, draws, live = live, edits = it))
+        }
+        this.stage = stage
+        stage.timeline.current = timeline
+        live.clear()
+        live.playing = wasPlaying
+        live.scrubUs = if (kept == null || wasPlaying) {
+            null
+        } else {
+            CanvasTimes.shownAt(positionUs / 1_000, frameRate, durationUs)
+        }
         val canvas = canvasClip(timeline.frameRate)
+        built = CompositionFactory.plan(timeline, canvas)
+        PreviewMeter.compositionBuilt()
         trace("cosmos:setComposition") {
             player.setComposition(
                 CompositionFactory.create(
@@ -182,6 +255,7 @@ class PreviewPlayer internal constructor(
                     live = live,
                     canvas = canvas,
                     listener = draws,
+                    compositor = stage.compositor,
                 ),
             )
         }
@@ -238,7 +312,7 @@ class PreviewPlayer internal constructor(
                 if (released || project == null) return@post
                 if (project.format.frameRate.fps != frameRate) return@post
                 val playing = player.playWhenReady
-                setProject(project, positionUs)
+                rebuild(project)
                 if (playing) play()
             }
         }
@@ -325,7 +399,7 @@ class PreviewPlayer internal constructor(
             ladder.onHeadroom(power.getThermalHeadroom(HEADROOM_SECONDS))
         }
         val project = project ?: return
-        if (wantedSide() != builtSide) setProject(project, positionUs)
+        if (wantedSide() != builtSide) rebuild(project)
     }
 
     private fun wantedSide(): Int = PreviewTuning.shortSide(auto = ladder.shortSide)
@@ -394,7 +468,6 @@ class PreviewPlayer internal constructor(
 
     /** Shows [clipId] ungraded left of [split] (a share of its width); null shows it all graded. */
     fun setColorSplit(clipId: String, split: Float?) {
-        if (split == null) splits.remove(clipId) else splits[clipId] = split
         live.setSplit(clipId, split)
         redraw()
     }
@@ -423,6 +496,7 @@ class PreviewPlayer internal constructor(
 
     fun release() {
         released = true
+        main.removeCallbacks(redrawLost)
         if (OnScreen.playing === shows) OnScreen.playing = null
         scrub.clear()
         traffic.idle(this)

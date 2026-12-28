@@ -46,17 +46,20 @@ import tech.idct.clipra.core.model.Size as FrameSize
  * its transform and is blended onto the canvas with its blend mode, and transitions join clips
  * across cuts. Gaps draw nothing, so the layers below show through. On the Blur background
  * (#334) the frame and each mosaic cell first fill with their lowest picture, blurred
- * ([BlurredFill]). [live] values, while set, replace the clips' own (a gesture in progress).
+ * ([BlurredFill]). [live] values, while set, replace the clips' own (a gesture in progress), and an
+ * edit gives another timeline to draw ([LiveTimeline]).
  *
  * Media3's own compositor blends only with alpha, and Transformer doesn't let an app replace it,
  * so Clipra composites here (docs/spikes/engine.md).
  */
 @OptIn(UnstableApi::class)
 class LayerCompositor(
-    private val timeline: RenderTimeline,
+    timeline: RenderTimeline,
     private val listener: Listener? = null,
     private val gate: PauseGate? = null,
     private val live: LiveEdits? = null,
+    /** The preview's: gives another timeline to draw after an edit. */
+    private val edits: LiveTimeline = LiveTimeline(timeline),
 ) : GlEffect {
     /** Reports the time spent drawing each frame, for measurements, and what it lacks. */
     fun interface Listener {
@@ -70,13 +73,13 @@ class LayerCompositor(
     }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-        LayerCompositorProgram(context, timeline, listener, gate, live)
+        LayerCompositorProgram(context, edits, listener, gate, live)
 }
 
 @OptIn(UnstableApi::class)
 private class LayerCompositorProgram(
     private val context: Context,
-    private val timeline: RenderTimeline,
+    private val edits: LiveTimeline,
     private val listener: LayerCompositor.Listener?,
     private val gate: PauseGate?,
     private val live: LiveEdits?,
@@ -86,17 +89,19 @@ private class LayerCompositorProgram(
     /* texturePoolCapacity= */
     1,
 ) {
+    /** What is drawn now; an edit's timeline takes its place between two pictures. */
+    private var timeline = edits.current
     private val videos = VideoPictures(context, timeline, listener, live)
     private val textures = ClipTextures(live)
 
-    private val bitmapProgram = GlProgram(Shaders.VERTEX, Shaders.CLIP_2D)
-    private val blendProgram = GlProgram(Shaders.VERTEX, Shaders.BLEND)
-    private val copyProgram = GlProgram(Shaders.VERTEX, Shaders.COPY)
+    private val bitmapProgram = compile(Shaders.VERTEX, Shaders.CLIP_2D)
+    private val blendProgram = compile(Shaders.VERTEX, Shaders.BLEND)
+    private val copyProgram = compile(Shaders.VERTEX, Shaders.COPY)
     private val coverPass = CoverPass()
-    private val blurProgram = GlProgram(Shaders.VERTEX, Shaders.BLUR)
+    private val blurProgram = compile(Shaders.VERTEX, Shaders.BLUR)
     private val transitionPass = TransitionPass()
-    private val gradeProgram = GlProgram(Shaders.VERTEX, Shaders.GRADE)
-    private val cutoutProgram = GlProgram(Shaders.VERTEX, Shaders.CUTOUT)
+    private val gradeProgram = compile(Shaders.VERTEX, Shaders.GRADE)
+    private val cutoutProgram = compile(Shaders.VERTEX, Shaders.CUTOUT)
 
     // The two clips of a transition, each drawn alone; made on the first transition.
     private var transitionTargets: Array<Target>? = null
@@ -130,6 +135,7 @@ private class LayerCompositorProgram(
         // A paused export holds the frame here; the encoder and muxer simply wait.
         gate?.awaitOpen()
         val started = System.nanoTime()
+        takeNewest()
         videos.prepare(presentationTimeUs)
         val output = IntArray(1).also {
             GLES20.glGetIntegerv(
@@ -193,7 +199,16 @@ private class LayerCompositorProgram(
         copyProgram.use()
         copyProgram.setSamplerTexIdUniform("uTex", result.texture, 0)
         drawQuad(copyProgram, FULL_FRAME, FULL_UNIT, identity)
+        edits.drawn = timeline
         listener?.onFrameDrawn(presentationTimeUs, System.nanoTime() - started)
+    }
+
+    private fun takeNewest() {
+        val newest = edits.current
+        if (newest === timeline) return
+        timeline = newest
+        videos.timeline = newest
+        textures.onEdit(newest)
     }
 
     override fun flush() {

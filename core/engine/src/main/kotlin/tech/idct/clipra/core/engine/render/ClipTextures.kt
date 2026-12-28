@@ -20,8 +20,7 @@ import kotlin.math.sqrt
  */
 @OptIn(UnstableApi::class)
 internal class ClipTextures(private val live: LiveEdits?) {
-    private val bitmapTextures = HashMap<String, Int>()
-    private val drawnSizes = HashMap<String, Pair<Int, Int>>()
+    private val pictures = HashMap<String, Picture>()
     private val liveShapes = LiveShapes()
 
     /** Each cut-out clip's mask texture (#50) and the frame it holds. */
@@ -37,6 +36,9 @@ internal class ClipTextures(private val live: LiveEdits?) {
         Matrix.scaleM(this, 0, 1f, -1f, 1f)
     }
 
+    /** A clip's picture as a texture, and what it was made from: a bitmap or a drawing. */
+    private class Picture(val id: Int, val from: Any, val width: Int, val height: Int)
+
     /** A clip's mask texture and the frame of its masks it holds. */
     private class MaskTexture(val id: Int, var frame: Int, var masks: CutoutMasks)
 
@@ -48,20 +50,24 @@ internal class ClipTextures(private val live: LiveEdits?) {
             val drawn = liveShapes.texture(clip.id, shape, bitmap.width, bitmap.height)
             return ClipFrame(drawn, flipY, bitmap.width, bitmap.height)
         }
-        val texture = bitmapTextures.getOrPut(clip.id) { upload(bitmap) }
-        return ClipFrame(texture, flipY, bitmap.width, bitmap.height)
+        val held = pictures[clip.id]?.takeIf { it.from === bitmap } ?: keep(clip, bitmap, bitmap)
+        return ClipFrame(held.id, flipY, held.width, held.height)
     }
 
     /** Draws the picture once, when it first shows, and keeps only its texture. */
     fun drawn(clip: RenderClip, source: RenderSource.Drawn): ClipFrame {
-        if (clip.id !in bitmapTextures) {
+        val held = pictures[clip.id]?.takeIf { source.isSameAs(it.from) } ?: run {
             val bitmap = source.draw()
-            bitmapTextures[clip.id] = upload(bitmap)
-            drawnSizes[clip.id] = bitmap.width to bitmap.height
-            bitmap.recycle()
+            keep(clip, source, bitmap).also { bitmap.recycle() }
         }
-        val (width, height) = drawnSizes.getValue(clip.id)
-        return ClipFrame(bitmapTextures.getValue(clip.id), flipY, width, height)
+        return ClipFrame(held.id, flipY, held.width, held.height)
+    }
+
+    /** [bitmap] as the texture of [clip], in place of the one it had before an edit. */
+    private fun keep(clip: RenderClip, from: Any, bitmap: Bitmap): Picture {
+        pictures.remove(clip.id)?.let { GlUtil.deleteTexture(it.id) }
+        return Picture(upload(bitmap), from, bitmap.width, bitmap.height)
+            .also { pictures[clip.id] = it }
     }
 
     private fun upload(bitmap: Bitmap): Int = GlUtil.generateTexture().also { id ->
@@ -165,15 +171,23 @@ internal class ClipTextures(private val live: LiveEdits?) {
         maskTextures.keys.filter { it !in active }.forEach {
             maskTextures.remove(it)?.let { texture -> GlUtil.deleteTexture(texture.id) }
         }
-        bitmapTextures.keys.filter { it !in active }.forEach {
-            bitmapTextures.remove(it)?.let { id -> GlUtil.deleteTexture(id) }
-            drawnSizes.remove(it)
+        pictures.keys.filter { it !in active }.forEach {
+            pictures.remove(it)?.let { picture -> GlUtil.deleteTexture(picture.id) }
+        }
+    }
+
+    /** An edit: what a gesture drew and the tables that [timeline] has no more go. */
+    fun onEdit(timeline: RenderTimeline) {
+        liveShapes.release()
+        val used = timeline.layers.flatMap { it.clips }.mapNotNullTo(HashSet()) { it.lut }
+        lutTextures.keys.filter { it !in used }.forEach {
+            lutTextures.remove(it)?.let { lut -> GlUtil.deleteTexture(lut.id) }
         }
     }
 
     fun release() {
-        bitmapTextures.values.forEach { GlUtil.deleteTexture(it) }
-        bitmapTextures.clear()
+        pictures.values.forEach { GlUtil.deleteTexture(it.id) }
+        pictures.clear()
         liveShapes.release()
         lutTextures.values.forEach { GlUtil.deleteTexture(it.id) }
         lutTextures.clear()

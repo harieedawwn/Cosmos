@@ -219,7 +219,7 @@ object ProjectRender {
     ): List<RenderClip> {
         val caption = clip.caption ?: return emptyList()
         val drawn = { current: Int ->
-            RenderSource.Drawn {
+            RenderSource.Drawn(listOf(caption, current, width, height)) {
                 media.caption(caption, current, width, height)
                     ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
             }
@@ -283,7 +283,7 @@ object ProjectRender {
                 val source = if (shown == null) {
                     still.source
                 } else {
-                    RenderSource.Drawn {
+                    RenderSource.Drawn(listOf(spec, card, width, height, factor, shown)) {
                         media.animatedText(
                             spec,
                             card,

@@ -25,7 +25,7 @@ internal class VideoFrameDrawer {
     /** Draws the frame [video] shows, upright, over the whole of the focused framebuffer. */
     fun draw(video: VideoFrameSource) {
         val program = programs.getOrPut(video.hdr) {
-            GlProgram(
+            compile(
                 Shaders.VERTEX,
                 video.hdr?.let(Shaders::toneMapped) ?: Shaders.CLIP_EXTERNAL,
             )

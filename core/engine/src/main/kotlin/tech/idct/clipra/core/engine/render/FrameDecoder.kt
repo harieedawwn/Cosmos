@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import tech.idct.clipra.core.engine.media.DecoderTraffic
+import tech.idct.clipra.core.engine.preview.PreviewMeter
 import tech.idct.clipra.core.engine.preview.PreviewTuning
 
 /**
@@ -237,6 +238,7 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
     private fun isFull() = !runsOn || !started || endOfStream || decoded.size >= LOOKAHEAD
 
     private fun open() {
+        PreviewMeter.decoderOpened()
         reader.look()
         trace("cosmos:open") {
             DecoderTraffic.shared.open {

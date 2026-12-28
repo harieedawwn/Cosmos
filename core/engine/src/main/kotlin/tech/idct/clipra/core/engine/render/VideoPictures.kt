@@ -17,7 +17,8 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class)
 internal class VideoPictures(
     private val context: Context,
-    private val timeline: RenderTimeline,
+    /** An edit gives another one, of the same size and frame rate. */
+    var timeline: RenderTimeline,
     private val listener: LayerCompositor.Listener?,
     private val live: LiveEdits?,
 ) {
@@ -27,6 +28,12 @@ internal class VideoPictures(
 
     /** Reversed clips (#22) read back to front from their media, without a copy (#229). */
     private val reversedSources = HashMap<String, ReversedFrameSource>()
+
+    /** What each clip in [sources] and [reversedSources] reads: an edit may give it another file. */
+    private val reading = HashMap<String, Reading>()
+
+    /** A file, and the time a copy laid out back to front starts at. */
+    private data class Reading(val path: String, val mirrorUs: Long?)
 
     /** Each clip's latest frame, copied out of its decoder's texture ([frame]). */
     private val copies = HashMap<String, FrameCopy>()
@@ -75,12 +82,25 @@ internal class VideoPictures(
     private fun isReadBackwards(clip: RenderClip) =
         isReversed(clip) && clip.reversedVideoPath == null
 
-    private fun sourceOf(clip: RenderClip, source: RenderSource.Video) = sources.getOrPut(clip.id) {
+    private fun sourceOf(clip: RenderClip, source: RenderSource.Video): VideoFrameSource {
         val copy = clip.reversedVideoPath.takeIf { isReversed(clip) }
         val mirrorUs = copy?.let { source.inPointUs + clip.sourceSpanUs }
-        // The preview only: an export opens its own.
-        val warm = if (live == null || copy != null) null else WarmDecoders.shared.take(source.path)
-        VideoFrameSource(context, copy ?: source.path, callbackHandler, mirrorUs, false, warm)
+        readsFrom(clip, Reading(copy ?: source.path, mirrorUs))
+        return sources.getOrPut(clip.id) {
+            // The preview only: an export opens its own.
+            val warm =
+                if (live == null || copy != null) null else WarmDecoders.shared.take(source.path)
+            VideoFrameSource(context, copy ?: source.path, callbackHandler, mirrorUs, false, warm)
+        }
+    }
+
+    /** Lets go of what [clip] was read from when an edit gave it another file. */
+    private fun readsFrom(clip: RenderClip, now: Reading) {
+        val before = reading.put(clip.id, now)
+        if (before == null || before == now) return
+        sources.remove(clip.id)?.release()
+        reversedSources.remove(clip.id)?.release()
+        copies.remove(clip.id)?.target?.delete()
     }
 
     /**
@@ -131,6 +151,7 @@ internal class VideoPictures(
         sourceTimeUs: Long,
     ): ClipFrame? {
         val longest = maxOf(timeline.width, timeline.height)
+        readsFrom(clip, Reading(source.path, null))
         val video = reversedSources.getOrPut(clip.id) {
             // As large as the copies of clips playing forwards, memory allowing.
             ReversedFrameSource(context, source.path, callbackHandler, 2 * longest, longest)
@@ -160,6 +181,7 @@ internal class VideoPictures(
             reversedSources.remove(it)?.release()
         }
         copies.keys.filter { it !in active }.forEach { copies.remove(it)?.target?.delete() }
+        reading.keys.retainAll(active)
     }
 
     fun release() {

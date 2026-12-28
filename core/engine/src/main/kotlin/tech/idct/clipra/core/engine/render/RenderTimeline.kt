@@ -252,9 +252,13 @@ sealed interface RenderSource {
 
     /**
      * A picture drawn when the compositor first needs it, such as one state of a caption (#45):
-     * only what is on screen takes memory.
+     * only what is on screen takes memory. Two with the same [key] are the same picture, so an
+     * edit elsewhere doesn't draw it again.
      */
-    class Drawn(val draw: () -> Bitmap) : RenderSource
+    class Drawn(val key: Any? = null, val draw: () -> Bitmap) : RenderSource {
+        fun isSameAs(other: Any): Boolean =
+            this === other || (key != null && other is Drawn && other.key == key)
+    }
 
     /** Sound only (music, voiceover): no picture. */
     data class Audio(val path: String, val inPointUs: Long = 0) : RenderSource

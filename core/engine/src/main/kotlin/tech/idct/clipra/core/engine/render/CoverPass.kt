@@ -11,7 +11,7 @@ import tech.idct.clipra.core.model.MaskShape
 /** Hides what a mask (#27) covers: in blocks, or with a blurred copy of the picture. */
 @OptIn(UnstableApi::class)
 internal class CoverPass {
-    private val program = GlProgram(Shaders.VERTEX, SHADER)
+    private val program = compile(Shaders.VERTEX, SHADER)
 
     /**
      * Binds the program for [cover] inside [mask] and sets everything but the geometry:

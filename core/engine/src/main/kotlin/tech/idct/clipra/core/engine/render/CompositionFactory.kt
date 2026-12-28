@@ -39,11 +39,14 @@ object CompositionFactory {
         gate: PauseGate? = null,
         live: LiveEdits? = null,
         canvas: CanvasClips.Clip? = null,
+        /** The preview's own, which outlives its compositions; null makes one. */
+        compositor: LayerCompositor? = null,
         listener: LayerCompositor.Listener? = null,
     ): Composition {
         // One compositor for every canvas item: an item with the same effects keeps Media3's
         // effect pipeline, and so the compositor's decoders, as it is.
-        val effects = Effects(emptyList(), listOf(LayerCompositor(timeline, listener, gate, live)))
+        val draws = compositor ?: LayerCompositor(timeline, listener, gate, live)
+        val effects = Effects(emptyList(), listOf(draws))
         val video = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
         if (canvas == null) {
             val image = MediaItem.Builder()
@@ -107,15 +110,7 @@ object CompositionFactory {
         layer: RenderLayer,
         durationUs: Long,
     ): EditedMediaItemSequence? {
-        if (layer.muted) return null
-        // A held frame (rate 0) is silent; other speeds and ramps play their sound at the
-        // clip's speed with its pitch kept, a reversed clip back to front once that sound is
-        // made (#22). Clips turned all the way down (such as a video whose sound was
-        // extracted) add nothing.
-        val clips = layer.clips.filter {
-            it.soundSource() != null && it.isHeard &&
-                (it.speed.rate > 0 || it.speed.ramp != null)
-        }.sortedBy { it.startUs }
+        val clips = heardClips(layer)
         if (clips.isEmpty()) return null
         val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         var position = 0L
@@ -173,6 +168,49 @@ object CompositionFactory {
         if (position < durationUs) sequence.addGap(durationUs - position)
         return sequence.build()
     }
+
+    /**
+     * The clips of [layer] that add to the sound. A held frame (rate 0) is silent; other speeds and
+     * ramps play their sound at the clip's speed with its pitch kept, a reversed clip back to
+     * front once that sound is made (#22). Clips turned all the way down (such as a video whose
+     * sound was extracted) add nothing.
+     */
+    private fun heardClips(layer: RenderLayer): List<RenderClip> = if (layer.muted) {
+        emptyList()
+    } else {
+        layer.clips.filter {
+            it.soundSource() != null && it.isHeard &&
+                (it.speed.rate > 0 || it.speed.ramp != null)
+        }.sortedBy { it.startUs }
+    }
+
+    /** What [create] would make of [timeline] with [canvas]; it reads no file. */
+    fun plan(timeline: RenderTimeline, canvas: CanvasClips.Clip?) = CompositionPlan(
+        width = timeline.width,
+        height = timeline.height,
+        frameRate = timeline.frameRate,
+        durationUs = timeline.durationUs,
+        canvas = canvas,
+        sounds = timeline.layers.map { layer ->
+            heardClips(layer).map { clip ->
+                val (path, inPointUs) = clip.soundSource()!!
+                PlannedSound(
+                    path = path,
+                    inPointUs = inPointUs,
+                    spanUs = clip.sourceSpanUs,
+                    startUs = clip.startUs,
+                    durationUs = clip.durationUs,
+                    speed = clip.speed,
+                    volume = clip.audio.volume,
+                    volumeKeyframes = clip.volumeKeyframes,
+                    fadeInUs = clip.audio.fadeInUs,
+                    fadeOutUs = clip.audio.fadeOutUs,
+                    normalizeDb = clip.audio.normalizeDb,
+                    ducks = clip.ducks,
+                )
+            }.joined()
+        }.filter { it.isNotEmpty() },
+    )
 
     private val RenderClip.isHeard: Boolean
         get() = if (volumeKeyframes.isEmpty()) {
