@@ -69,6 +69,8 @@
     <string name="settings_preview_auto">Auto</string>
     <string name="settings_preview_sharp">Sharp</string>
     <string name="settings_preview_light">Light</string>
+    <string name="settings_measures">Measurements</string>
+    <string name="settings_measures_note">Shows two lines of numbers over the preview. If it stutters, a screenshot tells why.</string>
     <string name="settings_accent_edit">Edit colour</string>
     <string name="settings_accent_effect">Effect colour</string>
     <string name="settings_reset">Reset all</string>

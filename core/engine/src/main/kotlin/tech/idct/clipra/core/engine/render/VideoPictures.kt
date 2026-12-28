@@ -11,6 +11,7 @@ import tech.idct.clipra.core.engine.preview.PreviewMeter
 import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.engine.preview.WarmDecoders
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -205,12 +206,18 @@ internal class VideoPictures(
             reel.takeIf { hasFrame }
         }
         if (reel == null) {
-            held?.let { return it }
+            held?.let {
+                listener?.onPictureLate(clip.id)
+                return it
+            }
             listener?.onPictureMissing(clip.id)
             return null
         }
         died.remove(clip.id)
         val video = reel.video()
+        if (plays && abs(sourceTimeUs - video.frameTimeUs) > PreviewTuning.LATE_US) {
+            listener?.onPictureLate(clip.id)
+        }
         val (width, height) = copySize(video)
         val copy = reel.copied(width, height, drawer::draw)
         // The copy is made, so the decoder's next frame can be on its way meanwhile (#243).

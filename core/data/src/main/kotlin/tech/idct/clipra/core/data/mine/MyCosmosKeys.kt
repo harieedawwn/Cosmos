@@ -63,6 +63,7 @@ private val Kept: List<Entry> = listOf(
     choice<PadPace>("pad_pace", { padPace }) { copy(padPace = it!!) },
     flag("snapping", { snapping }) { copy(snapping = it) },
     flag("haptics", { haptics }) { copy(haptics = it) },
+    flag("measures", { measures }) { copy(measures = it) },
     choice<AddSide>("add_side", { addSide }) { copy(addSide = it!!) },
     flag("gestures", { gestures }) { copy(gestures = it) },
     flag("hold_to_loop", { holdToLoop }) { copy(holdToLoop = it) },

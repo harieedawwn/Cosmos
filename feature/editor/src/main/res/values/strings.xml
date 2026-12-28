@@ -7,6 +7,8 @@
     <!-- The header's proxy state (#217): ready, or still being made, as after a cache clear -->
     <string name="editor_proxies">proxies</string>
     <string name="editor_proxies_making">making proxies</string>
+    <string name="editor_measures_speed">%1$s fps · edit %2$s ms · cut %3$s ms</string>
+    <string name="editor_measures_decoders">Videos opened late %1$d · proxies %2$d/%3$d</string>
     <string name="editor_play">Play</string>
     <string name="editor_pause">Pause</string>
     <string name="editor_undo">Undo</string>

@@ -32,6 +32,9 @@ object PreviewTuning {
     /** A clip that starts this soon while playing has its decoder opened and at its first frame. */
     const val LOOK_AHEAD_US = 1_000_000L
 
+    /** A video's frame this far from the one that is due counts as late. */
+    const val LATE_US = 100_000L
+
     /** Decoders the preview holds: parked and opened ahead ones too, whatever the chip claims. */
     const val DECODERS_LEAST = 2
     const val DECODERS_MOST = 6

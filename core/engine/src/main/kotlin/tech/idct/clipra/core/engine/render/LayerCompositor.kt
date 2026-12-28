@@ -70,6 +70,9 @@ class LayerCompositor(
          * decoder gave none.
          */
         fun onPictureMissing(clipId: String) = Unit
+
+        /** While playing, a video clip showed an older frame than its own: its decoder is late. */
+        fun onPictureLate(clipId: String) = Unit
     }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =

@@ -61,6 +61,7 @@ class MyCosmosTest {
         padPace = PadPace.Slow,
         snapping = false,
         haptics = false,
+        measures = true,
         addSide = AddSide.Left,
         gestures = false,
         holdToLoop = false,

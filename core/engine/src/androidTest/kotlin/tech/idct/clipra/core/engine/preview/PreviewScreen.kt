@@ -83,6 +83,16 @@ internal class PreviewScreen(name: String, private val format: Format = Format()
         if (seen.last() != hue) fail("$why: $hue didn't stay, ${seen.last()} came")
     }
 
+    /** Waits, while playing, until a picture after now is [hue]. */
+    fun awaitNext(hue: Hue) {
+        seen.clear()
+        val end = SystemClock.elapsedRealtime() + WAIT_MS
+        while (hue !in seen.toList()) {
+            if (SystemClock.elapsedRealtime() > end) fail("No $hue after ${seen.takeLast(5)}")
+            SystemClock.sleep(10)
+        }
+    }
+
     fun release() {
         onMain { player.release() }
         reader.close()

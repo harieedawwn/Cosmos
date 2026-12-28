@@ -6,6 +6,8 @@
     <string name="editor_rename">Đổi tên dự án</string>
     <string name="editor_proxies">bản xem trước</string>
     <string name="editor_proxies_making">đang tạo bản xem trước</string>
+    <string name="editor_measures_speed">%1$s hình/giây · sửa %2$s ms · chỗ cắt %3$s ms</string>
+    <string name="editor_measures_decoders">Mở video trễ %1$d · bản xem trước %2$d/%3$d</string>
     <string name="editor_play">Phát</string>
     <string name="editor_pause">Dừng</string>
     <string name="editor_undo">Hoàn tác</string>

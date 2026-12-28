@@ -48,6 +48,8 @@ data class MyCosmos(
     val frameRate: FrameRate? = null,
     val openIn: OpenIn = OpenIn.Edit,
     val preview: PreviewLook = PreviewLook.Auto,
+    /** How the preview does on this phone, in two lines over it. */
+    val measures: Boolean = false,
     /** The accents, by the id the design system gives them; empty for the mode's own. */
     val editAccent: String = "",
     val effectAccent: String = "",

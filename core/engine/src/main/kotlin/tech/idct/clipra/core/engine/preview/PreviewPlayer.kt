@@ -18,6 +18,7 @@ import androidx.media3.transformer.CompositionPlayer
 import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.engine.media.MediaCache
 import tech.idct.clipra.core.engine.media.ProjectMediaResolver
+import tech.idct.clipra.core.engine.media.ProxyGenerator
 import tech.idct.clipra.core.engine.render.CanvasClips
 import tech.idct.clipra.core.engine.render.CompositionFactory
 import tech.idct.clipra.core.engine.render.CompositionPlan
@@ -26,6 +27,7 @@ import tech.idct.clipra.core.engine.render.LayerCompositor
 import tech.idct.clipra.core.engine.render.LiveEdits
 import tech.idct.clipra.core.engine.render.LiveTimeline
 import tech.idct.clipra.core.engine.render.ProjectRender
+import tech.idct.clipra.core.engine.render.RenderSource
 import tech.idct.clipra.core.engine.render.RenderTimeline
 import tech.idct.clipra.core.engine.render.drawn
 import tech.idct.clipra.core.engine.render.trace
@@ -54,7 +56,7 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class, ExperimentalApi::class)
 class PreviewPlayer internal constructor(
     private val context: Context,
-    cache: MediaCache,
+    private val cache: MediaCache,
     private val listener: LayerCompositor.Listener?,
     /** Builds each player; tests count the builds and listen to each player. */
     private val newPlayer: () -> CompositionPlayer,
@@ -98,6 +100,7 @@ class PreviewPlayer internal constructor(
     /** The timeline the compositor draws and the compositor itself, kept while they fit. */
     private class Stage(val timeline: LiveTimeline, val compositor: LayerCompositor)
 
+    @Volatile
     private var stage: Stage? = null
 
     /** What the player's composition plays; an edit that keeps it needs no new one. */
@@ -131,17 +134,45 @@ class PreviewPlayer internal constructor(
     private var frameRate = 30
     private var durationUs = 0L
     private val traffic = DecoderTraffic.shared
+
+    /** How this preview does, for the numbers over it. */
+    val watch = PreviewWatch()
+
+    /** How many of the project's videos that need a proxy have it, and how many need one. */
+    fun proxies(): Pair<Int, Int> {
+        val needed = project?.media.orEmpty().filter(ProxyGenerator::needsProxy)
+        return needed.count { cache.proxy(it.id).exists() } to needed.size
+    }
     private val draws = object : LayerCompositor.Listener {
+        /** Whether a clip of the picture being drawn is late. */
+        private var late = false
+
         override fun onFrameDrawn(presentationTimeUs: Long, drawTimeNs: Long) {
             listener?.onFrameDrawn(presentationTimeUs, drawTimeNs)
             PreviewProbe.add(presentationTimeUs, live.stage)
-            if (playing) ladder.onFrame(SystemClock.uptimeMillis(), 1_000f / frameRate)
+            val nowMs = SystemClock.uptimeMillis()
+            val shown = stage?.timeline
+            if (shown != null && shown.drawn === shown.current) watch.onEditShown(nowMs)
+            if (playing) {
+                ladder.onFrame(nowMs, 1_000f / frameRate)
+                watch.onFrame(nowMs, presentationTimeUs, late, videoStarts(shown?.drawn))
+            }
+            late = false
             if (live.scrubUs != null) main.post { scrub.onDrawn(presentationTimeUs) }
         }
 
         override fun onPictureMissing(clipId: String) {
             listener?.onPictureMissing(clipId)
         }
+
+        override fun onPictureLate(clipId: String) {
+            late = true
+            listener?.onPictureLate(clipId)
+        }
+
+        private fun videoStarts(timeline: RenderTimeline?) = timeline?.layers.orEmpty()
+            .asSequence().filterNot { it.hidden }.flatMap { it.clips }
+            .filter { it.source is RenderSource.Video }.map { it.startUs }
     }
 
     /** The project of the last [setProject], to rebuild with once its canvas clip is made. */
@@ -166,6 +197,7 @@ class PreviewPlayer internal constructor(
      * [retries]: an edit is the user's own retry.
      */
     fun setProject(project: Project, positionUs: Long) {
+        if (hasProject) watch.onEdit(SystemClock.uptimeMillis())
         this.project = project
         val size = previewSize(project.format, if (stage == null) wantedSide() else builtSide)
         val timeline = ProjectRender.timeline(project, media, size.width, size.height)
@@ -374,6 +406,7 @@ class PreviewPlayer internal constructor(
         live.scrubUs = null
         live.playing = true
         ladder.start()
+        if (!playing) watch.onPlay()
         playing = true
         player.playWhenReady = true
     }

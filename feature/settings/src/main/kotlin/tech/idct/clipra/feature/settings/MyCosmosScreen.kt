@@ -170,6 +170,12 @@ fun MyCosmosScreen(
                 { stringResource(it.label) },
                 "preview",
             ) { next -> onChange { it.copy(preview = next) } }
+            Switched(
+                R.string.settings_measures,
+                mine.measures,
+                "measures",
+                note = R.string.settings_measures_note,
+            ) { on -> onChange { it.copy(measures = on) } }
             AccentRow(R.string.settings_accent_edit, CosmosMode.Edit, mine.editAccent) { id ->
                 onChange { it.copy(editAccent = id) }
             }

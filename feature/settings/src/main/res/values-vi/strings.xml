@@ -65,6 +65,8 @@
     <string name="settings_preview_auto">Tự động</string>
     <string name="settings_preview_sharp">Nét</string>
     <string name="settings_preview_light">Nhẹ</string>
+    <string name="settings_measures">Số đo</string>
+    <string name="settings_measures_note">Hiện hai dòng số trên khung xem. Thấy giật thì chụp màn hình lại là biết vì sao.</string>
     <string name="settings_accent_edit">Màu của Edit</string>
     <string name="settings_accent_effect">Màu của Effect</string>
     <string name="settings_reset">Đặt lại tất cả</string>

@@ -78,7 +78,7 @@ class MyCosmosScreenTest {
         choose("ratio", "1:1")
         choose("frame-rate", "60")
         choose("preview", "Nhẹ")
-        listOf("snapping", "haptics", "loop", "jump", "recent", "gestures").forEach {
+        listOf("snapping", "haptics", "loop", "jump", "recent", "gestures", "measures").forEach {
             touch("mine-$it")
         }
         touch("accent:amber")
@@ -99,6 +99,7 @@ class MyCosmosScreenTest {
             frameRate = FrameRate.Fps60,
             openIn = OpenIn.Effect,
             preview = PreviewLook.Light,
+            measures = true,
             editAccent = "amber",
             effectAccent = "sky",
         )

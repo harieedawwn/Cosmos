@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,6 +126,42 @@ class PreviewEditsTest {
         // The compositor lives on: the next edit shows as before.
         val hidden = over.copy(opacity = Keyframed(0f))
         assertEquals(NOTHING, edit(project(hidden, below = quiet), Hue.Blue, "after it"))
+    }
+
+    @Test
+    fun undoWhilePlayingAndGoingRoundBuildNothing() {
+        val before = PreviewMeter.counts()
+        screen.onMain {
+            screen.player.seekTo(0)
+            screen.player.play()
+        }
+        val hidden = over.copy(opacity = Keyframed(0f))
+        for ((clip, hue) in listOf(hidden to Hue.Blue, over to Hue.Red)) {
+            screen.onMain { screen.player.setProject(project(clip), screen.player.positionUs) }
+            screen.awaitNext(hue)
+            // Round again, as a loop goes.
+            screen.onMain { screen.player.seekTo(0) }
+            Thread.sleep(300)
+            screen.awaitNext(hue)
+        }
+        assertTrue("Stopped", screen.player.isPlaying)
+        val counts = PreviewMeter.counts() - before
+        assertEquals("$counts", 0, counts.compositions + counts.shaders + counts.late)
+        screen.onMain { screen.player.pause() }
+    }
+
+    @Test
+    fun playBuildsASoundEditAtOnce() {
+        val before = PreviewMeter.counts()
+        screen.onMain {
+            val quiet = under.copy(audio = AudioSettings(volume = 0.5f))
+            screen.player.setProject(project(over, below = quiet), 1_000_000)
+            assertEquals(0, (PreviewMeter.counts() - before).compositions)
+            screen.player.play()
+            assertEquals(1, (PreviewMeter.counts() - before).compositions)
+        }
+        Thread.sleep(SOUND_MS)
+        assertEquals(1, (PreviewMeter.counts() - before).compositions)
     }
 
     private companion object {
