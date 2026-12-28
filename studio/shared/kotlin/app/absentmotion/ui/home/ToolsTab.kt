@@ -155,8 +155,7 @@ private val installScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.
 private var installPercent by mutableStateOf<Int?>(null)
 private val downloader = videoDownloader()
 
-internal val DefaultToolOrder = listOfNotNull("compress", "trim", "extract", "gif", "merge", "downloader", "enhance", "split", "slowmo", "convert", "importer",
-    "send".takeIf { app.absentmotion.platform.PlatformFeatures.deviceSend })
+internal val DefaultToolOrder = listOf("compress", "trim", "extract", "gif", "merge", "downloader", "enhance", "split", "slowmo", "convert", "importer")
 
 internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
     add(indexOf("slowmo") + 1, "framegrab")
@@ -192,8 +191,7 @@ internal fun toolInfo(id: String): ToolInfo = when (id) {
     "split" -> ToolInfo(HomeIcons.Split, R.string.split_layers_title, R.string.split_layers_about, 10)
     "slowmo" -> ToolInfo(HomeIcons.Slowmo, R.string.smooth_slowmo, R.string.smooth_slowmo_about, 11)
     "importer" -> ToolInfo(HomeIcons.ProjectImporter, R.string.tools_importer, R.string.tools_importer_about, 0)
-    "framegrab" -> ToolInfo(HomeIcons.FrameGrab, R.string.tools_frame_grab, R.string.tools_frame_grab_about, 12)
-    else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7)
+    else -> ToolInfo(HomeIcons.FrameGrab, R.string.tools_frame_grab, R.string.tools_frame_grab_about, 12)
 }
 
 internal fun projectTools(settings: AppSettings, importer: Boolean): List<String> = settings.projectToolOrder.filter {
@@ -313,7 +311,6 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
         4 -> ExtractAudioScreen { open = 0 }
         5 -> GifScreen { open = 0 }
         6 -> EnhanceImageScreen { open = 0 }
-        7 -> SendScreen(store) { open = 0 }
         8 -> ConvertImageScreen { open = 0 }
         9 -> MergeScreen { open = 0 }
         10 -> SplitLayersScreen(null, null) { open = 0 }

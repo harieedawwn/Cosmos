@@ -320,7 +320,6 @@ fun HomeScreen(
                     onSelectAll = { chosen = shown.mapTo(LinkedHashSet()) { it.id } },
                     onExport = { picked.singleOrNull()?.let { chosen = emptySet(); onExport(it.id) } },
                     onDuplicate = { val ids = picked.map { it.id }; chosen = emptySet(); duplicate(ids) },
-                    onSend = { picked.singleOrNull()?.let { chosen = emptySet(); DeviceSend.scan(context, it) } },
                     onDelete = { deletingMany = picked },
                 ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true })
                 val fill = Modifier.weight(1f)
@@ -512,7 +511,7 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
 @Composable
 private fun SelectionBar(
     count: Int, single: Boolean, healthy: Boolean, onClose: () -> Unit, onSelectAll: () -> Unit,
-    onExport: () -> Unit, onDuplicate: () -> Unit, onSend: () -> Unit, onDelete: () -> Unit,
+    onExport: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(57.dp), verticalAlignment = Alignment.CenterVertically) {
         BarButton(HomeIcons.Close, stringResource(R.string.action_close), Modifier.size(50.dp), onClick = onClose)
@@ -523,7 +522,6 @@ private fun SelectionBar(
         BarButton(app.absentmotion.ui.editor.ChromeIcons.SelectAll, stringResource(R.string.home_select_all), onClick = onSelectAll)
         BarButton(HomeIcons.Export, stringResource(R.string.export), enabled = single && healthy, onClick = onExport)
         BarButton(HomeIcons.Duplicate, stringResource(R.string.home_duplicate), enabled = healthy, onClick = onDuplicate)
-        if (app.absentmotion.platform.PlatformFeatures.deviceSend) BarButton(HomeIcons.Devices, stringResource(R.string.send_to_device), enabled = single && healthy, onClick = onSend)
         BarButton(HomeIcons.Delete, stringResource(R.string.delete), onClick = onDelete)
         Spacer(Modifier.width(4.dp))
     }
@@ -637,7 +635,6 @@ private fun ProjectsPane(
             onPin = { menu = null; settings.togglePin(info.id) },
             onHistory = { menu = null; onHistory(info) },
             onCollect = { menu = null; onCollect(info.id) },
-            onSend = { menu = null; DeviceSend.scan(context, info) },
             vibrate = settings.vibration,
             selecting = chosen.isNotEmpty(),
             selected = info.id in chosen,
@@ -904,7 +901,6 @@ private fun ProjectCard(
     onPin: () -> Unit,
     onHistory: () -> Unit,
     onCollect: () -> Unit,
-    onSend: () -> Unit,
     vibrate: Boolean,
     selecting: Boolean = false,
     selected: Boolean = false,
@@ -967,7 +963,6 @@ private fun ProjectCard(
                     MenuRow(stringResource(R.string.home_collect_media), HomeIcons.Folder, onCollect, pick)
                 }
                 MenuRow(stringResource(R.string.version_history), ChromeIcons.Undo, onHistory, pick)
-                if (!info.damaged && app.absentmotion.platform.PlatformFeatures.deviceSend) MenuRow(stringResource(R.string.send_to_device), HomeIcons.Devices, onSend, pick)
                 MenuRow(stringResource(if (info.isElement) R.string.home_delete_asset else R.string.delete), HomeIcons.Delete, onDelete, pick)
                 MenuRow(stringResource(R.string.home_select), HomeIcons.Select, onChoose, pick)
                 MenuRow(stringResource(if (pinned) R.string.home_unpin else R.string.home_pin), HomeIcons.Pin, onPin, pick)

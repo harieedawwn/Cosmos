@@ -135,16 +135,12 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
         val photo = app.absentmotion.platform.takeQrPhoto { uri -> ProjectLinkStart.pictures = listOf(uri); onLink() }
         if (!photo) camera = true
     }
-    val fromDevice = {
-        if (desktop) DeviceSend.showCode(context, null) else DeviceSend.scan(context, null)
-    }
     val withCamera = app.absentmotion.platform.PlatformFeatures.camera && !desktop
     val withDeviceSend = app.absentmotion.platform.PlatformFeatures.deviceSend
     val items = if (desktop) {
         listOfNotNull(
             NativeMenuItem(stringResource(R.string.project_link_paste), "doc.on.clipboard", paste),
             NativeMenuItem(stringResource(R.string.project_link_scan_image), "photo", scanImage),
-            NativeMenuItem(stringResource(R.string.project_link_import_from_phone), "iphone", fromDevice).takeIf { withDeviceSend },
         )
     } else {
         listOfNotNull(
@@ -154,7 +150,6 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
                 NativeMenuItem(stringResource(R.string.project_link_qr_files), "folder", { pickers.files() }),
             )),
             NativeMenuItem(stringResource(R.string.project_link_scan_camera), "qrcode.viewfinder", scanCamera).takeIf { withCamera },
-            NativeMenuItem(stringResource(R.string.project_link_import_from_pc), "desktopcomputer", fromDevice).takeIf { withDeviceSend },
             NativeMenuItem(stringResource(R.string.live_edit_computer), "desktopcomputer", { app.absentmotion.ui.editor.LiveLinkPhone.open() }).takeIf { withDeviceSend },
         )
     }
@@ -173,11 +168,9 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
                             LinkMenuRow(stringResource(R.string.project_link_paste), app.absentmotion.ui.editor.ChromeIcons.Paste, pick) { menu = LinkMenu.None; paste() }
                             if (desktop) {
                                 LinkMenuRow(stringResource(R.string.project_link_scan_image), HomeIcons.Picture, pick) { menu = LinkMenu.None; scanImage() }
-                                if (withDeviceSend) LinkMenuRow(stringResource(R.string.project_link_import_from_phone), HomeIcons.Devices, pick) { menu = LinkMenu.None; fromDevice() }
                             } else {
                                 LinkMenuRow(stringResource(R.string.project_link_scan_from), HomeIcons.Picture, pick) { scanFrom() }
                                 if (withCamera) LinkMenuRow(stringResource(R.string.project_link_scan_camera), HomeIcons.QrScan, pick) { menu = LinkMenu.None; scanCamera() }
-                                if (withDeviceSend) LinkMenuRow(stringResource(R.string.project_link_import_from_pc), HomeIcons.Devices, pick) { menu = LinkMenu.None; fromDevice() }
                                 if (withDeviceSend) LinkMenuRow(stringResource(R.string.live_edit_computer), HomeIcons.Devices, pick) { menu = LinkMenu.None; app.absentmotion.ui.editor.LiveLinkPhone.open() }
                             }
                         }

@@ -369,14 +369,12 @@ internal fun androidx.compose.ui.unit.Density.headFit(width: Dp, notes: Boolean,
 
 @Composable
 private fun ImportMore(onImport: () -> Unit, onImportLink: () -> Unit) {
-    val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     Box {
         DeskIconButton(HomeIcons.ChevronDown, stringResource(R.string.desk_import), { open = true }, size = 28.dp)
         if (open) DeskPopupMenu(BelowAnchor(true), { open = false }, width = 250.dp) {
             DeskMenuItem(stringResource(R.string.import_a_project_file), { open = false; onImport() }, HomeIcons.Upload)
             DeskMenuItem(stringResource(R.string.project_link_import), { open = false; onImportLink() }, HomeIcons.Link)
-            DeskMenuItem(stringResource(R.string.send_receive_from_phone), { open = false; DeviceSend.showCode(context, null) }, HomeIcons.Devices)
         }
     }
 }
@@ -565,7 +563,6 @@ private fun ProjectsPane(
                                         if (onCollect != null) DeskMenuItem(stringResource(R.string.home_collect_media), { close(); onCollect(info.id) }, HomeIcons.Folder)
                                     }
                                     DeskMenuItem(stringResource(R.string.version_history), { close(); onHistory(info) }, ChromeIcons.Undo)
-                                    if (!info.damaged) DeskMenuItem(stringResource(R.string.send_to_phone), { close(); DeviceSend.showCode(context, info) }, HomeIcons.Devices)
                                     DeskMenuDivider()
                                     DeskMenuItem(stringResource(if (info.isElement) R.string.home_delete_asset else R.string.delete), { close(); onDelete(info) }, HomeIcons.Delete, danger = true, hint = "⌫")
                                     DeskMenuDivider()

@@ -17,10 +17,14 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -180,3 +184,35 @@ private fun readQr(image: ImageProxy, reader: QRCodeReader): String? {
         reader.reset()
     }
 }
+
+@Composable
+internal fun QrCode(text: String, modifier: Modifier = Modifier) {
+    val matrix = remember(text) {
+        com.google.zxing.qrcode.QRCodeWriter().encode(
+            text, BarcodeFormat.QR_CODE, 0, 0,
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 0, com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M),
+        )
+    }
+    androidx.compose.foundation.Canvas(modifier.aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color.White).padding(14.dp)) {
+        val cell = size.minDimension / matrix.width
+        for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+            if (matrix[x, y]) drawRect(androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.geometry.Offset(x * cell, y * cell), androidx.compose.ui.geometry.Size(cell + 0.6f, cell + 0.6f))
+        }
+    }
+}
+
+@Composable
+internal fun Finder(modifier: Modifier) {
+    val accent = Am.Accent
+    androidx.compose.foundation.Canvas(modifier) {
+        val arm = size.minDimension * 0.18f
+        val width = 4.dp.toPx()
+        for ((x, y) in listOf(0f to 0f, size.width to 0f, 0f to size.height, size.width to size.height)) {
+            val dx = if (x == 0f) arm else -arm
+            val dy = if (y == 0f) arm else -arm
+            drawLine(accent, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x + dx, y), width, androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(accent, androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Offset(x, y + dy), width, androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
+}
+

@@ -74,7 +74,6 @@ import app.absentmotion.platform.Context
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.home.DeviceSend
 import app.absentmotion.ui.home.DialogPill
 import app.absentmotion.ui.home.QrCode
 import app.absentmotion.ui.home.SendPermitted
@@ -94,6 +93,7 @@ import kotlinx.coroutines.withContext
 internal enum class PhoneView { List, Scan, Type, Connecting, Problem }
 
 internal object LiveLinkPhone {
+    var opener: ((String) -> Unit)? = null
     var view by mutableStateOf<PhoneView?>(null)
         private set
     var peer by mutableStateOf("")
@@ -182,7 +182,7 @@ internal object LiveLinkPhone {
                 made.bridge.onProgress = null
                 pending = made
                 view = null
-                DeviceSend.opener?.invoke(projectId)
+                opener?.invoke(projectId)
             } catch (e: Throwable) {
                 run?.stop()
                 id?.let { withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { store.mediaDir(it).deleteRecursively(); runCatching { store.delete(it) } } }

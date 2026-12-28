@@ -148,8 +148,6 @@ class MainActivity : ComponentActivity() {
     private var crashSaver: RecoveryHandler? = null
         private set
     private val crashProject = { editor?.project }
-    private val sendChanged: () -> Unit = { projectsChanged++ }
-    private val sendImporter: suspend (java.io.File) -> List<ImportReport> = { file -> importProjectFiles(listOf(Uri.fromFile(file)), quiet = true) }
     private val sendOpener: (String) -> Unit = ::open
     private var closingEditor = false
     private var cameFromEditor = false
@@ -416,7 +414,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 app.absentmotion.ui.home.MobileDataDialog()
-                app.absentmotion.ui.home.DeviceSendHost()
+                app.absentmotion.ui.editor.LiveLinkPhoneHost()
                 app.absentmotion.ui.home.ToolHost()
                 LaunchedEffect(editor) { if (editor != null) deskSheet = null }
                 deskSheet?.let { sheet -> DeskSheetHost(sheet) { deskSheet = null } }
@@ -505,9 +503,7 @@ class MainActivity : ComponentActivity() {
             { soundPicker.launch(arrayOf("audio/*", "application/ogg", "application/x-flac")) },
         ) { editor?.projectId }
         app.absentmotion.platform.LinkedMediaTrees.install(this, applicationContext) { treePicker.launch(null) }
-        app.absentmotion.ui.home.DeviceSend.importer = sendImporter
-        app.absentmotion.ui.home.DeviceSend.opener = sendOpener
-        app.absentmotion.ui.home.DeviceSend.changed = sendChanged
+        app.absentmotion.ui.editor.LiveLinkPhone.opener = sendOpener
     }
 
     private fun receiveAlightLink(intent: Intent) {
@@ -1112,9 +1108,7 @@ class MainActivity : ComponentActivity() {
         app.absentmotion.platform.LinkedMediaTrees.release(this)
         crashSaver?.current = { null }
         if (CrashLogs.project === crashProject) CrashLogs.project = { null }
-        if (app.absentmotion.ui.home.DeviceSend.importer === sendImporter) app.absentmotion.ui.home.DeviceSend.importer = null
-        if (app.absentmotion.ui.home.DeviceSend.opener === sendOpener) app.absentmotion.ui.home.DeviceSend.opener = null
-        if (app.absentmotion.ui.home.DeviceSend.changed === sendChanged) app.absentmotion.ui.home.DeviceSend.changed = {}
+        if (app.absentmotion.ui.editor.LiveLinkPhone.opener === sendOpener) app.absentmotion.ui.editor.LiveLinkPhone.opener = null
         app.absentmotion.export.ExportEngine.release(engine)
     }
 
