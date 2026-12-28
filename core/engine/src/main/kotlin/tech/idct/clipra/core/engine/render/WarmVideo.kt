@@ -13,7 +13,12 @@ internal class WarmVideo(
     path: String,
     val sourceTimeUs: Long,
     toleranceUs: Long,
+    /** Whether the frames that follow are decoded too, for a clip that is about to play. */
+    runsOn: Boolean = false,
 ) {
+    /** Where the file's picture starts. */
+    val fromUs: Long = EditLists.of(context, path)?.pictureFromUs ?: 0
+
     /** Without a texture until the GL thread gives it one. */
     val surfaceTexture = SurfaceTexture(false)
     val surface = Surface(surfaceTexture)
@@ -27,6 +32,7 @@ internal class WarmVideo(
 
     init {
         decoder.chase(sourceTimeUs + toleranceUs, seek = true, near = false, shownUs = 0)
+        if (runsOn) decoder.runOn()
     }
 
     val hasFailed: Boolean get() = decoder.hasFailed

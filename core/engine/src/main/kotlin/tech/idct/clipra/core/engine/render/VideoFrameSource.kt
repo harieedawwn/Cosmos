@@ -7,11 +7,13 @@ import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.os.ConditionVariable
 import android.os.Handler
+import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
 import tech.idct.clipra.core.model.HdrSignal
+import java.util.concurrent.Executor
 
 /**
  * Decodes one video file into an external GL texture, frame by frame on demand. [frameAt] moves
@@ -55,7 +57,7 @@ internal class VideoFrameSource(
     val hdr: HdrSignal?
 
     /** Where the file's picture starts, after its empty edit: it shows nothing before. */
-    val fromUs: Long = EditLists.of(context, path)?.pictureFromUs ?: 0
+    val fromUs: Long = warm?.fromUs ?: EditLists.of(context, path)?.pictureFromUs ?: 0
 
     /** The media time of the frame [textureId] shows. */
     val frameTimeUs: Long get() = mirrorUs?.let { it - shownTimeUs } ?: shownTimeUs
@@ -138,7 +140,7 @@ internal class VideoFrameSource(
         // What was cut off a late picture has times in the empty edit ahead of it (#450).
         if (target < fromUs) return false
         if (still != null) return chased(sourceTimeUs, toleranceUs, still)
-        chasing = null
+        if (chasing != null) takeOver()
         nextTargetUs = target + 2 * toleranceUs
         if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
         decoder.awaitSeek()
@@ -171,10 +173,36 @@ internal class VideoFrameSource(
         if (mirrorUs != null || sourceTimeUs + toleranceUs < fromUs) return
         if (still != null) {
             startChase(sourceTimeUs, toleranceUs, still)
-        } else {
-            chasing = null
+        } else if (chasing == null) {
             if (needsSeekTo(sourceTimeUs, toleranceUs)) startSeek(sourceTimeUs)
         }
+    }
+
+    /**
+     * Has the frame at [sourceTimeUs] and those after it decoded, for a clip that starts to play
+     * there in a moment. The texture keeps its picture.
+     */
+    fun getReady(sourceTimeUs: Long, toleranceUs: Long) {
+        if (mirrorUs != null) {
+            val fileTimeUs = mirrorUs - sourceTimeUs - toleranceUs - MIRROR_ROUNDING_US
+            if (needsSeek || fileTimeUs !in shownTimeUs..shownTimeUs + SEEK_AHEAD_US) {
+                startSeek(fileTimeUs)
+            }
+            return
+        }
+        startChase(maxOf(sourceTimeUs, fromUs), toleranceUs, Still.Exact)
+        decoder.runOn()
+    }
+
+    /** Playing goes on from the frame that was looked for: it is the first decoded one. */
+    private fun takeOver() {
+        val timeUs = chasing ?: return
+        chasing = null
+        val isNew = decoder.awaitChased() != null
+        decoder.runOn()
+        if (!isNew) return
+        needsSeek = false
+        shownTimeUs = timeUs
     }
 
     private fun startChase(sourceTimeUs: Long, toleranceUs: Long, still: Still) {
@@ -208,7 +236,7 @@ internal class VideoFrameSource(
     private fun needsSeekTo(sourceTimeUs: Long, toleranceUs: Long): Boolean {
         val backwards = sourceTimeUs < shownTimeUs - toleranceUs
         val farAhead = sourceTimeUs > shownTimeUs + SEEK_AHEAD_US
-        return needsSeek || (hasFrame && (backwards || farAhead))
+        return needsSeek || backwards || farAhead
     }
 
     /**
@@ -268,6 +296,21 @@ internal class VideoFrameSource(
 
     fun release() = close(decoder)
 
+    /** [release], with what waits for the decoder on [later]; the texture goes at once. */
+    fun release(later: Executor) {
+        try {
+            surfaceTexture.detachFromGLContext()
+        } catch (e: RuntimeException) {
+            Log.w("VideoFrameSource", "A picture queue kept its texture", e)
+            GlUtil.deleteTexture(textureId)
+        }
+        later.execute {
+            decoder.release()
+            surface.release()
+            surfaceTexture.release()
+        }
+    }
+
     /** Releases what the file was opened with; [decoder] is null when it was not made. */
     private fun close(decoder: FrameDecoder?) {
         decoder?.release()
@@ -287,7 +330,8 @@ internal class VideoFrameSource(
         if (hasFrame && !needsSeek && timeUs > beforeShownUs && timeUs <= shownTimeUs) return true
         val backwards = timeUs <= beforeShownUs
         val farAhead = timeUs > shownTimeUs + SEEK_AHEAD_US
-        if (needsSeek || (hasFrame && (backwards || farAhead))) seekTo(timeUs)
+        if (needsSeek || (hasFrame && (backwards || farAhead))) startSeek(timeUs)
+        decoder.awaitSeek()
         // The frame sent on is the one after the frame shown: the first to look at. It holds
         // when it comes at or after the time.
         if (sentTimeUs != NONE) {

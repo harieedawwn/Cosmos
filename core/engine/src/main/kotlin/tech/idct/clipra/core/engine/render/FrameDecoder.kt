@@ -6,6 +6,7 @@ import android.media.MediaFormat
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
+import androidx.annotation.VisibleForTesting
 import tech.idct.clipra.core.engine.media.DecoderTraffic
 import tech.idct.clipra.core.engine.preview.PreviewMeter
 import tech.idct.clipra.core.engine.preview.PreviewTuning
@@ -18,7 +19,11 @@ import tech.idct.clipra.core.engine.preview.PreviewTuning
  *   asked for and no further. A phone's layers share one video chip; frames decoded ahead for one
  *   layer kept the others' waiting, about 60 decoded for the 12 that were needed.
  */
-internal class FrameDecoder(context: Context, path: String, private val surface: Surface) {
+internal class FrameDecoder(
+    context: Context,
+    private val path: String,
+    private val surface: Surface,
+) {
     // Ahead of the codec: a file that can't be opened leaves none behind. From the start of the
     // thread on, the thread owns it and every call that feeds the codec or takes frames out of it.
     private val reader = SampleReader(context, path)
@@ -212,6 +217,7 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
                         lock.wait()
                     }
                     if (released) return
+                    check(dies?.invoke(path) != true) { "Ended by a test" }
                     seekUs = seekRequestUs
                     chased
                 }
@@ -427,6 +433,11 @@ internal class FrameDecoder(context: Context, path: String, private val surface:
     }
 
     companion object {
+        /** Says for a file whether its decoder dies now, for tests. */
+        @VisibleForTesting
+        @Volatile
+        var dies: ((path: String) -> Boolean)? = null
+
         const val NONE = Long.MIN_VALUE
 
         /**

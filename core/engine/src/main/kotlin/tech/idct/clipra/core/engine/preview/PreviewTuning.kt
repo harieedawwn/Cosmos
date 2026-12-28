@@ -29,6 +29,19 @@ object PreviewTuning {
     const val WARM_MS = 3_000L
     const val WARM_MOST = 3
 
+    /** A clip that starts this soon while playing has its decoder opened and at its first frame. */
+    const val LOOK_AHEAD_US = 1_000_000L
+
+    /** Decoders the preview holds: parked and opened ahead ones too, whatever the chip claims. */
+    const val DECODERS_LEAST = 2
+    const val DECODERS_MOST = 6
+
+    /** While nothing plays, this many of ended clips stay open. */
+    const val PARKED_STILL = 1
+
+    /** A decoder that dies is replaced this many times in a row before the player fails. */
+    const val REPLACED_MOST = 2
+
     /** The ladder: this share of late frames goes down a step; a clean stretch climbs back. */
     const val LADDER_WINDOW_MS = 2_000L
     const val LADDER_LATE_SHARE = 0.1f

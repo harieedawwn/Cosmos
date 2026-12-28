@@ -3,14 +3,19 @@ package tech.idct.clipra.core.engine.render
 import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.GlUtil
 import androidx.media3.common.util.UnstableApi
+import tech.idct.clipra.core.engine.preview.PreviewMeter
+import tech.idct.clipra.core.engine.preview.PreviewTuning
 import tech.idct.clipra.core.engine.preview.WarmDecoders
+import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 /**
- * The pictures of the video clips of [timeline] for [LayerCompositor], from a decoder for each clip.
+ * The pictures of the video clips of [timeline] for [LayerCompositor]. The preview's decoders
+ * outlive their clips ([DecoderPool]) and are open before a cut; the export opens one for each clip.
  * Use it on the GL thread. While [live] says that nothing plays, each decoder reads only as far as
  * the picture asked for.
  */
@@ -24,35 +29,93 @@ internal class VideoPictures(
 ) {
     private val callbackThread = HandlerThread("clipra-frames").apply { start() }
     private val callbackHandler = Handler(callbackThread.looper)
-    private val sources = HashMap<String, VideoFrameSource>()
+
+    /** Opens decoders ahead and lets go of them, one after the other, so that room comes first. */
+    private val later = lazy { Executors.newSingleThreadExecutor { Thread(it, "clipra-reels") } }
+    private val reels = DecoderPool<Reel>(Reel::placeUs) {
+        // An export has all the time, and gives its decoders back at once.
+        it.release(if (live == null) null else later.value)
+    }
+
+    /** How often in a row each clip's decoder died. */
+    private val died = HashMap<String, Int>()
 
     /** Reversed clips (#22) read back to front from their media, without a copy (#229). */
     private val reversedSources = HashMap<String, ReversedFrameSource>()
 
-    /** What each clip in [sources] and [reversedSources] reads: an edit may give it another file. */
-    private val reading = HashMap<String, Reading>()
-
-    /** A file, and the time a copy laid out back to front starts at. */
-    private data class Reading(val path: String, val mirrorUs: Long?)
-
-    /** Each clip's latest frame, copied out of its decoder's texture ([frame]). */
-    private val copies = HashMap<String, FrameCopy>()
+    /** The file each clip in [reversedSources] reads: an edit may give it another. */
+    private val reversedPaths = HashMap<String, String>()
     private val drawer = VideoFrameDrawer()
     private val toleranceUs = 500_000L / timeline.frameRate
     private val identity = GlUtil.create4x4IdentityMatrix()
 
-    /** A clip's copied frame, and which of its decoder's frames it holds. */
-    private class FrameCopy(val target: Target, var frames: Long = -1)
-
     /** Has the decoders of all the clips at [timeUs] open and look for their frames side by side. */
     fun prepare(timeUs: Long) {
-        for (layer in timeline.layers) {
-            if (layer.hidden) continue
-            for (clip in layer.clips) {
-                val source = clip.source as? RenderSource.Video ?: continue
-                if (!clip.isActiveAt(timeUs) || isReadBackwards(clip)) continue
-                val video = sourceOf(clip, source)
-                video.prepare(sourceTimeUs(clip, source, timeUs), toleranceUs, still())
+        val shown = timeline.layers.flatMap { ComingUp.showing(it, timeUs) }
+            .filter { it.source is RenderSource.Video && !isReadBackwards(it) }
+        val coming = if (live?.playing == true) {
+            ComingUp.after(timeline, timeUs, PreviewTuning.LOOK_AHEAD_US)
+                .filterNot { isReadBackwards(it.clip) }
+        } else {
+            emptyList()
+        }
+        val playing = shown.mapTo(HashSet()) { it.id }
+        reels.park(playing + coming.map { it.clip.id })
+        for (clip in shown) {
+            val source = clip.source as RenderSource.Video
+            replacing(clip) {
+                val reel = reelOf(clip, source, sourceTimeUs(clip, source, timeUs), playing)
+                reel.video().prepare(sourceTimeUs(clip, source, timeUs), toleranceUs, still())
+            }
+        }
+        coming.forEach(::getReady)
+        if (live?.playing == false) reels.makeRoom(playing.size + PreviewTuning.PARKED_STILL + 1)
+    }
+
+    /**
+     * Has the decoder of a clip that shows soon at its first frame by then, as far as the phone
+     * has decoders to spare: those of the clips on screen are never taken.
+     */
+    private fun getReady(next: ComingUp.Next) {
+        val clip = next.clip
+        val source = clip.source as RenderSource.Video
+        val file = fileOf(clip, source)
+        val fromUs = sourceTimeUs(clip, source, next.fromUs)
+        try {
+            reels.of(clip.id, file)?.let { return it.settle() }
+            reels.take(clip.id, file, fromUs)?.let {
+                return it.video().getReady(fromUs, toleranceUs)
+            }
+            if (!reels.makeRoom(decodersAtOnce)) return
+            val make = { warm: WarmVideo? -> open(file, warm) }
+            val reel = if (file.mirrorUs == null) {
+                Reel.ahead(context, file.path, fromUs, toleranceUs, later.value, make)
+            } else {
+                Reel.now(null, make).also { it.video().getReady(fromUs, toleranceUs) }
+            }
+            reels.put(clip.id, file, reel)
+        } catch (e: Exception) {
+            // It opens again when it shows, and says then what is wrong.
+            Log.w("VideoPictures", "A video could not be opened ahead", e)
+            reels.drop(clip.id)
+        }
+    }
+
+    /**
+     * Runs [use], and again with a new decoder when the clip's own died: the other clips go on.
+     * An export, and a clip whose decoders keep dying, fail.
+     */
+    private fun <T> replacing(clip: RenderClip, use: () -> T): T {
+        while (true) {
+            try {
+                return use()
+            } catch (e: Exception) {
+                val times = (died[clip.id] ?: 0) + 1
+                died[clip.id] = times
+                if (live == null || times > PreviewTuning.REPLACED_MOST) throw e
+                Log.w("VideoPictures", "A decoder died and is replaced", e)
+                reels.drop(clip.id)
+                reels.dropParked()
             }
         }
     }
@@ -82,26 +145,37 @@ internal class VideoPictures(
     private fun isReadBackwards(clip: RenderClip) =
         isReversed(clip) && clip.reversedVideoPath == null
 
-    private fun sourceOf(clip: RenderClip, source: RenderSource.Video): VideoFrameSource {
+    private fun fileOf(clip: RenderClip, source: RenderSource.Video): DecoderPool.Source {
         val copy = clip.reversedVideoPath.takeIf { isReversed(clip) }
-        val mirrorUs = copy?.let { source.inPointUs + clip.sourceSpanUs }
-        readsFrom(clip, Reading(copy ?: source.path, mirrorUs))
-        return sources.getOrPut(clip.id) {
-            // The preview only: an export opens its own.
-            val warm =
-                if (live == null || copy != null) null else WarmDecoders.shared.take(source.path)
-            VideoFrameSource(context, copy ?: source.path, callbackHandler, mirrorUs, false, warm)
-        }
+            ?: return DecoderPool.Source(source.path)
+        return DecoderPool.Source(copy, source.inPointUs + clip.sourceSpanUs)
     }
 
-    /** Lets go of what [clip] was read from when an edit gave it another file. */
-    private fun readsFrom(clip: RenderClip, now: Reading) {
-        val before = reading.put(clip.id, now)
-        if (before == null || before == now) return
-        sources.remove(clip.id)?.release()
-        reversedSources.remove(clip.id)?.release()
-        copies.remove(clip.id)?.target?.delete()
+    /** The decoder of a clip on screen: its own, a parked one of its file, or a new one. */
+    private fun reelOf(
+        clip: RenderClip,
+        source: RenderSource.Video,
+        sourceTimeUs: Long,
+        playing: Set<String>? = null,
+    ): Reel {
+        val file = fileOf(clip, source)
+        reels.of(clip.id, file)?.let { return it }
+        // The preview only: an export opens each clip's own.
+        if (live != null) {
+            reels.take(clip.id, file, sourceTimeUs)?.let { return it }
+            reels.makeRoom(decodersAtOnce, playing)
+            if (live.playing) PreviewMeter.decoderLate()
+        }
+        val warm = if (live == null || file.mirrorUs != null) {
+            null
+        } else {
+            WarmDecoders.shared.take(file.path)
+        }
+        return Reel.now(warm) { open(file, it) }.also { reels.put(clip.id, file, it) }
     }
+
+    private fun open(file: DecoderPool.Source, warm: WarmVideo?) =
+        VideoFrameSource(context, file.path, callbackHandler, file.mirrorUs, false, warm)
 
     /**
      * The clip's frame at [timeUs], from a copy made as each frame comes out of its decoder, as
@@ -113,27 +187,24 @@ internal class VideoPictures(
     fun frame(clip: RenderClip, source: RenderSource.Video, timeUs: Long): ClipFrame? {
         val sourceTimeUs = sourceTimeUs(clip, source, timeUs)
         if (isReadBackwards(clip)) return reversedFrame(clip, source, sourceTimeUs)
-        val video = sourceOf(clip, source)
         val still = still()
-        if (!video.frameAt(sourceTimeUs, toleranceUs, still)) {
+        val reel = replacing(clip) {
+            reelOf(clip, source, sourceTimeUs).takeIf {
+                it.video().frameAt(sourceTimeUs, toleranceUs, still)
+            }
+        }
+        if (reel == null) {
             listener?.onPictureMissing(clip.id)
             return null
         }
+        died.remove(clip.id)
+        val video = reel.video()
         val (width, height) = copySize(video)
-        val copy = copies[clip.id]?.takeIf {
-            it.target.width == width && it.target.height == height
-        } ?: FrameCopy(Target.create(width, height)).also {
-            copies.put(clip.id, it)?.target?.delete()
-        }
-        if (copy.frames != video.shownFrames) {
-            GlUtil.focusFramebufferUsingCurrentContext(copy.target.fbo, width, height)
-            drawer.draw(video)
-            copy.frames = video.shownFrames
-        }
+        val copy = reel.copied(width, height, drawer::draw)
         // The copy is made, so the decoder's next frame can be on its way meanwhile (#243).
         if (still == null) video.sendNext()
         return ClipFrame(
-            copy.target.texture,
+            copy.texture,
             identity,
             video.width,
             video.height,
@@ -151,8 +222,11 @@ internal class VideoPictures(
         sourceTimeUs: Long,
     ): ClipFrame? {
         val longest = maxOf(timeline.width, timeline.height)
-        readsFrom(clip, Reading(source.path, null))
+        if (reversedPaths.put(clip.id, source.path) != source.path) {
+            reversedSources.remove(clip.id)?.release()
+        }
         val video = reversedSources.getOrPut(clip.id) {
+            if (live?.playing == true) PreviewMeter.decoderLate()
             // As large as the copies of clips playing forwards, memory allowing.
             ReversedFrameSource(context, source.path, callbackHandler, 2 * longest, longest)
         }
@@ -174,18 +248,25 @@ internal class VideoPictures(
             maxOf(2, (video.height * scale).roundToInt())
     }
 
-    /** Lets go of the decoders of all clips but [active]. */
+    /**
+     * Lets go of what clips that aren't [active] any more had open. The preview keeps their
+     * decoders, for the clip that comes next ([prepare]).
+     */
     fun keepOnly(active: Set<String>) {
-        sources.keys.filter { it !in active }.forEach { sources.remove(it)?.release() }
+        if (live == null) {
+            reels.park(active)
+            reels.dropParked()
+        }
         reversedSources.keys.filter { it !in active }.forEach {
             reversedSources.remove(it)?.release()
+            reversedPaths.remove(it)
         }
-        copies.keys.filter { it !in active }.forEach { copies.remove(it)?.target?.delete() }
-        reading.keys.retainAll(active)
     }
 
     fun release() {
+        reels.clear().forEach { it.release(null) }
         keepOnly(emptySet())
+        if (later.isInitialized()) later.value.shutdown()
         drawer.release()
         callbackThread.quitSafely()
     }
