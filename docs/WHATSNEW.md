@@ -1,5 +1,12 @@
 # Có gì mới
 
+## 0.1.5 · 2026-12-28
+- Sửa là thấy: màu, vị trí, chữ, keyframe hiện ngay ở hình kế tiếp, khung xem không dựng lại nữa.
+- Phát qua chỗ cắt không còn phải mở video ngay lúc đó, nên đỡ khựng hẳn.
+- Một video chạy chậm không còn kéo các lớp khác chậm theo.
+- Đổi âm lượng hay độ dài: hình đổi ngay, tiếng theo sau khoảng 1 giây hoặc khi bấm phát.
+- Cài đặt, Cosmos của tôi, Số đo: hiện hai dòng số trên khung xem. Thấy giật thì chụp màn hình gửi lại.
+
 ## 0.1.4 · 2026-12-27
 - Kéo timeline bám tay hơn: hình luôn lấy vị trí mới nhất, dừng tay là thấy đúng khung nhanh gần gấp đôi khi có nhiều lớp.
 - Mở dự án nhanh hơn, khoảng 0,6 giây là có hình.
