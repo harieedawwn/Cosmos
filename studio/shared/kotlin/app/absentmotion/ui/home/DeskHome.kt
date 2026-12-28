@@ -132,7 +132,7 @@ private val GridPad = 24.dp
 
 internal fun deskKey(letter: String): String = app.absentmotion.desk.ShortcutPlatform.commandKey + letter
 
-internal enum class DeskSection { Projects, Assets, Presets, Community, Templates, Tools }
+internal enum class DeskSection { Projects, Assets, Presets, Templates, Tools }
 
 @Composable
 internal fun DeskHome(
@@ -185,7 +185,7 @@ internal fun DeskHome(
     val hasTrash by androidx.compose.runtime.produceState(false, version, changes) { value = withContext(Dispatchers.IO) { store.hasTrash } }
     if (showTrash) RecentlyDeletedDialog(store, { showTrash = false }) { version++ }
     LaunchedEffect(version, changes) { projects = withContext(Dispatchers.IO) { store.list(includeDamaged = true) }; loaded = true }
-    val toReport = imported.filter { it.sections.isNotEmpty() || it.community != null }
+    val toReport = imported.filter { it.sections.isNotEmpty() }
     LaunchedEffect(imported) {
         if (imported.isEmpty()) return@LaunchedEffect
         folders.open = null
@@ -236,7 +236,6 @@ internal fun DeskHome(
                         DeskSection.Templates -> DeskTemplates(version + changes, query, onTemplate, onTemplateProject, engine)
                         DeskSection.Presets -> TemplatesTab(version + changes, onTemplate, onTemplateProject, Modifier.fillMaxSize(), query, engine, presetsOnly = true)
                         DeskSection.Tools -> ToolsTab(Modifier, store, settings, customizingTools, { customizingTools = it }, onImportLink = onImportLink) { id -> version++; onOpen(id) }
-                        DeskSection.Community -> CommunityTab(Modifier.fillMaxSize(), engine, settings::importTheme) { onImportFiles(listOf(Uri.fromFile(it))) }
                         else -> Column(Modifier.fillMaxSize()) {
                             if (app.absentmotion.platform.PlatformFeatures.desktop || settings.xmlUpload) HomeImportRow(
                                 assets, importToSection, Modifier.padding(start = GridPad, end = GridPad, top = 8.dp).then(WideCard), onImportLink, settings.vibration,
@@ -312,7 +311,6 @@ private fun DeskHeader(
             DeskTab(stringResource(R.string.home_tab_projects), section == DeskSection.Projects, fit.close) { onSection(DeskSection.Projects) }
             DeskTab(stringResource(R.string.home_tab_assets), section == DeskSection.Assets, fit.close) { onSection(DeskSection.Assets) }
             DeskTab(stringResource(R.string.presets), section == DeskSection.Presets, fit.close) { onSection(DeskSection.Presets) }
-            DeskTab(stringResource(R.string.home_tab_community), section == DeskSection.Community, fit.close) { onSection(DeskSection.Community) }
             DeskTab(stringResource(R.string.home_tab_templates), section == DeskSection.Templates, fit.close) { onSection(DeskSection.Templates) }
             DeskTab(stringResource(R.string.home_tab_tools), section == DeskSection.Tools, fit.close) { onSection(DeskSection.Tools) }
             Spacer(Modifier.weight(1f))
@@ -345,7 +343,7 @@ private fun DeskHeader(
 }
 
 private val HeadLabels = listOf(
-    R.string.home_tab_projects, R.string.home_tab_assets, R.string.presets, R.string.home_tab_community, R.string.home_tab_templates, R.string.home_tab_tools,
+    R.string.home_tab_projects, R.string.home_tab_assets, R.string.presets, R.string.home_tab_templates, R.string.home_tab_tools,
     R.string.desk_import, R.string.settings, R.string.home_new_project,
 )
 
@@ -353,12 +351,12 @@ internal data class HeadFit(val search: Dp, val close: Boolean, val icons: Boole
 
 internal fun androidx.compose.ui.unit.Density.headFit(width: Dp, notes: Boolean, words: List<Int>): HeadFit {
     val tight = width < 1000.dp
-    val tabs = words.take(6)
+    val tabs = words.take(5)
     val button = 2 * 14.dp.roundToPx() + 18.dp.roundToPx() + 8.dp.roundToPx()
-    val room = minOf(width, ContentMax).roundToPx() - 2 * (if (tight) 16.dp else GridPad).roundToPx() - (if (notes) 11 else 10) * (if (tight) 6.dp else 8.dp).roundToPx() -
+    val room = minOf(width, ContentMax).roundToPx() - 2 * (if (tight) 16.dp else GridPad).roundToPx() - (if (notes) 10 else 9) * (if (tight) 6.dp else 8.dp).roundToPx() -
         (if (notes) 36.dp.roundToPx() else 0) - 28.dp.roundToPx()
     fun left(close: Boolean, icons: Boolean, iconNew: Boolean) = room - tabs.sumOf { it + 2 * (if (close) 8.dp else 16.dp).roundToPx() } -
-        (if (icons) 2 * 36.dp.roundToPx() else words[6] + words[7] + 2 * button) - (if (iconNew) 36.dp.roundToPx() else words[8] + button)
+        (if (icons) 2 * 36.dp.roundToPx() else words[5] + words[6] + 2 * button) - (if (iconNew) 36.dp.roundToPx() else words[7] + button)
     val icons = width < 1240.dp
     val iconNew = width < 1100.dp
     val steps = listOf(HeadFit(0.dp, tight, icons, iconNew), HeadFit(0.dp, true, icons, iconNew), HeadFit(0.dp, true, true, iconNew), HeadFit(0.dp, true, true, true))
@@ -722,8 +720,7 @@ private fun DeskImportReport(reports: List<ImportReport>, onDismiss: () -> Unit,
         DeskDialogHeader(stringResource(R.string.import_complete), onDismiss)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
             for (report in reports) {
-                report.community?.let { CommunityCard(it) }
-                if (reports.size > 1 && report.community == null) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                if (reports.size > 1) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 for ((heading, lines) in report.sections) {
                     Text(heading.text(), Modifier.padding(top = 10.dp), color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     for (line in lines) Text("• ${line.text()}", color = Am.HomeInk, fontSize = 13.sp, lineHeight = 18.sp)

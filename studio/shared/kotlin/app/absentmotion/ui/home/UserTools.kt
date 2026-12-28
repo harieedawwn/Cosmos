@@ -314,7 +314,7 @@ internal fun ToolReviewDialog(review: Review, onDone: (InstalledTool?) -> Unit) 
             }
         },
         confirmButton = {
-            DialogPill(stringResource(if (review.previous != null) R.string.ctool_update else R.string.community_add), enabled = !busy) {
+            DialogPill(stringResource(if (review.previous != null) R.string.ctool_update else R.string.ok), enabled = !busy) {
                 busy = true
                 scope.launch {
                     try {

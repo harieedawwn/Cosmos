@@ -552,9 +552,6 @@ class AppSettings(internal val context: Context) {
         get() = prefs.getBoolean("autoBackupFailed", false)
         set(value) { prefs.edit().putBoolean("autoBackupFailed", value).apply() }
 
-    var communityConnectedAt: Long
-        get() = prefs.getLong("communityConnectedAt", 0L)
-        set(value) { prefs.edit().putLong("communityConnectedAt", value).apply() }
 
     var theme: String
         get() = themeState

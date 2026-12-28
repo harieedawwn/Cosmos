@@ -504,7 +504,7 @@ private fun DaFontPanel(initial: String?, pages: suspend (String?, Int) -> DaFon
             items(found, key = { it.slug }) { item ->
                 val preview by produceState(item.preview?.let(previews::get), item.preview) {
                     val url = item.preview
-                    if (value == null && url != null) value = daFontPreview(url)?.let { withContext(Dispatchers.Default) { app.absentmotion.ui.home.decodeCommunityThumb(it, 1024) } }?.also { previews[url] = it }
+                    if (value == null && url != null) value = daFontPreview(url)?.let { withContext(Dispatchers.Default) { app.absentmotion.ui.home.decodeThumb(it, 1024) } }?.also { previews[url] = it }
                 }
                 val font = added[item.slug]
                 Column(Modifier.fillMaxWidth().border(.5.dp, BrowserLine).padding(12.dp)) {

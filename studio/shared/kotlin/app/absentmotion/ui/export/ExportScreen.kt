@@ -228,7 +228,6 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.aspectRatio
-import app.absentmotion.export.communityBytes
 import app.absentmotion.effects.AddedEffectStore
 import app.absentmotion.effects.addedEffectUses
 import app.absentmotion.ui.home.SwitchRow
@@ -1421,8 +1420,6 @@ private fun DeskStill(scene: Scene, time: Int, engine: EngineThread, modifier: M
     }
 }
 
-internal val SuggestedTags = listOf("Edit", "Text", "Transition", "Intro", "Effects", "3D", "Shake", "Glow", "Template", "Preset")
-
 @Composable
 internal fun BundlePage(
     scene: Scene, engine: EngineThread, settings: app.absentmotion.library.AppSettings, community: app.absentmotion.export.CommunityDetails?, onChange: (app.absentmotion.export.CommunityDetails?) -> Unit,
@@ -1444,19 +1441,9 @@ private fun BundleFields(
     preset: PresetShare?, preview: Boolean = false, includeAddedEffects: Boolean, onIncludeAddedEffects: (Boolean) -> Unit,
     onChange: (app.absentmotion.export.CommunityDetails?) -> Unit,
 ) {
-    var shown by remember { mutableStateOf(community) }
-    if (community != null) shown = community
-    Column(Modifier.fillMaxWidth()) {
-        if (preset == null) Field(stringResource(R.string.project_bundle)) {
-            Segments(listOf(Choice(false), Choice(true)), community != null, { stringResource(if (it) R.string.bundle_community else R.string.project_bundle) }, {}) { wanted ->
-                if (!wanted) onChange(null)
-                else if (community == null) onChange(app.absentmotion.export.CommunityDetails(scene.title.trim().take(80), creator = settings.communityCreator, thumbMs = scene.totalTime / 2))
-            }
-            Hint(stringResource(if (community == null) R.string.one_absproj_package_with_the_project else R.string.bundle_community_note))
-        }
-        Reveal(community != null, top = if (preset == null) FieldsGap else 0.dp, spacing = FieldsGap) {
-            shown?.let { CommunityFields(scene, engine, settings, it, preset, preview, includeAddedEffects, onChange) }
-        }
+    if (preset != null) PlaceholderField(scene, engine, preset, preview)
+    else Field(stringResource(R.string.project_bundle)) {
+        Hint(stringResource(R.string.one_absproj_package_with_the_project))
     }
     SaveInField(settings)
     val effectCount = remember(scene) { scene.addedEffectUses().size }
@@ -1489,270 +1476,6 @@ private fun SaveInField(settings: app.absentmotion.library.AppSettings) {
         else if (view?.reachable == false) Text(stringResource(R.string.bundle_folder_lost, fallback), color = Am.HomeAccent, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
-
-@Composable
-private fun CommunityFields(scene: Scene, engine: EngineThread, settings: app.absentmotion.library.AppSettings, community: app.absentmotion.export.CommunityDetails, preset: PresetShare?, preview: Boolean, includeAddedEffects: Boolean, onChange: (app.absentmotion.export.CommunityDetails?) -> Unit) {
-    if (preset != null) PlaceholderField(scene, engine, preset, preview)
-    else Field(stringResource(R.string.community_thumbnail)) {
-        val ratio = scene.width.coerceAtLeast(1).toFloat() / scene.height.coerceAtLeast(1)
-        Box(Modifier.fillMaxWidth().aspectRatio(ratio.coerceIn(0.5f, 2f)).clip(RoundedCornerShape(8.dp)).background(Am.Card)) {
-            DeskStill(scene, community.thumbMs, engine, Modifier.fillMaxSize())
-            SquareChooser(scene.width, scene.height, community.square(scene.width, scene.height), 12.dp, Modifier.fillMaxSize(),
-                if (DESK) { square -> onChange(community.withSquare(square, scene.width, scene.height)) } else null)
-        }
-        var picking by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(4.dp)).background(Navy).clickable { picking = true }, contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.community_choose_thumbnail), color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, style = Mixed)
-        }
-        if (picking) ThumbnailPicker(scene, engine, community, { onChange(it); picking = false }) { picking = false }
-    }
-    TextBox(R.string.community_title, community.title, 80) { onChange(community.copy(title = it)) }
-    TextBox(R.string.community_description, community.description, 500, lines = 3) { onChange(community.copy(description = it)) }
-    Chips(stringResource(R.string.community_tags), "${community.tags.size}/8") {
-        for (tag in (SuggestedTags + community.tags).distinct()) Chip(tag, tag in community.tags, enabled = tag in community.tags || community.tags.size < 8) {
-            onChange(community.copy(tags = if (tag in community.tags) community.tags - tag else (community.tags + tag).take(8)))
-        }
-    }
-    var custom by remember { mutableStateOf("") }
-    TextBox(R.string.community_tag_hint, custom, 24, done = {
-        val tag = custom.trim()
-        if (tag.isEmpty() || tag in community.tags) custom = ""
-        else if (community.tags.size < 8) {
-            onChange(community.copy(tags = community.tags + tag))
-            custom = ""
-        }
-    }) { custom = it }
-    TextBox(R.string.community_creator, community.creator, 60) { settings.communityCreator = it; onChange(community.copy(creator = it)) }
-    val context = LocalContext.current
-    val bytes = remember(scene, includeAddedEffects) {
-        scene.communityBytes(app.absentmotion.library.MediaAccess.forApp(context)) +
-            if (includeAddedEffects) AddedEffectStore(context.filesDir).bundleBytes(scene) else 0L
-    }
-    Field(stringResource(R.string.community_size), "${app.absentmotion.export.communitySizeText(bytes)} / 20 MB") {
-        if (bytes > app.absentmotion.export.CommunityLimitBytes) Text(stringResource(R.string.community_too_big, app.absentmotion.export.communitySizeText(bytes)), color = Am.HomeAccent, fontSize = 13.sp, lineHeight = 18.sp)
-    }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onChange(community.copy(confirmed = !community.confirmed)) }.padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        androidx.compose.material3.Checkbox(community.confirmed, { onChange(community.copy(confirmed = it)) },
-            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Navy, uncheckedColor = Navy, checkmarkColor = Am.OnNavy))
-        Text(stringResource(R.string.community_confirm), color = Navy, fontSize = if (DESK) 13.sp else 15.sp)
-    }
-    var guidelinesOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Checkbox(community.guidelinesConfirmed, { onChange(community.copy(guidelinesConfirmed = it)) },
-            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Navy, uncheckedColor = Navy, checkmarkColor = Am.OnNavy))
-        val link = stringResource(R.string.community_guidelines_link)
-        val sentence = stringResource(R.string.community_follows_guidelines, link)
-        val start = sentence.indexOf(link)
-        val label = androidx.compose.ui.text.buildAnnotatedString {
-            append(sentence)
-            if (start >= 0) addLink(androidx.compose.ui.text.LinkAnnotation.Clickable("guidelines",
-                androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = Am.HomeAccent, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline))) { guidelinesOpen = true }, start, start + link.length)
-        }
-        Text(label, Modifier.weight(1f).padding(vertical = 8.dp), color = Navy, fontSize = if (DESK) 13.sp else 15.sp)
-    }
-    if (guidelinesOpen) app.absentmotion.ui.home.CommunityGuidelines { guidelinesOpen = false }
-
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TextBox(@StringRes label: Int, value: String, limit: Int, lines: Int = 1, done: (() -> Unit)? = null, onChange: (String) -> Unit) {
-    val title = stringResource(label)
-    val keyboard = LocalSoftwareKeyboardController.current
-    val requester = remember { BringIntoViewRequester() }
-    val density = LocalDensity.current
-    val ime = WindowInsets.ime
-    var focused by remember { mutableStateOf(false) }
-    var box by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val below = with(density) { 52.dp.toPx() }
-    LaunchedEffect(focused) {
-        if (!focused) return@LaunchedEffect
-        snapshotFlow { ime.getBottom(density) }.collectLatest {
-            withFrameNanos { }
-            withFrameNanos { }
-            requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, box.width.toFloat(), box.height + below))
-        }
-    }
-    Field(title) {
-        BasicTextField(
-            value = value, onValueChange = { onChange(it.take(limit)) },
-            singleLine = lines == 1, minLines = lines,
-            textStyle = Mixed.copy(color = Navy, fontSize = if (DESK) 14.sp else 16.sp),
-            cursorBrush = SolidColor(Navy),
-            keyboardOptions = KeyboardOptions(imeAction = if (lines == 1) ImeAction.Done else ImeAction.Default),
-            keyboardActions = KeyboardActions(onDone = { done?.invoke(); keyboard?.hide() }),
-            modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester).onSizeChanged { box = it }.onFocusEvent { focused = it.isFocused }
-                .semantics { contentDescription = title }
-                .clip(RoundedCornerShape(4.dp)).background(Am.Card).padding(horizontal = 12.dp, vertical = 13.dp),
-        )
-    }
-}
-
-internal fun thumbnailState(context: app.absentmotion.platform.Context, scene: Scene, engine: EngineThread, startMs: Int): app.absentmotion.editor.EditorState {
-    val root = java.io.File(context.cacheDir, "thumbnail-picker").apply { deleteRecursively(); mkdirs() }
-    val store = app.absentmotion.library.ProjectStore(java.io.File(root, "projects"))
-    val saver = app.absentmotion.library.ProjectSaver("look", store, app.absentmotion.library.Recovery(java.io.File(root, "recovery")), failed = {})
-    return app.absentmotion.editor.EditorState("look", scene, store, engine, app.absentmotion.library.AppSettings(context), saver, lookOnly = true)
-        .apply { frame = scene.frameAt(startMs).coerceIn(0, scene.lastFrame) }
-}
-
-@Composable
-private fun ThumbnailPicker(scene: Scene, engine: EngineThread, community: app.absentmotion.export.CommunityDetails, onConfirm: (app.absentmotion.export.CommunityDetails) -> Unit, onCancel: () -> Unit) {
-    val startMs = community.thumbMs
-    var square by remember { mutableStateOf(community.square(scene.width, scene.height)) }
-    val context = LocalContext.current
-    val state = remember { thumbnailState(context, scene, engine, startMs) }
-    var shownMs by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
-    val ready = shownMs == state.timeMs
-    androidx.compose.ui.window.Dialog(onCancel, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding()) {
-            val lower = app.absentmotion.ui.editor.lowerPanelHeight(maxHeight, 280.dp)
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().height(48.dp).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clickable(onClick = onCancel), contentAlignment = Alignment.Center) {
-                        Icon(app.absentmotion.ui.editor.ChromeIcons.Back, stringResource(R.string.export_back), Modifier.size(22.dp), tint = Am.OnDark)
-                        HoldName(stringResource(R.string.export_back))
-                    }
-                    Text(stringResource(R.string.community_thumbnail), Modifier.weight(1f), color = Am.OnDark, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Box(Modifier.height(34.dp).alpha(if (ready) 1f else Dimmed).clip(RoundedCornerShape(4.dp)).background(Am.Accent).clickable(enabled = ready) { onConfirm(community.copy(thumbMs = state.timeMs).withSquare(square, scene.width, scene.height)) }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.community_confirm_thumbnail), color = Am.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, style = Mixed)
-                    }
-                }
-                Box(Modifier.fillMaxWidth().weight(1f).background(Am.PreviewBg)) {
-                    PickerStill(scene, state.timeMs, engine, Modifier.fillMaxSize()) { shownMs = it }
-                    SquareChooser(scene.width, scene.height, square, 10.dp, Modifier.fillMaxSize()) { square = it }
-                }
-                Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(app.absentmotion.ui.editor.TimelineMath.timecode(state.frame, scene.fps), color = Am.OnDark, fontSize = 14.sp, maxLines = 1, style = Mixed)
-                    Spacer(Modifier.width(14.dp))
-                    Text(stringResource(R.string.community_picker_hint), Modifier.weight(1f), color = Am.OnDark.copy(alpha = 0.7f), fontSize = 12.sp, lineHeight = 15.sp)
-                }
-                Box(Modifier.fillMaxWidth().height(lower).background(Am.TimelineBg)) { Ltr { app.absentmotion.ui.editor.Timeline(state, Modifier.fillMaxSize()) } }
-            }
-        }
-    }
-}
-
-internal suspend fun pickerStills(scene: Scene, engine: EngineThread, wanted: () -> Int, onPicture: (ImageBitmap) -> Unit, onSharp: (Int) -> Unit) {
-    val long = maxOf(scene.width, scene.height, 1)
-    fun sized(edge: Int) = (edge * scene.width / long).coerceAtLeast(1) to (edge * scene.height / long).coerceAtLeast(1)
-    val (quickW, quickH) = sized(PickerQuickEdge)
-    val (sharpW, sharpH) = sized(PickerSharpEdge)
-    try {
-        engine.exportSession(scene) {
-            var drawn = -1
-            while (true) {
-                val at = wanted()
-                if (at != drawn) {
-                    drawn = at
-                    previewStill(at, quickW, quickH, false)?.let { onPicture(app.absentmotion.platform.rawFrameImage(it, quickW, quickH)) }
-                    continue
-                }
-                if (kotlinx.coroutines.withTimeoutOrNull(PickerSettleMs) { snapshotFlow(wanted).first { it != at } } != null) continue
-                still(at, sharpW, sharpH)?.let { onPicture(app.absentmotion.platform.rawFrameImage(it, sharpW, sharpH)); onSharp(at) }
-                snapshotFlow(wanted).first { it != at }
-            }
-        }
-    } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-}
-
-@Composable
-private fun PickerStill(scene: Scene, timeMs: Int, engine: EngineThread, modifier: Modifier, onShown: (Int) -> Unit) {
-    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
-    val wanted by rememberUpdatedState(timeMs)
-    val shown by rememberUpdatedState(onShown)
-    LaunchedEffect(scene) { pickerStills(scene, engine, { wanted }, { picture = it }) { shown(it) } }
-    Box(modifier, Alignment.Center) {
-        picture?.let { Image(it, null, Modifier.fillMaxSize().padding(10.dp), contentScale = ContentScale.Fit) }
-    }
-}
-
-internal class SquareView(val width: Int, val height: Int, boxW: Float, boxH: Float) {
-    val scale = minOf(boxW / width.coerceAtLeast(1), boxH / height.coerceAtLeast(1))
-    val origin = androidx.compose.ui.geometry.Offset((boxW - width * scale) / 2f, (boxH - height * scale) / 2f)
-
-    fun toScreen(x: Float, y: Float) = origin + androidx.compose.ui.geometry.Offset(x * scale, y * scale)
-}
-
-internal suspend fun PointerInputScope.squareGestures(view: () -> SquareView, latest: () -> app.absentmotion.export.ThumbSquare, change: (app.absentmotion.export.ThumbSquare) -> Unit) {
-    val reach = 28.dp.toPx()
-    awaitEachGesture {
-        val down = awaitFirstDown()
-        val v = view()
-        val start = latest()
-        val corner = start.corners().map { (x, y) -> (v.toScreen(x, y) - down.position).getDistance() }.withIndex().filter { it.value < reach }.minByOrNull { it.value }?.index ?: -1
-        val topLeft = v.toScreen(start.left, start.top)
-        val inside = down.position.x in topLeft.x..topLeft.x + start.side * v.scale && down.position.y in topLeft.y..topLeft.y + start.side * v.scale
-        if (corner < 0 && !inside) return@awaitEachGesture
-        var now = start
-        do {
-            val event = awaitPointerEvent()
-            val pressed = event.changes.filter { it.pressed }
-            now = when {
-                pressed.size > 1 -> now.scaled(event.calculateZoom(), v.width, v.height).moved(event.calculatePan().x / v.scale, event.calculatePan().y / v.scale, v.width, v.height)
-                corner >= 0 -> event.changes.first().position.let { p -> now.dragged(corner, (p.x - v.origin.x) / v.scale, (p.y - v.origin.y) / v.scale, v.width, v.height) }
-                else -> event.calculatePan().let { now.moved(it.x / v.scale, it.y / v.scale, v.width, v.height) }
-            }
-            if (now != latest()) change(now)
-            event.changes.forEach { it.consume() }
-        } while (event.changes.any { it.pressed })
-    }
-}
-
-internal fun DrawScope.drawSquare(v: SquareView, q: app.absentmotion.export.ThumbSquare, handles: Boolean) {
-    val a = v.toScreen(q.left, q.top)
-    val b = v.toScreen(q.left + q.side, q.top + q.side)
-    val image = androidx.compose.ui.geometry.Rect(v.origin, androidx.compose.ui.geometry.Size(v.width * v.scale, v.height * v.scale))
-    val dim = androidx.compose.ui.graphics.Path().apply {
-        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-        addRect(image)
-        addRect(androidx.compose.ui.geometry.Rect(a, b))
-    }
-    drawPath(dim, Color.Black.copy(alpha = 0.6f))
-    val thin = 1.dp.toPx()
-    for (i in 1..2) {
-        val f = i / 3f
-        drawLine(Color.White.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(a.x + (b.x - a.x) * f, a.y), androidx.compose.ui.geometry.Offset(a.x + (b.x - a.x) * f, b.y), thin)
-        drawLine(Color.White.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(a.x, a.y + (b.y - a.y) * f), androidx.compose.ui.geometry.Offset(b.x, a.y + (b.y - a.y) * f), thin)
-    }
-    drawRect(Color.Black.copy(alpha = 0.5f), a, androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = androidx.compose.ui.graphics.drawscope.Stroke(thin * 3f))
-    drawRect(Color.White, a, androidx.compose.ui.geometry.Size(b.x - a.x, b.y - a.y), style = androidx.compose.ui.graphics.drawscope.Stroke(thin * 1.5f))
-    if (handles) {
-        val arm = minOf(16.dp.toPx(), (b.x - a.x) / 3f)
-        val stroke = 4.dp.toPx()
-        for ((corner, dx, dy) in listOf(Triple(a, 1f, 1f), Triple(androidx.compose.ui.geometry.Offset(b.x, a.y), -1f, 1f), Triple(b, -1f, -1f), Triple(androidx.compose.ui.geometry.Offset(a.x, b.y), 1f, -1f))) {
-            for (end in listOf(corner + androidx.compose.ui.geometry.Offset(arm * dx, 0f), corner + androidx.compose.ui.geometry.Offset(0f, arm * dy))) {
-                drawLine(Color.Black.copy(alpha = 0.55f), corner, end, stroke + 2.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
-                drawLine(Color.White, corner, end, stroke, androidx.compose.ui.graphics.StrokeCap.Round)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SquareChooser(width: Int, height: Int, square: app.absentmotion.export.ThumbSquare, pad: androidx.compose.ui.unit.Dp, modifier: Modifier,
-                          onChange: ((app.absentmotion.export.ThumbSquare) -> Unit)?) {
-    if (width == height) return
-    val latest by rememberUpdatedState(square)
-    val change by rememberUpdatedState(onChange)
-    val description = stringResource(R.string.a11y_crop_area)
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.padding(pad)) {
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val view = with(density) { SquareView(width, height, maxWidth.toPx(), maxHeight.toPx()) }
-        val current by rememberUpdatedState(view)
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }
-            .then(if (onChange == null) Modifier else Modifier.pointerInput(width, height, view.scale, view.origin) { squareGestures({ current }, { latest }) { change?.invoke(it) } })) {
-            drawSquare(view, square, onChange != null)
-        }
-    }
-}
-
-private const val PickerQuickEdge = 480
-private const val PickerSharpEdge = 900
-private const val PickerSettleMs = 180L
 
 @Composable
 internal fun PresetShareScreen(preset: app.absentmotion.library.SavedPreset, engine: EngineThread, settings: app.absentmotion.library.AppSettings, onClose: () -> Unit) {
@@ -1811,7 +1534,7 @@ private fun PlaceholderRow(label: String, selected: Boolean, trailing: @Composab
 private fun PresetStill(scene: Scene, engine: EngineThread, modifier: Modifier) {
     val picture by produceState<ImageBitmap?>(null, scene) {
         value = try {
-            withContext(Dispatchers.IO) { app.absentmotion.library.renderPresetPicture(engine, scene)?.let { app.absentmotion.ui.home.decodeCommunityThumb(it) } }
+            withContext(Dispatchers.IO) { app.absentmotion.library.renderPresetPicture(engine, scene)?.let { app.absentmotion.ui.home.decodeThumb(it) } }
         } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
     }
     Box(modifier, Alignment.Center) {

@@ -118,15 +118,7 @@ class PresetShareTest {
         assertFalse(Importer(projects).import { project.inputStream() }.single().community!!.preset)
     }
 
-    @Test fun aPresetCommunityItemMayBeAnAbsprojUpTo20MbAndInstalls() {
-        fun item(name: String, file: String, bytes: Long) =
-            """{"kind":"preset","name":"$name","title":"$name","file":"presets/$name/$file","bytes":$bytes,"sha256":"${"a".repeat(64)}"}"""
-        val index = parseCommunityIndex(
-            """{"format":"absentmotion-community","version":2,"items":[${item("big", "big.absproj", 20L shl 20)},${item("huge", "huge.absproj", (20L shl 20) + 1)},""" +
-                """${item("old", "old.xml", 1L shl 20)},${item("old-big", "old-big.xml", (1L shl 20) + 1)}]}""", 1_000_000,
-        )
-        assertEquals(listOf("big", "old"), index.items.map { it.name })
-
+    @Test fun aPresetBundleInstallsWithoutAddingAProject() {
         val root = tmp.newFolder("install")
         val projects = ProjectStore(root)
         val presets = PresetStore(File(root, "presets"))

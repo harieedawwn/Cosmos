@@ -6,9 +6,9 @@ import app.absentmotion.editor.applyPresetToLayers
 import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.library.MediaAccess
 import app.absentmotion.library.PresetStore
-import app.absentmotion.library.addCommunityPreset
 import app.absentmotion.model.Scene
 import app.absentmotion.model.effects
+import app.absentmotion.model.mapMediaUris
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,10 +32,11 @@ class N2PresetTextTransformTest {
       </text>
     </scene>"""
 
-    @Test fun communityXmlPresetMigratesAndPastesTextTransformToTextLayer() {
+    @Test fun foreignXmlPresetMigratesAndPastesTextTransformToTextLayer() {
         val store = PresetStore(tmp.newFolder("presets"))
-        val xmlFile = tmp.newFile("textfx.xml").apply { writeText(presetXml) }
-        val id = addCommunityPreset(xmlFile, store, MediaAccess.forPhone(tmp.root), migration)
+        val access = MediaAccess.forPhone(tmp.root)
+        val parsed = Scene(Scene.parse(presetXml).node.mapMediaUris(access::imported))
+        val id = store.save(migration.migrate(parsed).scene)
         val saved = store.load(id)!!
         val source = saved.layerFor("text")!!
         assertEquals(listOf("absent.texttransform"), source.effects.map { it["id"] })

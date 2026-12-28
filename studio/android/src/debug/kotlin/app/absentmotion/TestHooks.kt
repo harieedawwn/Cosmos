@@ -160,7 +160,10 @@ internal object TestHooks {
         val media = checkNotNull(app.absentmotion.media.videoDeclaration(activity, uri))
         val video = app.absentmotion.model.Layer(app.absentmotion.model.XmlNode("shape", linkedMapOf("id" to "1", "label" to name, "startTime" to "0", "endTime" to "${media.duration / 1000}",
             "fillType" to "media", "fillVideo" to uri.toString(), "inTime" to "0", "outTime" to "${media.duration / 1000}", "mediaFillMode" to "fill", "s" to ".rect")))
-        val state = app.absentmotion.ui.export.thumbnailState(activity, Scene.create("tracks", 320, 240, 30, 0xFF000000.toInt()).add(video, listOf(media)), activity.engine, 0)
+        val tempRoot = File(activity.cacheDir, "tracks-test").apply { deleteRecursively(); mkdirs() }
+        val tempStore = app.absentmotion.library.ProjectStore(File(tempRoot, "projects"))
+        val tempSaver = app.absentmotion.library.ProjectSaver("look", tempStore, app.absentmotion.library.Recovery(File(tempRoot, "recovery")), failed = {})
+        val state = app.absentmotion.editor.EditorState("look", Scene.create("tracks", 320, 240, 30, 0xFF000000.toInt()).add(video, listOf(media)), tempStore, activity.engine, app.absentmotion.library.AppSettings(activity), tempSaver, lookOnly = true)
         state.selectedId = 1L
         state.askExtractAudio(activity)
         state.soundTrackPick?.start(activity, activity.lifecycleScope)
@@ -252,7 +255,6 @@ internal object TestHooks {
         DebugFrameInterpolation.fuse = intent.getIntExtra("interpFuse", 4)
         intent.getStringExtra("slowmo")?.let { path -> scope.launch { slowmo(activity, intent, path) } }
         intent.getStringExtra("soundtracks")?.let { path -> scope.launch(Dispatchers.IO) { soundTracks(activity, path) } }
-        intent.getStringExtra("communityfixture")?.let { app.absentmotion.library.CommunityFeed.source = CommunityFixture(it) }
         intent.getStringExtra("addons")?.let { app.absentmotion.ai.AddonRelease.base = it }
         intent.getFloatExtra("tutorialfont", 0f).takeIf { it > 0f }?.let { app.absentmotion.ui.tutorial.Tutorial.fontScale = it }
         if (intent.getBooleanExtra("thumbdecode", false)) scope.launch(Dispatchers.IO) {

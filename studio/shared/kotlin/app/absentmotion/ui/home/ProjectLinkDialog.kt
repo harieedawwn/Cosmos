@@ -222,7 +222,7 @@ internal class ProjectLinkFlow(
                 delay(450)
                 val result = runInterruptible(Dispatchers.IO) {
                     val card = alightLinkPreview(now, http)
-                    card to decodeCommunityThumb(card?.thumbnail)
+                    card to decodeThumb(card?.thumbnail)
                 }
                 preview = result.first
                 picture = result.second
@@ -250,7 +250,7 @@ internal class ProjectLinkFlow(
                 try {
                     val result = runInterruptible(Dispatchers.IO) {
                         val card = alightLinkPreview(candidate, http) ?: return@runInterruptible null
-                        card to decodeCommunityThumb(card.thumbnail)
+                        card to decodeThumb(card.thumbnail)
                     }
                     if (result != null) qrPreviews[candidate] = result
                 } catch (e: CancellationException) {

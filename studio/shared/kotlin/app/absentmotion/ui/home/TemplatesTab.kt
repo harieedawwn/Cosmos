@@ -304,7 +304,7 @@ internal fun rememberPresetPicture(preset: SavedPreset, engine: (() -> app.absen
     val picture by produceState<ImageBitmap?>(null, preset, engine != null, on) {
         value = engine?.let { make ->
             try {
-                withContext(Dispatchers.IO) { decodeCommunityThumb(app.absentmotion.library.presetCardPicture(context, preset, make(), on)) }
+                withContext(Dispatchers.IO) { decodeThumb(app.absentmotion.library.presetCardPicture(context, preset, make(), on)) }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
         }
     }

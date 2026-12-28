@@ -252,15 +252,6 @@ class BrushImportTest {
         assertEquals(BrushProblem.NotBrush, runCatching { CustomBrush.decode("PK junk".toByteArray()) }.exceptionOrNull().let { (it as BrushImportError).problem })
     }
 
-    @Test fun theCommunityIndexListsBrushes() {
-        val sha = "a".repeat(64)
-        fun item(kind: String, name: String, file: String) = """{"kind":"$kind","name":"$name","title":"$name","added":"2026-12-04T12:00:00Z","file":"$file","bytes":1000,"sha256":"$sha"}"""
-        val index = app.absentmotion.library.parseCommunityIndex("""{"format":"absentmotion-community","version":2,"items":[
-            ${item("brush", "dry-ink", "brushes/dry-ink/dry-ink.ambrush")}, ${item("brush", "sneaky", "brushes/sneaky/sneaky.exe")},
-            ${item("brush", "elsewhere", "effects/elsewhere/elsewhere.ambrush")}, ${item("sticker", "later", "stickers/later/later.png")}]}""", 68)
-        assertEquals(listOf("dry-ink"), index.items.map { it.name })
-        assertEquals(app.absentmotion.library.CommunityKind.Brush, index.items.single().kind)
-    }
 
     @Test fun strokesCarryTheirTipPictureInsideTheLayer() {
         val tip = tipPng(Gray(16, 16, disc(16)))!!
