@@ -21,6 +21,7 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 - Build: `./gradlew assembleDebug`. Unit tests: `./gradlew testDebugUnitTest :core:model:test`. Style: `./gradlew spotlessApply`.
 - Phone: `scripts/phone/install.sh` puts Cosmos and Cosmos Test on it. Judge smoothness only on the `benchmark` build type, never on debug. Before touching the phone: `scripts/phone/free.sh`.
 - Gate before every push: `scripts/check.sh` (app build, tests of changed modules). `--full` is the 10-minute run, only when a phase asks.
+- GitHub Actions (`.github/workflows/android.yml`) checks every push to `main`. In a commit message `[apk]` makes the user's numbered APK, `[emulator package.or.TestClass]` runs device tests. Free, since the repository is public.
 - Never `./gradlew --stop`: other sessions share the daemons.
 - `adb` is at `$ANDROID_HOME/platform-tools/adb`. If `python3` is missing on Windows, use `python`.
 
@@ -33,7 +34,7 @@ Android video editor (Kotlin, Compose, Media3 around our own layer compositor). 
 - Push with plain git to `main` (`git push origin HEAD:main`). Never force-push. No secrets, keystores or APKs in git.
 - `main` only: no feature branches, no pull requests. Commit small, `git pull --rebase` before pushing.
 - **Every APK the user gets has a new number**: raise `version.txt` by 0.0.1 (one commit, only in the session that hands it over), and add one line per change they can feel to `docs/WHATSNEW.md`, in Vietnamese.
-- **The phone belongs to P14 now** (the user connected it on 2026-12-27), later to P09. Everyone else proves behaviour with tests and the emulator (`scripts/emulator/start.sh`). If the user takes it back, stop using it at once.
+- **No phone at hand** (since 2026-12-28, no cable): nothing is installed or measured on it by a session. Behaviour is proven by tests, counts and the emulator; the user installs the APK himself.
 - Test on the phone yourself with adb and scripts. Don't ask the user to test or fill in reports; ask only for a look at the finished thing. The OPPO asks for a tap on every USB install, so install rarely and say so in one line when it is needed.
 - Several sessions run side by side, each in its own clone (`cosmos-a`, `cosmos-b`, `cosmos-c`). Never touch another clone. Only the phase that names the phone may install on it or measure with it.
 

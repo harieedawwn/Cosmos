@@ -1,43 +1,41 @@
 Status: TODO
 Needs: P02, P13
-Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/DecoderTraffic.kt, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/ProjectMediaResolver.kt, core/engine/src/test/**, core/engine/src/androidTest/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPlayback.kt, app/src/smoke/**, scripts/phone/**, scripts/release/**, docs/perf/**, docs/adr/**, docs/spec/smoothness.md
-Model: Opus 5.6 · high — the heart of the app, a third attempt at "it lags", threads and decoders
+Touches: core/engine/src/main/kotlin/tech/idct/clipra/core/engine/preview/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/render/**, core/engine/src/main/kotlin/tech/idct/clipra/core/engine/media/DecoderTraffic.kt, core/engine/src/test/**, core/engine/src/androidTest/**, feature/editor/src/main/kotlin/tech/idct/clipra/feature/editor/EditorPlayback.kt, feature/settings/**, docs/adr/**, docs/spec/smoothness.md
+Model: Opus 5.6 · medium — threads and decoders at the heart of the app, but the causes and the shape are given
 Chain: no
 Deploy: no
-Read: docs/spec/smoothness.md, docs/notes/P02.md, reference/absentmotion-6.1.0/engine/EngineThread.kt, reference/absentmotion-6.1.0/media/VideoLibrary.kt, reference/absentmotion-6.1.0/media/VideoDecoder.kt
+Read: docs/spec/smoothness.md, reference/absentmotion-6.1.0/media/VideoLibrary.kt, reference/absentmotion-6.1.0/engine/EngineThread.kt
 
-# P14 · Máy phát sống
+# P14 · Sửa là thấy, qua chỗ cắt không khựng
 
 ## Goal
-The user says watching is very laggy and edits come late, while our table says 29 fps. Give the editor a preview that lives as long as the editor does: an edit changes what the next frame draws, and nothing is torn down.
+The user says watching is very laggy and edits come late. After this an edit shows in the next frame, and playing goes over cuts as if they weren't there. One session, in the cloud, no phone, little quota left: the largest gain for the least change.
 
 ## Fixed
-- What the manager read in the code; check it, then use it:
-  1. **Every edit rebuilds the player.** `EditorPlayback` waits 150 ms, then `PreviewPlayer.setProject` calls `setComposition`, `seekTo`, `prepare`. That makes a new `LayerCompositorProgram`, compiles its shaders again and closes every decoder; each reopens in about 60 ms.
-  2. **Every cut opens a decoder on the frame that needs it.** `releaseInactive` closes the clip that ended, `sourceOf` opens the next one inside the draw. Decoders belong to a clip id, so even the two halves of one split file change decoders.
-  3. **Our tests could not see either.** All smoke projects are three uncut 43 s layers; `edit_ms` ends at the first UI frame after the tap, not at the picture in the preview.
-- **Measure first**, on what people edit: a project of 14 clips of 1 to 4 s cut from three files, a title, a photo, music; files like a phone camera makes (1080p30 and 1080p60, H.264 and HEVC 8-bit, about 17 Mbit/s, a key frame a second), before and after their proxies exist. New rows: edit to changed picture (split, delete, undo, trim, move, colour, while paused and while playing), longest gap at a cut, play right after an edit, dragging across cuts. Record "before" with 0.1.4.
-- **Then build it** behind the public API of `PreviewPlayer`:
-  - one GL thread with its own EGL surface for the life of the editor. The drawing part of `LayerCompositorProgram` becomes a plain class used by it, by export and by stills: still one compositor. Media3 keeps export.
-  - a new project is a new `RenderTimeline` handed over between two frames; the newest wins. Shaders, targets, textures and decoders stay. No waiting for edits to settle.
-  - decoders belong to a file and a place in it, not to a clip: what follows on in the same file goes on with the same one. Clips that start within a second are opened and brought to their first frame beforehand; a few stay parked. The budget of the phone's video chip holds, playing comes first.
-  - playing late: show the newest decoded frame and go on, never stand still. The reference's `wayTo`, `lateAt` and lead time do this.
-  - the clock is behind a small interface: system time at first; P15's sound once it is on `main`, which this phase then wires in. `CompositionPlayer` and `CanvasClips` leave the preview at the end.
-- Adapt, don't transplant: no FFamp, no Skia, no scene XML. Adapted files keep the author line; add `docs/third-party.md`, `NOTICE` and the credit line in the app's licence screen.
-- An old and a new path side by side only while building. When the new one wins, the old one goes, in this phase.
-- The phone is yours: `scripts/phone/free.sh` first, Cosmos Test only. Push after each part that works. Hand over one numbered APK at the end.
+- Causes the manager read in the code; check them first:
+  1. **Every edit rebuilds the player.** `EditorPlayback` waits 150 ms, then `PreviewPlayer.setProject` calls `setComposition`, `seekTo`, `prepare`: a new `LayerCompositorProgram`, its shaders compiled again, every decoder closed and opened (about 60 ms each).
+  2. **Every cut opens a decoder on the frame that needs it.** `releaseInactive` closes the clip that ended, `sourceOf` opens the next inside the draw. Decoders belong to a clip id, so two halves of one split file change decoders too.
+  3. No test had cuts, and `edit_ms` ended at the first UI frame, not at the picture.
+- **Media3 stays the player, the clock and the sound.** No player or mixer of our own in this phase: too much to prove without a phone. In this order, pushed one by one:
+  1. *Swap.* The compositor reads its `RenderTimeline` from a holder. An edit puts the new one there between two frames, the newest wins, and the paused picture is redrawn (`experimentalRedrawLastFrame`, as scrubbing does). Shaders, targets, textures and decoders stay. No 150 ms.
+  2. *Rebuild only for sound.* `setComposition` runs only when what `CompositionFactory` makes would differ (sounds, their times, length, frame rate, size): after a second of quiet, or at once on play. The picture stays up meanwhile. Moving, colour, text, keyframes, layers without sound never rebuild. Keep the GL state and decoders over a rebuild if Media3 lets the context live; if not, say so in the Log.
+  3. *Cuts.* A decoder belongs to a file and a place in it: what follows on in the same file keeps it, a new clip of the same file may take a parked one. Clips that start within a second are opened and brought to their first frame beforehand. At most what the phone's chip bears (`VideoDecoders`), playing first.
+  4. *Late.* While playing, a late clip shows its newest decoded frame and goes on; it never holds the others up.
+- Prove it with **counts, which are the same on any machine**: compositions built, shaders compiled, decoders opened inside a draw. Milliseconds from an emulator say nothing.
+- *The phone tells by itself.* No cable any more. A switch "Số đo" in Settings, off by default, shows two lines over the preview: frames a second, last edit to picture, worst gap at a cut, decoders opened late, proxies ready or not. A screenshot from the user is then a measurement.
+- Adapted code keeps `NOTICE`, a line in `docs/third-party.md` and one credit line in the licence screen.
+- **Working in the cloud:** the VM may not reach `dl.google.com`. If `ANDROID_HOME` works, build there (`:core:engine:testDebugUnitTest` first, the whole app once). If not, write carefully, push, and let GitHub Actions compile and test (`.github/workflows/android.yml`; read runs with `gh api repos/harieedawwn/cosmos/actions/runs` and the job's log). Device tests: `[emulator tech.idct…TheTest]` in the commit message. While a run goes, prepare the next piece; don't poll more than every few minutes. `main` may be red between your own pushes, never at the end.
 
 ## Done when
-- [ ] on the OPPO, median of 5: an edit shows in the preview within 100 ms, worst 200, paused and playing; playing goes on through an edit
-- [ ] 14 clips play without a gap over 70 ms at any cut, at least 28 fps, also in the first ten seconds after import
-- [ ] a drag across cuts shows at least 15 new pictures a second; the older rows of `docs/perf/p02.md` are not worse by over 5 %
-- [ ] tests: WHEN two edits arrive between frames THE SYSTEM SHALL draw only the newest; a split keeps the decoder; decoders are let go on leaving; the surface can go and come back; a decoder that dies is replaced without the player stopping
-- [ ] the compositor's golden tests pass unchanged on the phone; one exported file equals the one before by `tools/imgdiff.py` on three frames
-- [ ] 10 minutes of playing, editing and dragging by script: no crash, no black picture, memory under 400 MB
-- [ ] an ADR in place of 0001's preview part, `docs/perf/p14.md`, notes, and the user's `Cosmos` updated once with what feels different
-- [ ] a number still missed has the trace that shows why
+- [ ] tests: a colour, move, text or keyframe edit builds 0 compositions, compiles 0 shaders, opens 0 decoders; a split opens 0; two edits between two frames draw only the newer; a sound edit rebuilds once, after quiet or on play
+- [ ] test on the emulator: 14 clips cut from three files play to the end with 0 decoders opened inside a draw, and the picture at each cut is the right one
+- [ ] scrubbing, looping, undo during playback, leaving and coming back, and export behave as before; the compositor's golden tests are unchanged
+- [ ] a decoder that dies is replaced and the others go on
+- [ ] "Số đo" shows real numbers; its words are in both languages
+- [ ] Actions is green, `version.txt` is raised, `docs/WHATSNEW.md` has the lines, and the last commit says `[apk]`
 
 ## Not now
-- new effects, UI changes, sound itself (P15)
+- our own player and sound clock: only if "Số đo" shows on the phone that Media3 is what is still slow
+- new features, effects, looks
 
 ## Log
