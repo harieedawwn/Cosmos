@@ -1,6 +1,6 @@
 # Handoff
 
-**State (2026-12-27, evening):** P01, P03 to P08, P10, P11, P12 done. Keyframes: three causes found and fixed, proven by touch tests and the emulator, not yet on the OPPO. Effects, filters, templates and decorative transitions are gone. Four switches for a smoother timeline wait to be measured. The phone is connected again. Running next: P02 (`cosmos-a`, phone) and P13 (`cosmos-b`, no phone); then P09.
+**State (2026-12-28):** P01 to P08 and P10 to P13 done, 0.1.4 on the user's phone. The user: watching is very laggy, edits come late. Cause found in the code: every edit rebuilds the Media3 player with shaders and decoders, every cut opens a decoder on the spot, and no test had cuts or measured the picture after an edit. He gave AbsentMotion 6.1.0 (Apache-2.0 since 5.5), whose preview lives through edits; the useful files are in `reference/absentmotion-6.1.0`. Running next: P14 (`cosmos-a`, phone) and P15 (`cosmos-b`); then P09.
 
 - **Open question to the user:** keep the ready-made clip motions (zoom, slide, shake, beat)? Kept until he says.
 - **User:** Vietnamese, wants one clear action at a time, does not want to test or report. Wants speed over saving quota. PC Windows, 15.3 GB RAM. Phone OPPO A38 (CPH2579, Helio G85, Android 15), three-button navigation, asks for a tap on each USB install.

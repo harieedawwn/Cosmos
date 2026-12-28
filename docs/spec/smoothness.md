@@ -1,5 +1,7 @@
 # Smoothness: targets and engine rules
 
+Test on what people edit: many short clips cut from camera files, not a few long layers. A number that looks good while the user says it lags means the test is wrong.
+
 Numbers count only from a real phone, `benchmark` build, median of 5 runs, written to `docs/perf/<phone>-<date>.md`. The judge is the user's OPPO A38 (CPH2579): Helio G85, Mali-G52 MC2, 720 x 1612 at up to 90 Hz, Android 15. If it is smooth there it is smooth nearly everywhere.
 
 Why the base ran at 6 to 16 fps right after importing: the preview decoded originals on the phone's one video chip while proxies were made on it. With that work held back while playing, the same ten seconds ran at 24 to 26 fps (`docs/perf/p02-switches.md`). Where each target stands: `docs/perf/p02.md`.
@@ -14,7 +16,8 @@ Why the base ran at 6 to 16 fps right after importing: the preview decoded origi
 | **First 10 s after import**, proxies not ready | at least 24 fps shown | base: 6 to 7 fps |
 | Tap play | picture and sound start within 150 ms | |
 | Playback 1080p30, 3 video layers, 2 effects | at least 29 fps shown, sound never breaks | Clipra on a Galaxy S9: 30 fps |
-| Split, delete, undo | visible in the next frame | |
+| Any edit, paused or playing | **the changed picture in the preview** within 100 ms, worst 200 | never measured until P14: the player was rebuilt at each edit |
+| Playing over a cut | no gap over 70 ms | never measured until P14: the next decoder opened on the cut |
 | Open a project | usable within 500 ms | |
 | Memory while editing | under 400 MB PSS | Clipra peaked at 466 MB in engine tests |
 | 42 s of 1080p30, 3 layers, export | under 60 s, and the file plays to its end | Clipra on a Galaxy S9: 52 to 61 s |
