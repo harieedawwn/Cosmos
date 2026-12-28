@@ -72,6 +72,7 @@ jobs:
           rm -rf third_party/whisper.cpp/{models,examples,bindings} third_party/ncnn/{examples,benchmark,python,images}
           chmod +x gradlew && ./gradlew :app:assembleFossRelease --console=plain
           v=$(sed -n 's/^versionName=//p' version.properties); mkdir out
+          { echo "## Cosmos $v"; awk -v v="$v" '/^## /{on=($2==v)} on && /^- /' ../docs/WHATSNEW.md; } >> "$GITHUB_STEP_SUMMARY"
           cp android/build/outputs/apk/foss/release/*.apk "out/Cosmos-$v.apk"; ls -la out
           echo "version=$v" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4

@@ -14,7 +14,7 @@ class EffectTranslationTest {
     private fun shape(c: EffectCatalog) = c.definitions.map { d -> Triple(d.id, d.category, d.params.map { Triple(it.id, it.default, it.options.size) }) }
 
     @Test fun helpPagesAreNamedAfterTheEnglishName() {
-        val hindi = english.translated(JSONObject(File(pack, "i18n/hi.json").readText()))
+        val hindi = english.translated(JSONObject(File(pack, "i18n/vi.json").readText()))
         val backdrop = english.definitions.first { it.key == "backdrop" }
         assertEquals("copybackground", backdrop.page)
         assertEquals("copybackground", hindi.definitions.first { it.key == "backdrop" }.page)
