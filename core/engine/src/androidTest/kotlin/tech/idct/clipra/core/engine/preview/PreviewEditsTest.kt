@@ -67,7 +67,8 @@ class PreviewEditsTest {
 
     @Test
     fun picturesChangeWithNothingBuilt() {
-        val aside = Transform(x = 3f, scale = 4f)
+        // A wide clip fills a tall frame, so it takes many widths to leave it.
+        val aside = Transform(x = 20f, scale = 4f)
         val dark = ColorGrade(saturation = -100f, exposure = -100f, contrast = 100f)
         val text = Clip("t", ClipType.TextCard, 0, 2_800_000, text = TextSpec("P14"))
         val edits = listOf(
@@ -144,7 +145,7 @@ class PreviewEditsTest {
             Thread.sleep(300)
             screen.awaitNext(hue)
         }
-        assertTrue("Stopped", screen.player.isPlaying)
+        screen.onMain { assertTrue("Stopped", screen.player.isPlaying) }
         val counts = PreviewMeter.counts() - before
         assertEquals("$counts", 0, counts.compositions + counts.shaders + counts.late)
         screen.onMain { screen.player.pause() }
