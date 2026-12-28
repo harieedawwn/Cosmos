@@ -118,7 +118,6 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var menu by remember { mutableStateOf(LinkMenu.None) }
     val pick = remember { HoldPick() }
-    var camera by remember { mutableStateOf(false) }
     val desktop = app.absentmotion.platform.PlatformFeatures.desktop
     val pickers = rememberQrPicturePickers { uris ->
         ProjectLinkStart.pictures = uris
@@ -131,26 +130,18 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
     }
     val scanFrom = { menu = LinkMenu.ScanFrom }
     val scanImage = { pickers.files() }
-    val scanCamera = {
-        val photo = app.absentmotion.platform.takeQrPhoto { uri -> ProjectLinkStart.pictures = listOf(uri); onLink() }
-        if (!photo) camera = true
-    }
-    val withCamera = app.absentmotion.platform.PlatformFeatures.camera && !desktop
-    val withDeviceSend = app.absentmotion.platform.PlatformFeatures.deviceSend
     val items = if (desktop) {
-        listOfNotNull(
+        listOf(
             NativeMenuItem(stringResource(R.string.project_link_paste), "doc.on.clipboard", paste),
             NativeMenuItem(stringResource(R.string.project_link_scan_image), "photo", scanImage),
         )
     } else {
-        listOfNotNull(
+        listOf(
             NativeMenuItem(stringResource(R.string.project_link_paste), "doc.on.clipboard", paste),
             NativeMenuItem(stringResource(R.string.project_link_scan_from), "photo", scanFrom, listOf(
                 NativeMenuItem(stringResource(R.string.project_link_qr_gallery), "photo.on.rectangle", { pickers.gallery() }),
                 NativeMenuItem(stringResource(R.string.project_link_qr_files), "folder", { pickers.files() }),
             )),
-            NativeMenuItem(stringResource(R.string.project_link_scan_camera), "qrcode.viewfinder", scanCamera).takeIf { withCamera },
-            NativeMenuItem(stringResource(R.string.live_edit_computer), "desktopcomputer", { app.absentmotion.ui.editor.LiveLinkPhone.open() }).takeIf { withDeviceSend },
         )
     }
     Box(modifier.fillMaxHeight()) {
@@ -170,37 +161,10 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
                                 LinkMenuRow(stringResource(R.string.project_link_scan_image), HomeIcons.Picture, pick) { menu = LinkMenu.None; scanImage() }
                             } else {
                                 LinkMenuRow(stringResource(R.string.project_link_scan_from), HomeIcons.Picture, pick) { scanFrom() }
-                                if (withCamera) LinkMenuRow(stringResource(R.string.project_link_scan_camera), HomeIcons.QrScan, pick) { menu = LinkMenu.None; scanCamera() }
-                                if (withDeviceSend) LinkMenuRow(stringResource(R.string.live_edit_computer), HomeIcons.Devices, pick) { menu = LinkMenu.None; app.absentmotion.ui.editor.LiveLinkPhone.open() }
                             }
                         }
                     }
                 }
-            }
-        }
-    }
-    if (camera) LinkCameraScan({ camera = false }) { text ->
-        if (app.absentmotion.library.projectFileLink(text) == null) return@LinkCameraScan false
-        camera = false
-        ProjectLinkStart.text = text
-        onLink()
-        true
-    }
-}
-
-@Composable
-private fun LinkCameraScan(onClose: () -> Unit, onText: (String) -> Boolean) {
-    androidx.compose.ui.window.Dialog(onClose, app.absentmotion.platform.sheetDialogProperties()) {
-        app.absentmotion.platform.DialogStatusBarIcons(darkIcons = false)
-        Column(Modifier.fillMaxSize().background(Am.PreviewBg).systemBarsPadding().windowFadeIn()) {
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(role = Role.Button, onClick = onClose), Alignment.Center) {
-                    Icon(app.absentmotion.ui.export.ExportIcons.Back, stringResource(R.string.home_back), Modifier.size(24.dp), tint = Am.OnDark)
-                }
-                Text(stringResource(R.string.project_link_scan_camera), color = Am.OnDark, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color.Black)) {
-                SendScanner(Modifier.fillMaxSize(), onClose) { text -> onText(text) }
             }
         }
     }

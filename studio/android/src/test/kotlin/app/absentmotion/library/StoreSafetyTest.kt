@@ -106,16 +106,6 @@ class StoreSafetyTest {
         assertEquals(before, store.text(target))
         val uri = store.load(incoming)!!.node.mediaUris().single()
         assertEquals("pixels of pic.png", File(java.net.URI(uri)).readText())
-        blocker.mkdirs()
-        val sender = Peer("phone", "Phone", computer = false, sends = true)
-        try {
-            arrive(store, SentProjects(File(root, "sent.json")), incoming, Arrival(Arrival.Replace, target), sender, Offer("New", 1, 1, "p1"))
-            fail()
-        } catch (e: IOException) {
-        }
-        assertFalse(store.exists(incoming))
-        assertFalse(File(java.net.URI(uri)).exists())
-        assertEquals(before, store.text(target))
     }
 
     @Test fun deletingSeveralProjectsAtOnceKeepsWhatAnotherProjectStillUses() {

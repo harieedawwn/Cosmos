@@ -140,7 +140,7 @@ fun deskMenus(host: DeskMenuHost): List<DeskMenuItem> {
             separator,
             DeskMenuItem(t(R.string.export) + "…", editor != null, menuKey(Shortcut.Export), action = Shortcut.Export) { editor?.let { it.playing = false; it.exportOpen = true } },
             DeskMenuItem(t(R.string.desk_menu_close_project), editor != null, menuKey(Shortcut.CloseProject), action = Shortcut.CloseProject) { host.closeProject() },
-        ) + (if (editor == null || !app.absentmotion.platform.PlatformFeatures.deviceSend) emptyList() else listOf(separator, DeskMenuItem(t(R.string.live_edit_from_phone)) { app.absentmotion.ui.editor.LiveLinkHost.open(editor.settings) })) +
+        ) +
             (if (quit == null) emptyList() else listOf(separator, DeskMenuItem(t(R.string.desk_export_quit), true, menuKey(Shortcut.Quit), action = Shortcut.Quit, run = quit)))),
         DeskMenuItem(t(R.string.history_edit), children = listOfNotNull(
             DeskMenuItem(t(R.string.draw_undo), editor?.canUndo == true, action = Shortcut.Undo) { editor?.undo() },

@@ -285,18 +285,6 @@ class AppSettings(internal val context: Context) {
         get() = discordStatusState
         set(value) { discordStatusState = value; prefs.edit().putBoolean("discordStatus", value).apply() }
 
-    private var liveLinkOnState by mutableStateOf(prefs.getBoolean("liveLinkOn", false))
-
-    var liveLinkOn: Boolean
-        get() = liveLinkOnState
-        set(value) { liveLinkOnState = value; prefs.edit().putBoolean("liveLinkOn", value).apply() }
-
-    private var liveLinkDurationState by mutableLongStateOf(LiveDuration.normalize(prefs.getLong("liveLinkDuration", LiveLinkDefaultDurationMs)))
-
-    var liveLinkDuration: Long
-        get() = liveLinkDurationState
-        set(value) { liveLinkDurationState = LiveDuration.normalize(value); prefs.edit().putLong("liveLinkDuration", liveLinkDurationState).apply() }
-
     private var dragPastEdgeState by mutableStateOf(prefs.getBoolean("dragPastEdge", false))
 
     var dragPastEdge: Boolean

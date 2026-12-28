@@ -248,7 +248,6 @@ private fun EditorMain(state: EditorState, onExit: () -> Unit) {
         if (state.midiMarkersOpen) MidiMarkersDialog(state) { state.midiMarkersOpen = false }
         state.soundTrackPick?.let { SoundTracksDialog(it) }
         if (state.beatLinkOpen) state.selectedLayer?.takeIf { it.soundUri != null }?.let { BeatLinkSheet(state, it) { state.beatLinkOpen = false } }
-        LiveEditorLink(state)
     }
 }
 

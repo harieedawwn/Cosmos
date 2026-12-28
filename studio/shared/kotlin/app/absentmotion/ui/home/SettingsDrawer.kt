@@ -539,10 +539,6 @@ internal fun ProjectFileRows(settings: AppSettings) {
 @Composable
 internal fun ProjectNewRows(settings: AppSettings) {
     SwitchRow(stringResource(R.string.settings_mute_videos_on_add), settings.muteVideosOnAdd, enabled = true) { settings.muteVideosOnAdd = it }
-    if (app.absentmotion.platform.PlatformFeatures.deviceSend) {
-        Divider(16.dp)
-        app.absentmotion.ui.editor.LiveLinkRow(settings)
-    }
 }
 
 @Composable

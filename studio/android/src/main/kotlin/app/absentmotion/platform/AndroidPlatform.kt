@@ -386,7 +386,6 @@ object PlatformFeatures {
     const val physics = true
     const val userFiles = false
     const val linkFolders = true
-    const val deviceSend = true
     val ffamp = android.os.Process.is64Bit()
     const val opticalFlow = false
     const val exportFolders = true
