@@ -290,7 +290,7 @@ class CommunityTest {
         server.start()
         val base = "http://127.0.0.1:${server.address.port}/"
         val old = CommunityFeed.source
-        CommunityFeed.source = object : app.absentmotion.ui.home.UpdateSource {
+        CommunityFeed.source = object : app.absentmotion.ui.home.HttpSource {
             override val releases = base
             override val https = false
             override fun asset(tag: String, name: String) = base + name

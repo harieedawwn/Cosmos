@@ -86,8 +86,6 @@ internal data class ReportLinks(val issues: String, val discord: String, val for
             try {
                 fetched?.let { return it }
                 val now = stored(context)
-                val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-                if (!settings.getBoolean("checkUpdates", true) || !settings.getBoolean("updatesAsked", false)) return now
                 val readme = try {
                     TrustedHttp(ReadmeSource, 5_000, 5_000, quiet = true).get(ReadmeSource.releases, mapOf("Accept" to "application/vnd.github.raw")) { connection ->
                         if (connection.responseCode != HttpURLConnection.HTTP_OK) null else connection.inputStream.use { it.readAtMost(1 shl 20) }.decodeToString()
@@ -117,7 +115,7 @@ internal fun rememberReportLinks(): ReportLinks {
     return found
 }
 
-internal object ReadmeSource : UpdateSource {
+internal object ReadmeSource : HttpSource {
     private val repository = HOME_PAGE.removePrefix("https://github.com/").lowercase(Locale.ROOT)
     override val releases = "https://api.github.com/repos/" + HOME_PAGE.removePrefix("https://github.com/") + "/readme"
     override fun asset(tag: String, name: String) = releases

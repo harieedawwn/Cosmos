@@ -107,7 +107,6 @@ interface DeskMenuHost {
     fun importLink()
     fun closeProject()
     fun openHelp()
-    fun checkForUpdate()
     fun openShortcuts()
     fun openAbout()
     fun openCrashLogs()
@@ -193,7 +192,6 @@ fun deskMenus(host: DeskMenuHost): List<DeskMenuItem> {
         )),
         DeskMenuItem(t(R.string.settings_help), children = listOf(
             DeskMenuItem(t(R.string.desk_menu_help)) { host.openHelp() },
-            DeskMenuItem(t(R.string.update_check_now)) { host.checkForUpdate() },
             DeskMenuItem(t(R.string.desk_shortcuts)) { host.openShortcuts() },
             DeskMenuItem(t(R.string.settings_about)) { host.openAbout() },
             DeskMenuItem(t(R.string.desk_menu_crash_logs)) { host.openCrashLogs() },

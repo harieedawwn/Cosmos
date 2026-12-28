@@ -23,7 +23,7 @@ class HttpCacheTest {
     private var nextEtag: String? = "\"v1\""
     private var nextBody: ByteArray = "v1-payload".toByteArray()
 
-    private inner class Local : UpdateSource {
+    private inner class Local : HttpSource {
         override val releases get() = "http://127.0.0.1:${server.address.port}/feed"
         override val https = false
         override fun asset(tag: String, name: String) = releases

@@ -3,7 +3,7 @@ package app.absentmotion.library
 import app.absentmotion.R
 import app.absentmotion.i18n.txt
 import app.absentmotion.ui.home.TrustedHttp
-import app.absentmotion.ui.home.UpdateSource
+import app.absentmotion.ui.home.HttpSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.io.File
@@ -63,7 +63,7 @@ internal fun projectFileHop(link: URI, url: URI): Boolean =
     else projectFileLink(url.toString()) != null && url.scheme.equals("https", true) && (standardHttps(url) ||
         link.host.equals(url.host, true) && (url.port.takeUnless { it == -1 } ?: 443) == (link.port.takeUnless { it == -1 } ?: 443))
 
-internal fun linkHttp(quiet: Boolean = false, timeout: Int = 10_000, allows: (URI) -> Boolean) = TrustedHttp(object : UpdateSource {
+internal fun linkHttp(quiet: Boolean = false, timeout: Int = 10_000, allows: (URI) -> Boolean) = TrustedHttp(object : HttpSource {
     override val releases = ""
     override fun asset(tag: String, name: String) = ""
     override fun allows(url: URI, first: Boolean) = allows(url)

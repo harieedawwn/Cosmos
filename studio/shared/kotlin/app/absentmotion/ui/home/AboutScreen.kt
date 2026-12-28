@@ -62,7 +62,6 @@ import app.absentmotion.Tier
 import app.absentmotion.ui.HoldName
 
 internal const val HOME_PAGE ="https://github.com/Comett1225/AbsentMotion"
-internal val UPDATE_HOME = if (app.absentmotion.BuildConfig.TESTER) "$HOME_PAGE-Testing" else HOME_PAGE
 internal const val WEBSITE = "https://absentmotion.com/"
 internal const val TIKTOK = "https://www.tiktok.com/@absentmotionapp"
 internal const val YOUTUBE = "https://www.youtube.com/@absentmotion"

@@ -71,7 +71,7 @@ import app.absentmotion.platform.rememberLauncherForActivityResult
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.ui.home.TrustedHttp
-import app.absentmotion.ui.home.UpdateSource
+import app.absentmotion.ui.home.HttpSource
 import app.absentmotion.ui.home.sessionAllowed
 import app.absentmotion.ui.home.sessionIndex
 import app.absentmotion.ui.theme.Am
@@ -244,7 +244,6 @@ internal class AddedEffectImport(private val context: Context, private val getEn
                 for (preview in working) preview.effect.json.optJSONObject("source")?.let { source ->
                     val pack = source.optString("pack")
                     val sha = source.optString("sha256")
-                    if (pack.isNotEmpty() && sha.isNotEmpty()) app.absentmotion.library.PackUpdates.remember(context, pack, sha)
                 }
                 previews = emptyList()
                 val missing = projectPrompt as? ProjectEffectPrompt.Missing
@@ -395,7 +394,7 @@ internal class AddedEffectImport(private val context: Context, private val getEn
         return true
     }
 
-    private suspend fun <T> communityRequest(progress: UiText, label: String? = null, source: UpdateSource = CommunityFeed.source, load: (CommunityClient) -> T): T? {
+    private suspend fun <T> communityRequest(progress: UiText, label: String? = null, source: HttpSource = CommunityFeed.source, load: (CommunityClient) -> T): T? {
         while (true) {
             val result = download(progress, source, load) ?: return null
             if (result.isSuccess) return result.getOrThrow()
@@ -416,7 +415,7 @@ internal class AddedEffectImport(private val context: Context, private val getEn
         }
     }
 
-    private suspend fun <T> download(progress: UiText, source: UpdateSource, load: (CommunityClient) -> T): Result<T>? = supervisorScope {
+    private suspend fun <T> download(progress: UiText, source: HttpSource, load: (CommunityClient) -> T): Result<T>? = supervisorScope {
         val http = TrustedHttp(source)
         val stop = CompletableDeferred<ProjectEffectAnswer>()
         projectAnswer = stop

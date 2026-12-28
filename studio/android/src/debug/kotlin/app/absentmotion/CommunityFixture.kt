@@ -1,9 +1,9 @@
 package app.absentmotion
 
-import app.absentmotion.ui.home.UpdateSource
+import app.absentmotion.ui.home.HttpSource
 import java.net.URI
 
-internal class CommunityFixture(base: String) : UpdateSource {
+internal class CommunityFixture(base: String) : HttpSource {
     private val root = URI(base.trim().trimEnd('/'))
     override val https = false
     override val releases = "$root/"

@@ -269,9 +269,8 @@ private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
                 if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()), color = Am.HomeDim, fontSize = 14.sp)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardButton(stringResource(R.string.update_check_now), Modifier.weight(1f), primary = true, busy = Updates.checking) { Updates.check(context, settings, manual = true) }
-            if (notes) CardButton(stringResource(R.string.settings_whats_new), Modifier.weight(1f), primary = false, onClick = onWhatsNew)
+        if (notes) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CardButton(stringResource(R.string.settings_whats_new), Modifier.weight(1f), primary = false, onClick = onWhatsNew)
         }
     }
 }
@@ -408,13 +407,6 @@ private fun Page(
                 }
                 SettingsSection.Advanced -> {
                     Appear(1) {
-                        SettingsBubble {
-                            Column(Modifier.padding(vertical = 4.dp)) {
-                                SwitchRow(stringResource(R.string.update_check_on_open), settings.autoUpdateCheck, enabled = true) { settings.chooseUpdates(it) }
-                            }
-                        }
-                    }
-                    Appear(2) {
                         SettingsBubble {
                             Column(Modifier.padding(vertical = 6.dp)) {
                                 PlaybackAdvancedRows(settings)

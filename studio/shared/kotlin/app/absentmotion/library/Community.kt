@@ -18,7 +18,7 @@ import app.absentmotion.platform.encodeRgba
 import app.absentmotion.ui.home.GitHubReleaseAssetHosts
 import app.absentmotion.ui.home.HOME_PAGE
 import app.absentmotion.ui.home.TrustedHttp
-import app.absentmotion.ui.home.UpdateSource
+import app.absentmotion.ui.home.HttpSource
 import app.absentmotion.ui.home.isSha256
 import app.absentmotion.ui.home.sha256Of
 import org.json.JSONObject
@@ -66,7 +66,7 @@ internal const val COMMUNITY_COUNTS_TTL_MS = 60 * 60 * 1000L
 private val ASSET_REGEX = Regex("[A-Za-z0-9._-]{1,120}")
 private val PATH_REGEX = Regex("^[A-Za-z0-9._/-]+$")
 
-internal object CommunitySource : UpdateSource {
+internal object CommunitySource : HttpSource {
     private const val HOST = "raw.githubusercontent.com"
     private val PREFIX = "/${COMMUNITY_OWNER.lowercase(Locale.ROOT)}/absentmotion-community/main/"
 
@@ -94,7 +94,7 @@ internal object CommunitySource : UpdateSource {
     }
 }
 
-internal object CommunityReleaseSource : UpdateSource {
+internal object CommunityReleaseSource : HttpSource {
     private val repository = "$COMMUNITY_OWNER/AbsentMotion-Community"
     private val releasePath = "/$repository/releases/download/$COMMUNITY_RELEASE/"
     override val releases = "https://api.github.com/repos/$repository/releases/tags/$COMMUNITY_RELEASE"
@@ -113,17 +113,17 @@ internal object CommunityReleaseSource : UpdateSource {
     }
 }
 
-private object CommunityCountsSource : UpdateSource by CommunityReleaseSource {
+private object CommunityCountsSource : HttpSource by CommunityReleaseSource {
     override fun allows(url: URI, first: Boolean): Boolean =
         standardHttps(url) && url.toString().equals(releases, ignoreCase = true)
 }
 
 private fun validCommunityAsset(name: String) = ASSET_REGEX.matches(name) && name != "." && name != ".."
 
-internal fun communityDownloadSource(item: CommunityItem): UpdateSource =
+internal fun communityDownloadSource(item: CommunityItem): HttpSource =
     if (item.asset?.let(::validCommunityAsset) == true) CommunityReleaseSource else CommunityFeed.source
 
-internal fun communityDownloadUrl(item: CommunityItem, source: UpdateSource = communityDownloadSource(item)): String =
+internal fun communityDownloadUrl(item: CommunityItem, source: HttpSource = communityDownloadSource(item)): String =
     if (source == CommunityReleaseSource) source.asset(COMMUNITY_RELEASE, requireNotNull(item.asset)) else source.asset("", item.file)
 
 internal fun parseCommunityDownloadCounts(text: String): Map<String, Long> {
@@ -183,7 +183,7 @@ internal class CommunityCountsCache(private val file: File, private val now: () 
 }
 
 internal object CommunityFeed {
-    @Volatile var source: UpdateSource = CommunitySource
+    @Volatile var source: HttpSource = CommunitySource
 }
 
 enum class CommunityKind(
@@ -397,7 +397,7 @@ fun parseCommunityIndex(text: String, versionCode: Int): CommunityIndex {
 
 internal class CommunityClient(
     private val cacheDir: File,
-    private val http: (UpdateSource) -> TrustedHttp = { TrustedHttp(it) }
+    private val http: (HttpSource) -> TrustedHttp = { TrustedHttp(it) }
 ) {
     fun index(): CommunityIndex {
         val source = CommunityFeed.source
@@ -570,7 +570,7 @@ internal class CommunityClient(
         return synchronized(downloads.getOrPut(target.absolutePath) { Any() }) { fetch(item, target, source) }
     }
 
-    private fun fetch(item: CommunityItem, target: File, source: UpdateSource): File {
+    private fun fetch(item: CommunityItem, target: File, source: HttpSource): File {
         if (target.isFile) {
             if (target.length() == item.bytes && sha256Of(target) == item.sha256) {
                 val now = System.currentTimeMillis()

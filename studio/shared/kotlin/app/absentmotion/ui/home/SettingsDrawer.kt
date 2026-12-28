@@ -203,7 +203,7 @@ internal fun quickSettings(saved: List<String>?): List<String> = saved?.let { (l
 
 @Composable
 internal fun quickLabel(id: String): String = when (id) {
-    "app" -> stringResource(R.string.desk_updates)
+    "app" -> "Cosmos"
     "advanced" -> stringResource(R.string.settings_advanced_open)
     "theme" -> stringResource(R.string.theme_select)
     "language" -> stringResource(R.string.settings_language)
@@ -236,16 +236,7 @@ private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
                 Text("Cosmos", color = Am.HomeInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 15.sp))
                 if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()), color = Am.HomeMid, fontSize = 12.sp, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(7.sp, 12.sp))
             }
-            Pill(stringResource(R.string.update_check_now), Am.Navy, Am.OnNavy, Modifier.weight(1f, fill = false), pad = 12.dp, busy = Updates.checking) { Updates.check(context, settings, manual = true) }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (notes) Pill(stringResource(R.string.settings_whats_new), Am.Card, Am.HomeInk, onClick = onWhatsNew)
-            val on = settings.autoUpdateCheck
-            Pill(
-                stringResource(if (on) R.string.settings_auto_check_on else R.string.settings_auto_check_off), Am.Card, Am.HomeInk,
-                Modifier.toggleable(value = on, role = androidx.compose.ui.semantics.Role.Switch) { settings.chooseUpdates(it) },
-            )
         }
     }
 }
@@ -835,21 +826,6 @@ internal fun Divider(inset: androidx.compose.ui.unit.Dp) {
     Box(Modifier.padding(horizontal = if (bubble) 18.dp else inset).fillMaxWidth().height(1.dp).background(if (bubble) Am.HomeLine.copy(alpha = 0.65f) else DividerColor))
 }
 
-@Composable
-internal fun UpdateSettings(settings: AppSettings) {
-    val context = LocalContext.current
-    SwitchRow(stringResource(R.string.update_check_on_open), settings.autoUpdateCheck, enabled = true) { settings.chooseUpdates(it) }
-    Divider(10.dp)
-    ActionRow(stringResource(R.string.update_check_now), busy = Updates.checking) { Updates.check(context, settings, manual = true) }
-    val version = app.absentmotion.platform.appVersion().trim()
-    if (version.isNotEmpty()) {
-        val spoken = stringResource(R.string.about_version, version)
-        Text(
-            "V $version", Modifier.fillMaxWidth().padding(start = 15.dp, end = 15.dp, bottom = 8.dp).semantics { contentDescription = spoken },
-            color = Am.HomeMid, fontSize = if (DESK) 13.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
 
 @Composable
 internal fun LinkRow(label: String, value: String? = null, onClick: () -> Unit) {

@@ -373,7 +373,7 @@ private fun versionMoment(time: Long, now: Long, today: Int, yesterday: Int, oth
 
 @Composable
 internal fun ClosedDialog(
-    crash: CrashEntry?, recoveryTitle: String?, outdated: Outdated?, onRestore: () -> Unit, onDiscard: () -> Unit, onClose: () -> Unit,
+    crash: CrashEntry?, recoveryTitle: String?, onRestore: () -> Unit, onDiscard: () -> Unit, onClose: () -> Unit,
 ) {
     val recovering = recoveryTitle != null
     var reporting by remember { mutableStateOf(false) }
@@ -381,7 +381,6 @@ internal fun ClosedDialog(
     if (adaptiveWindowIsWide()) {
         SafetyNotice(stringResource(R.string.absentmotion_closed_unexpectedly), { if (!recovering) onClose() }, body = {
             if (crash != null) Text(closedText(crash.time, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).text() + " " + stringResource(crash.reason.sentence), color = Am.Navy)
-            OutdatedHint(outdated, Modifier.padding(top = 8.dp))
             if (recoveryTitle != null) Text(
                 stringResource(R.string.safety_recovery_body, recoveryTitle.ifBlank { stringResource(R.string.recovery_your_project) }),
                 Modifier.padding(top = if (crash != null) 12.dp else 0.dp), color = Am.Navy,
@@ -400,7 +399,6 @@ internal fun ClosedDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (crash != null) Text(closedText(crash.time, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).text() + " " + stringResource(crash.reason.sentence), color = Am.Navy)
-                OutdatedHint(outdated, Modifier.padding(top = 8.dp))
                 if (recoveryTitle != null) Text(
                     stringResource(R.string.safety_recovery_body, recoveryTitle.ifBlank { stringResource(R.string.recovery_your_project) }),
                     Modifier.padding(top = if (crash != null) 12.dp else 0.dp), color = Am.Navy,
@@ -423,13 +421,12 @@ internal fun closedText(time: Long, now: Long = System.currentTimeMillis(), loca
     versionMoment(time, now, R.string.crash_closed_today, R.string.crash_closed_yesterday, R.string.crash_closed_on_date, locale)
 
 @Composable
-internal fun OpenFailedDialog(onHistory: (() -> Unit)?, outdated: Outdated?, onDismiss: () -> Unit) {
+internal fun OpenFailedDialog(onHistory: (() -> Unit)?, onDismiss: () -> Unit) {
     var reporting by remember { mutableStateOf(false) }
     if (reporting) ReportDialog(stringResource(R.string.report_open_failed)) { reporting = false }
     if (adaptiveWindowIsWide()) {
         SafetyNotice(stringResource(R.string.could_not_open_this_project), onDismiss, body = {
             Text(stringResource(if (onHistory != null) R.string.safety_open_failed_with_history else R.string.the_project_file_is_missing_or), color = Am.Navy)
-            OutdatedHint(outdated, Modifier.padding(top = 8.dp))
             DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
         }, actions = {
             if (onHistory != null) DialogPill(stringResource(R.string.version_history), primary = false, onClick = onHistory)
@@ -443,7 +440,6 @@ internal fun OpenFailedDialog(onHistory: (() -> Unit)?, outdated: Outdated?, onD
         text = {
             Column {
                 Text(stringResource(if (onHistory != null) R.string.safety_open_failed_with_history else R.string.the_project_file_is_missing_or), color = Am.Navy)
-                OutdatedHint(outdated, Modifier.padding(top = 8.dp))
                 DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
             }
         },

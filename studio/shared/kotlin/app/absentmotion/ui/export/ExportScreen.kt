@@ -98,8 +98,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.produceState
-import app.absentmotion.ui.home.Outdated
-import app.absentmotion.ui.home.OutdatedHint
 import app.absentmotion.export.frameCount
 import app.absentmotion.export.exportFrom
 import app.absentmotion.export.exportMs
@@ -252,7 +250,7 @@ private val FieldGap = 6.dp
 private const val Dimmed = 0.38f
 
 @Composable
-internal fun ExportScreen(fullScene: Scene, frame: Int, engine: EngineThread, appSettings: app.absentmotion.library.AppSettings, fromProjectList: Boolean, outdated: Outdated? = null, preset: PresetShare? = null, group: Boolean = false, onClose: () -> Unit) {
+internal fun ExportScreen(fullScene: Scene, frame: Int, engine: EngineThread, appSettings: app.absentmotion.library.AppSettings, fromProjectList: Boolean, preset: PresetShare? = null, group: Boolean = false, onClose: () -> Unit) {
     val context = LocalContext.current
     val x = rememberExportSession(fullScene, frame, engine, appSettings, fromProjectList, preset)
     with(x) { with(x.ui) {
@@ -420,7 +418,6 @@ internal fun ExportScreen(fullScene: Scene, frame: Int, engine: EngineThread, ap
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(f.text.text(), color = Navy)
-                    if (f.hint) OutdatedHint(outdated, Modifier.padding(top = 8.dp))
                     if (f.hint) DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
                 }
             },

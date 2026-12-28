@@ -329,7 +329,7 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
     private suspend fun communityPart(scene: Scene, details: CommunityDetails, addedBytes: Long): CommunityPart {
         val bytes = scene.communityBytes(access) + addedBytes
         if (bytes > CommunityLimitBytes) throw ExportError(txt(R.string.community_too_big, communitySizeText(bytes)))
-        val info = communityInfo(scene, details, app.absentmotion.ui.home.Updates.installed(context))
+        val info = communityInfo(scene, details, app.absentmotion.BuildConfig.VERSION_NAME)
         if (details.preset) return CommunityPart(info, null)
         val square = details.square(scene.width, scene.height)
         val scale = minOf(CommunityThumbSide / square.side, CommunityRenderLimit / maxOf(scene.width, scene.height, 1).toFloat())
