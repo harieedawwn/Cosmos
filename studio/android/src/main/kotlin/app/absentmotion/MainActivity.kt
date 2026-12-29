@@ -96,13 +96,13 @@ import app.absentmotion.ui.editor.EditorScreen
 import app.absentmotion.i18n.Ltr
 import app.absentmotion.i18n.UiText
 import app.absentmotion.i18n.inAppLanguage
-import app.absentmotion.ui.home.OpenFailedDialog
+import app.absentmotion.ui.cosmos.CosmosNoticeState
+import app.absentmotion.ui.cosmos.CosmosStateDialog
 import app.absentmotion.ui.home.OpeningOverlay
 import app.absentmotion.ui.home.ClosedDialog
 import app.absentmotion.library.CrashEntry
 import app.absentmotion.library.CrashLogs
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -167,6 +167,7 @@ class MainActivity : ComponentActivity() {
     private var recovered by mutableStateOf<RecoveryOffer?>(null)
     private var crashed by mutableStateOf<CrashEntry?>(null)
     private var importFailed by mutableStateOf<String?>(null)
+    private var unreadableVideo by mutableStateOf(false)
     private var engineProblem by mutableStateOf<String?>(null)
     private var problemShown by mutableStateOf(false)
     private var elementNav: ((String) -> Unit)? = null
@@ -300,6 +301,7 @@ class MainActivity : ComponentActivity() {
                                 onOpen = ::open,
                                 onNewEditFromMedia = ::createEditFromMedia,
                                 onExportFile = { id -> exportFromList(id, ExportKind.Package) },
+                                onOpenDamaged = { id -> historyFor = Triple(id, "", true) },
                                 changes = projectsChanged,
                             )
                         }
@@ -331,7 +333,7 @@ class MainActivity : ComponentActivity() {
                         onDismissRequest = { chooseLinkApp = null },
                         title = { Text(stringResource(R.string.project_link_open_with), color = Am.Navy) },
                         text = {
-                            androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                                 DialogPill(applicationInfo.loadLabel(packageManager).toString(), Modifier.fillMaxWidth()) { chooseLinkApp = null; projectLinkInput = link.toString() }
                                 DialogPill("Alight Motion", Modifier.fillMaxWidth()) { chooseLinkApp = null; openInAlight(link) }
                             }
@@ -356,26 +358,54 @@ class MainActivity : ComponentActivity() {
                 }
                 app.absentmotion.ui.home.MobileDataDialog()
                 engineProblem?.takeIf { problemShown }?.let { UnsupportedPhone(it) { problemShown = false } }
-                openFailed?.let { id -> OpenFailedDialog({ openFailed = null; historyFor = Triple(id, "", false) }) { openFailed = null } }
-                importFailed?.let { reason ->
-                    AppDialog(
-                        onDismissRequest = { importFailed = null },
-                        text = {
-                            Column {
-                                Text(stringResource(R.string.home_import_failed, reason), color = Am.Navy)
-                            }
-                        },
-                        confirmButton = { DialogPill(stringResource(R.string.ok)) { importFailed = null } },
-                        containerColor = Am.Card,
+                openFailed?.let { id ->
+                    CosmosStateDialog(
+                        state = CosmosNoticeState.ProjectDamaged,
+                        dark = false,
+                        onAction = { openFailed = null; historyFor = Triple(id, "", true) },
+                        onDismiss = { openFailed = null },
                     )
                 }
-                if (saveFailed && open != null) AppDialog(
-                    onDismissRequest = { saveFailed = false },
-                    text = { Text(stringResource(R.string.home_close_save_failed)) },
-                    confirmButton = { DialogPill(stringResource(R.string.home_save_failed_retry)) { saveFailed = false; closeEditor() } },
-                    dismissButton = { DialogPill(stringResource(R.string.home_save_failed_leave), primary = false, editor = true) { saveFailed = false; closeAnyway = true; closeEditor() } },
-                    containerColor = Am.Field, textContentColor = Am.OnDark,
-                )
+                if (unreadableVideo) {
+                    CosmosStateDialog(
+                        state = CosmosNoticeState.UnreadableFile,
+                        dark = false,
+                        onAction = { unreadableVideo = false },
+                        onDismiss = { unreadableVideo = false },
+                    )
+                }
+                importFailed?.let { reason ->
+                    val isFull = reason.contains("dung lượng", ignoreCase = true) ||
+                        reason.contains("storage", ignoreCase = true) ||
+                        reason.contains("space", ignoreCase = true) ||
+                        reason.contains("đầy", ignoreCase = true)
+                    CosmosStateDialog(
+                        state = if (isFull) CosmosNoticeState.StorageFull else CosmosNoticeState.UnreadableFile,
+                        dark = false,
+                        onAction = {
+                            importFailed = null
+                            if (isFull) {
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    cacheDir.listFiles().orEmpty().forEach { runCatching { it.deleteRecursively() } }
+                                    app.absentmotion.media.VideoProxies.clear(applicationContext)
+                                }
+                            } else {
+                                projectPicker.launch(HomeProjectFileTypes)
+                            }
+                        },
+                        onDismiss = { importFailed = null },
+                    )
+                }
+                if (saveFailed && open != null) {
+                    CosmosStateDialog(
+                        state = CosmosNoticeState.SaveFailed,
+                        dark = true,
+                        onAction = { saveFailed = false; closeEditor() },
+                        secondaryLabel = stringResource(R.string.home_save_failed_leave),
+                        onSecondary = { saveFailed = false; closeAnyway = true; closeEditor() },
+                        onDismiss = { saveFailed = false },
+                    )
+                }
                 if (open?.historyOpen == true) VersionHistory(store, open.projectId, open.project.title, engine, onRestore = { restoreVersion(open.projectId, it) }, editor = true) { open.historyOpen = false }
                 historyFor?.let { (id, title, damaged) ->
                     VersionHistory(store, id, title, engine, onRestore = { restoreVersion(id, it) }, onDelete = if (damaged) { { deleteDamaged(id) } } else null) { historyFor = null }
@@ -755,7 +785,7 @@ class MainActivity : ComponentActivity() {
             try {
                 val items = withContext(Dispatchers.IO) { uris.mapNotNull { readSharedMedia(it) } }
                 if (items.isEmpty()) {
-                    Toast.makeText(this@MainActivity, getString(R.string.cosmos_unreadable_video), Toast.LENGTH_LONG).show()
+                    unreadableVideo = true
                     return@launch
                 }
                 val first = items.firstOrNull { it.kind == SharedMediaKind.Video }
@@ -777,7 +807,7 @@ class MainActivity : ComponentActivity() {
                     base.withTracksTimeline(true)
                 }
                 if (scene == null) {
-                    Toast.makeText(this@MainActivity, getString(R.string.cosmos_unreadable_video), Toast.LENGTH_LONG).show()
+                    unreadableVideo = true
                     return@launch
                 }
                 val id = withContext(Dispatchers.IO) { store.create(scene) }

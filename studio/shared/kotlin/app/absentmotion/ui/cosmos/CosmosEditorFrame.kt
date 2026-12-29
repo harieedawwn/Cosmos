@@ -354,7 +354,12 @@ private fun CosmosTrayPanelContent(
                     onDone = closeSheet,
                 )
             cosmos.editSheet == CosmosEditSheet.BeatCut ->
-                CosmosBeatCutPanel(state, cosmos.side, onDone = closeSheet)
+                CosmosBeatCutPanel(
+                    state,
+                    cosmos.side,
+                    onAddMusic = { cosmos.editSheet = CosmosEditSheet.None; cosmos.openAddTab(2) },
+                    onDone = closeSheet,
+                )
             state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> key(state.selectedId) {
                 CosmosVolumePanel(
                     state,

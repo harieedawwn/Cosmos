@@ -52,16 +52,13 @@ import app.absentmotion.export.ExportKind
 import app.absentmotion.export.ExportSizes
 import app.absentmotion.export.ExportTimes
 import app.absentmotion.export.exportSize
-import app.absentmotion.i18n.text
 import app.absentmotion.library.AppSettings
 import app.absentmotion.model.Scene
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.shareExport
-import app.absentmotion.ui.AppDialog
 import app.absentmotion.ui.export.Phase
 import app.absentmotion.ui.export.rememberExportSession
-import app.absentmotion.ui.home.DialogPill
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosType
@@ -69,6 +66,7 @@ import app.absentmotion.ui.theme.cosmosAnimationsEnabled
 import app.absentmotion.ui.theme.cosmosScreenEnter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -227,14 +225,32 @@ internal fun CosmosExportScreen(
         },
     )
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     ui.failure?.let { f ->
-        AppDialog(
-            onDismissRequest = { ui.failure = null },
-            title = { Text(stringResource(f.title), color = Am.CosmosLight.ink) },
-            text = { Text(f.text.text(), color = Am.CosmosLight.soft) },
-            confirmButton = { DialogPill(f.action?.text() ?: stringResource(R.string.ok)) { ui.failure = null; f.proceed?.invoke() } },
-            dismissButton = f.proceed?.let { { DialogPill(stringResource(R.string.cancel), primary = false) { ui.failure = null } } },
-            containerColor = Am.CosmosLight.ground,
+        val notice = when (f.title) {
+            R.string.export_storage_title -> CosmosNoticeState.StorageFull
+            R.string.export_missing_title -> CosmosNoticeState.VideoMissing
+            else -> CosmosNoticeState.SaveFailed
+        }
+        CosmosStateDialog(
+            state = notice,
+            dark = false,
+            onAction = {
+                ui.failure = null
+                when (notice) {
+                    CosmosNoticeState.StorageFull -> scope.launch {
+                        withContext(Dispatchers.IO) {
+                            context.cacheDir.listFiles().orEmpty().forEach { runCatching { it.deleteRecursively() } }
+                            app.absentmotion.media.VideoProxies.clear(context)
+                        }
+                    }
+                    CosmosNoticeState.VideoMissing -> f.proceed?.invoke() ?: onClose()
+                    else -> f.proceed?.invoke() ?: session.start()
+                }
+            },
+            secondaryLabel = if (f.proceed != null || notice == CosmosNoticeState.StorageFull) stringResource(R.string.cancel) else null,
+            onSecondary = if (f.proceed != null || notice == CosmosNoticeState.StorageFull) { { ui.failure = null } } else null,
+            onDismiss = { ui.failure = null },
         )
     }
 }

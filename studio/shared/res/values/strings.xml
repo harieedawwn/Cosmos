@@ -3108,4 +3108,18 @@
     <string name="cosmos_shape_empty">No settings</string>
     <string name="cosmos_shape_on">On</string>
     <string name="cosmos_shape_off">Off</string>
+    <string name="cosmos_state_no_permission">Video access is turned off.</string>
+    <string name="cosmos_state_no_permission_action">Open settings</string>
+    <string name="cosmos_state_missing_video">A video in this project is missing.</string>
+    <string name="cosmos_state_missing_video_action">Choose again</string>
+    <string name="cosmos_state_unreadable">This phone cannot read that file.</string>
+    <string name="cosmos_state_unreadable_action">Choose another</string>
+    <string name="cosmos_state_storage_full">Phone storage is full.</string>
+    <string name="cosmos_state_storage_full_action">Clear cache</string>
+    <string name="cosmos_state_save_failed">Could not save your last changes.</string>
+    <string name="cosmos_state_save_failed_action">Try again</string>
+    <string name="cosmos_state_no_sound">This project has no sound.</string>
+    <string name="cosmos_state_no_sound_action">Add music</string>
+    <string name="cosmos_state_damaged">This project file is damaged.</string>
+    <string name="cosmos_state_damaged_action">Restore</string>
 </resources>

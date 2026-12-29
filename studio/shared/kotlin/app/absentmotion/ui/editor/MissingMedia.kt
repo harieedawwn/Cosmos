@@ -136,6 +136,35 @@ internal fun MissingMediaCheck(state: EditorState) {
     val groups = remember(state.scene, state.missingMedia) { missingGroups(state.scene, state.missingMedia) }
     LaunchedEffect(groups.isEmpty()) { if (missingGroups(state.scene, state.missingMedia).isEmpty()) open = false }
     if (!open || groups.isEmpty()) return
+    if (!LocalWide.current) {
+        val first = groups.first()
+        val needsPermission = needed.isNotEmpty()
+        app.absentmotion.ui.cosmos.CosmosStateDialog(
+            state = if (needsPermission) app.absentmotion.ui.cosmos.CosmosNoticeState.NoVideosAllowed
+            else app.absentmotion.ui.cosmos.CosmosNoticeState.VideoMissing,
+            dark = true,
+            onAction = {
+                if (needsPermission) {
+                    permission.launch(needed)
+                } else {
+                    picking = first
+                    when {
+                        first.type.startsWith("audio/") -> file.launch()
+                        first.type.startsWith("video/") -> visual.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                        first.type.startsWith("image/") -> visual.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        else -> visual.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    }
+                }
+            },
+            secondaryLabel = stringResource(R.string.dont_show_again),
+            onSecondary = {
+                context.getSharedPreferences("missing_media_hidden", Context.MODE_PRIVATE).edit().putStringSet(state.projectId, state.missingMedia).apply()
+                open = false
+            },
+            onDismiss = { open = false },
+        )
+        return
+    }
     AppDialog(
         onDismissRequest = { open = false },
         title = { Text(stringResource(R.string.export_missing_title), color = Am.OnDark) },

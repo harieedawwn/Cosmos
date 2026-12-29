@@ -95,6 +95,7 @@ fun CosmosHomeScreen(
     onOpen: (String) -> Unit,
     onNewEditFromMedia: (List<Uri>) -> Unit = {},
     onExportFile: (String) -> Unit = {},
+    onOpenDamaged: (String) -> Unit = {},
     changes: Int = 0,
     initialEffectSheet: Boolean = false,
     initialSettings: Boolean = false,
@@ -111,6 +112,7 @@ fun CosmosHomeScreen(
     var showEffectSheet by remember { mutableStateOf(initialEffectSheet) }
     var menuFor by remember { mutableStateOf<ProjectInfo?>(null) }
     var renameFor by remember { mutableStateOf<ProjectInfo?>(null) }
+    var damagedFor by remember { mutableStateOf<ProjectInfo?>(null) }
     val thumbCache = remember {
         mutableStateMapOf<String, Pair<Long, ImageBitmap>>().apply {
             initialThumbs.forEach { (id, bmp) -> put(id, -1L to bmp) }
@@ -134,7 +136,7 @@ fun CosmosHomeScreen(
     LaunchedEffect(version, changes) {
         if (initialProjects != null && version == 0 && changes == 0) return@LaunchedEffect
         projects = withContext(Dispatchers.IO) {
-            store.list(includeDamaged = false)
+            store.list(includeDamaged = true)
                 .filterNot { it.isElement }
                 .sortedByDescending { it.modified }
         }
@@ -274,8 +276,8 @@ fun CosmosHomeScreen(
                             info = info,
                             version = version,
                             cache = thumbCache,
-                            onClick = { onOpen(info.id) },
-                            onLongClick = { menuFor = info },
+                            onClick = { if (info.damaged) damagedFor = info else onOpen(info.id) },
+                            onLongClick = { if (info.damaged) damagedFor = info else menuFor = info },
                         )
                     }
                 }
@@ -325,6 +327,26 @@ fun CosmosHomeScreen(
                     },
                 ),
                 onDismiss = { menuFor = null },
+            )
+        }
+
+        damagedFor?.let { target ->
+            CosmosStateDialog(
+                state = CosmosNoticeState.ProjectDamaged,
+                dark = false,
+                onAction = {
+                    val id = target.id
+                    damagedFor = null
+                    onOpenDamaged(id)
+                },
+                secondaryLabel = stringResource(R.string.delete),
+                onSecondary = {
+                    damagedFor = null
+                    projects = projects.filter { it.id != target.id }
+                    scope.launch { discard(context, store, setOf(target.id)); version++ }
+                },
+                onDismiss = { damagedFor = null },
+                animate = animEnabled,
             )
         }
 
@@ -387,8 +409,11 @@ private fun CosmosProjectCard(
                 .height(210.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(light.thumbEmpty),
+            contentAlignment = Alignment.Center,
         ) {
-            if (thumb != null) {
+            if (info.damaged) {
+                CosmosStateIcon(CosmosNoticeState.ProjectDamaged, light.soft)
+            } else if (thumb != null) {
                 Image(
                     bitmap = thumb,
                     contentDescription = info.title,
@@ -399,15 +424,15 @@ private fun CosmosProjectCard(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = info.title,
-            color = light.ink,
+            text = info.title.ifBlank { stringResource(R.string.library_damaged_project) },
+            color = if (info.damaged) light.soft else light.ink,
             style = CosmosType.Caption.copy(lineHeight = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = formatShortDuration(info.durationMs),
-            color = light.soft,
+            text = if (info.damaged) stringResource(R.string.cosmos_state_damaged_action) else formatShortDuration(info.durationMs),
+            color = if (info.damaged) light.link else light.soft,
             style = CosmosType.DetailNum.copy(lineHeight = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)),
             maxLines = 1,
         )

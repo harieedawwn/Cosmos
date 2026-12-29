@@ -41,6 +41,7 @@ private val BeatSteps = listOf(1, 2, 4, 8)
 internal fun CosmosBeatCutPanel(
     state: EditorState,
     side: CosmosSide = CosmosSide.Edit,
+    onAddMusic: () -> Unit = {},
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,10 +105,10 @@ internal fun CosmosBeatCutPanel(
 
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when {
-                audio == null -> Text(
-                    stringResource(R.string.cosmos_beat_none),
-                    color = palette.second,
-                    style = CosmosType.Tab,
+                audio == null -> CosmosStateInline(
+                    state = CosmosNoticeState.NoSound,
+                    side = side,
+                    onAction = onAddMusic,
                 )
                 analyzing -> Text(
                     stringResource(R.string.cosmos_beat_analyzing),
