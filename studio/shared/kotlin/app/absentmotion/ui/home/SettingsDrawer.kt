@@ -145,7 +145,7 @@ internal fun DrawerCog(onClick: () -> Unit) {
             Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(PanelColor)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { Icon(ChromeIcons.Gear, stringResource(R.string.camera_open_settings), Modifier.size(26.dp), tint = Am.HomeInk) }
+        ) { Icon(ChromeIcons.Gear, stringResource(R.string.settings), Modifier.size(26.dp), tint = Am.HomeInk) }
     }
 }
 

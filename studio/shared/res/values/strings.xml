@@ -8,9 +8,6 @@
     <string name="onboarding_speed_fast">Fast</string>
     <string name="onboarding_speed_good">Good</string>
     <string name="onboarding_speed_basic">Basic</string>
-    <string name="no_camera_was_found_on_this">No camera was found on this device.</string>
-    <string name="no_sound_microphone_access_is_off">No sound: microphone access is off. Tap to turn it on</string>
-    <string name="camera_access">Camera access</string>
     <string name="view_all">View All</string>
     <string name="add_audio_effect">Add Audio Effect</string>
     <string name="text_to_speech">Text to Speech</string>
@@ -850,32 +847,12 @@
     <string name="export_notify_done">Export finished</string>
     <string name="export_notify_failed">The export did not finish</string>
 
-    <string name="camera_off">Off</string>
-    <string name="camera_on">On</string>
-    <string name="camera_auto">Auto</string>
-    <string name="camera_flash">Flash</string>
-    <string name="camera_timer">Timer</string>
     <string name="camera_grid">Grid</string>
-    <string name="camera_photo">PHOTO</string>
-    <string name="camera_video">VIDEO</string>
-    <string name="camera_close">Close camera</string>
-    <string name="camera_take_photo">Take photo</string>
     <string name="camera_start_recording">Start recording</string>
-    <string name="camera_switch">Switch camera</string>
     <string name="camera_pause_recording">Pause recording</string>
     <string name="camera_resume_recording">Resume recording</string>
-    <string name="camera_allow">Allow Camera</string>
     <string name="camera_open_settings">Open Settings</string>
     <string name="storage_permission_explain">On this Android version Cosmos needs storage access to save backups, exports and camera shots in your folders. Try again and allow it, or turn on Storage for Cosmos in the app settings.</string>
-    <string name="camera_permission_blocked">Camera access is turned off for Cosmos. Turn on Camera (and Microphone for sound) in the app settings to take photos and videos.</string>
-    <string name="camera_permission_explain">Cosmos uses the camera to take photos and record videos for your project, and the microphone to record their sound. They are saved to your gallery in DCIM/Cosmos and stay on this device.</string>
-    <string name="camera_error_save_photo">Could not save the photo.</string>
-    <string name="camera_error_photo">Could not take the photo.</string>
-    <string name="camera_error_save_video">Could not save the video.</string>
-    <string name="camera_error_start_recording">Could not start recording.</string>
-    <string name="camera_discard_title">Discard the recording?</string>
-    <string name="camera_discard_text">The take will be deleted.</string>
-    <string name="camera_keep_recording">Keep recording</string>
 
     <string name="media_error_no_decoder">This phone has no decoder for this video</string>
     <string name="media_error_decoder_stalled">The video decoder stopped responding</string>
@@ -1244,7 +1221,6 @@
     <string name="media_used">Used Before</string>
     <string name="media_longest">Longest first</string>
     <string name="media_cut">Part to add</string>
-    <string name="mediatab_capture_failed">Could not add the capture to the project.</string>
     <string name="play_undo">Undo</string>
     <string name="play_redo">Redo</string>
     <string name="play_skip_back">Skip back</string>
@@ -2560,7 +2536,6 @@
     <string name="timeline_track">Track %1$s</string>
     <string name="timeline_track_audio">Audio %1$s</string>
     <string name="desk_layers">Layers</string>
-    <string name="desk_fit">Fit to window</string>
     <string name="desk_import">Import</string>
     <string name="desk_recommended">Recommended</string>
     <string name="puppet_sway_pin">Sway this pin</string>

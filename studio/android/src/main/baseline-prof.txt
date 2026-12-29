@@ -374,8 +374,6 @@ HSPLapp/absentmotion/platform/StorageAccessKt*;->**(**)**
 Lapp/absentmotion/platform/StorageAccessKt*;
 HSPLapp/absentmotion/platform/SystemBars*;->**(**)**
 Lapp/absentmotion/platform/SystemBars*;
-HSPLapp/absentmotion/ui/camera/CameraIcons*;->**(**)**
-Lapp/absentmotion/ui/camera/CameraIcons*;
 HSPLapp/absentmotion/ui/editor/AddLibrary*;->**(**)**
 Lapp/absentmotion/ui/editor/AddLibrary*;
 HSPLapp/absentmotion/ui/editor/AddLibraryKt*;->**(**)**

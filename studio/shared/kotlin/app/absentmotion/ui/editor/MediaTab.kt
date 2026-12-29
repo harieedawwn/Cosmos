@@ -73,8 +73,6 @@ import app.absentmotion.editor.addVideo
 import app.absentmotion.media.mediaDeclaration
 import app.absentmotion.media.mediaThumbnail
 import app.absentmotion.media.cachedMediaThumbnail
-import app.absentmotion.ui.camera.CameraIcons
-import app.absentmotion.ui.camera.CameraScreen
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Presence
 import app.absentmotion.ui.theme.TilePress
@@ -423,7 +421,6 @@ internal fun MediaTab(state: EditorState, modifier: Modifier, library: AddLibrar
             }
             item(key = "camera") {
                 Column(cell.padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (app.absentmotion.platform.PlatformFeatures.camera) MediaSquare(CameraIcons.Camera, stringResource(R.string.camera), false) { state.playing = false; state.cameraOpen = true }
                     MediaSquare(TextIcons.Search, stringResource(R.string.search_hint), searching || search.isNotEmpty()) { searching = true }
                 }
             }
@@ -543,29 +540,5 @@ private fun ColumnScope.MediaSquare(icon: ImageVector, label: String, active: Bo
     ) {
         Icon(icon, null, Modifier.size(18.dp), tint = tint)
         Text(label, Modifier.padding(horizontal = 4.dp), color = tint, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 11.sp), lineHeight = 1.18.em, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
-}
-
-@Composable
-internal fun EditorCamera(state: EditorState, scope: kotlinx.coroutines.CoroutineScope) {
-    val context = LocalContext.current
-    CameraScreen(state.scene.width.toFloat() / state.scene.height, onClose = { state.cameraOpen = false }) { uri, video ->
-        scope.launch {
-            try {
-                state.addCaptured(context, uri, video)
-            } finally {
-                state.cameraOpen = false
-            }
-        }
-    }
-}
-
-internal suspend fun EditorState.addCaptured(context: Context, uri: Uri, video: Boolean) {
-    val media = mediaDeclaration(context, uri)?.let { keepCopy(context, it) }
-    when {
-        media == null -> android.widget.Toast.makeText(context, context.getString(R.string.mediatab_capture_failed), android.widget.Toast.LENGTH_LONG).show()
-        app.absentmotion.editor.inCache(context, media.uri) -> Unit
-        video -> addVideo(media)
-        else -> addImage(media)
     }
 }
