@@ -74,6 +74,15 @@ def main() -> int:
     ]
     save_row_sheet(flow_group, pictures_dir / "sheet_flow.png", target_h=800)
 
+    editor_group = [
+        ("ref: edit", crop_ref_panel(ref, 1)),
+        ("ref: colour", crop_ref_panel(ref, 2)),
+        ("ref: effect", crop_ref_panel(ref, 3)),
+        *[((n.replace(".png", "")), by_name[n]) for n in ("edit_idle.png", "edit_selected.png", "edit_16_9.png", "edit_panel.png", "effect_idle.png") if n in by_name],
+    ]
+    if len(editor_group) > 3:
+        save_row_sheet(editor_group, pictures_dir / "sheet_editor.png", target_h=800)
+
     # Full overview sheet.png combining reference strip above and rendered panels below
     ref_h = 560
     row_h = 640

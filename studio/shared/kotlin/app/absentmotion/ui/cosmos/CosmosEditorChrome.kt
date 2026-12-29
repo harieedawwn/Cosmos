@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.skipToEnd
+import app.absentmotion.editor.skipToStart
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosSide
@@ -66,6 +68,8 @@ private val ExportPillBg = Color(0xFFF4F1F2)
 private val ExportPillInk = Color(0xFF17131A)
 private val HeaderHeight = 34.dp
 private val TransportHeight = 44.dp
+
+internal var cosmosRecompCounter: ((String) -> Unit)? = null
 
 /**
  * Cosmos editor header (docs/DESIGN.md):
@@ -80,6 +84,7 @@ internal fun CosmosEditorHeader(
     onExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    cosmosRecompCounter?.invoke("header")
     val accent by animateColorAsState(
         Am.side(side).accent,
         CosmosMotion.silk(CosmosMotion.ModeLineMs),
@@ -138,8 +143,8 @@ internal fun CosmosEditorHeader(
             if (editWidth > 0f || effectWidth > 0f) {
                 Canvas(
                     Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(x = lineX, y = 4.dp)
+                        .align(Alignment.CenterStart)
+                        .offset(x = lineX, y = 14.dp)
                         .width(lineW)
                         .height(2.dp),
                 ) {
@@ -214,8 +219,11 @@ private class CachedTimeLabel {
 internal fun CosmosTransportBar(
     state: EditorState,
     side: CosmosSide,
+    onOpenCopyPaste: () -> Unit = {},
+    onTogglePreviewMode: () -> Unit = { state.previewPanelOpen = !state.previewPanelOpen },
     modifier: Modifier = Modifier,
 ) {
+    cosmosRecompCounter?.invoke("transport")
     val palette = Am.side(side)
     val iconColor = palette.text.copy(alpha = 0.85f)
     val measurer = rememberTextMeasurer(cacheSize = 8)
@@ -294,6 +302,27 @@ internal fun CosmosTransportBar(
                     trailingIcon = { if (settings.loopingPlay) CosmosCheckIcon(palette.accent) },
                     colors = menuColors,
                     onClick = { settings.loopingPlay = !settings.loopingPlay; speedMenuOpen = false },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.play_copy_paste), style = CosmosType.Tab) },
+                    colors = menuColors,
+                    onClick = { speedMenuOpen = false; onOpenCopyPaste() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cosmos_preview_mode), style = CosmosType.Tab) },
+                    trailingIcon = { if (state.previewPanelOpen) CosmosCheckIcon(palette.accent) },
+                    colors = menuColors,
+                    onClick = { speedMenuOpen = false; onTogglePreviewMode() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.play_skip_back), style = CosmosType.Tab) },
+                    colors = menuColors,
+                    onClick = { state.skipToStart(); speedMenuOpen = false },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.play_skip_forward), style = CosmosType.Tab) },
+                    colors = menuColors,
+                    onClick = { state.skipToEnd(); speedMenuOpen = false },
                 )
             }
         }

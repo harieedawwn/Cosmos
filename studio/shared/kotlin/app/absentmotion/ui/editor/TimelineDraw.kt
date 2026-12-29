@@ -435,10 +435,17 @@ private fun DrawScope.drawRow(
     }
     if (showLabel) {
         val textLeft = if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft
-        val textWidth = drawLabel(layer.shownName(), measurer, textLeft, right, barTop, barBottom, labelStyle, backdrop = mediaLabel && !cosmos, cosmos = cosmos)
+        val keyLimit = if (cosmos && cosmosSide == app.absentmotion.ui.theme.CosmosSide.Effect && keyFrames.isNotEmpty()) {
+            val firstKeyX = keyFrames.asSequence()
+                .map { time.x(scene.frameStart(it).toFloat()) }
+                .filter { it > textLeft + 14.dp.toPx() && it < right }
+                .minOrNull()
+            firstKeyX?.let { it - CosmosKeyframeSize.toPx() / 2f - 4.dp.toPx() } ?: right
+        } else right
+        val textWidth = drawLabel(layer.shownName(), measurer, textLeft, min(right, keyLimit), barTop, barBottom, labelStyle, backdrop = mediaLabel && !cosmos, cosmos = cosmos)
         if (onLabelBounds != null && right > left) {
             val hitLeft = max(left, 0f)
-            val hitRight = min(right, max(hitLeft + max(textWidth + 20.dp.toPx(), 48.dp.toPx()), hitLeft + 24.dp.toPx()))
+            val hitRight = min(right, max(hitLeft + max(textWidth + 18.dp.toPx(), 48.dp.toPx()), hitLeft + 24.dp.toPx()))
             if (hitRight > hitLeft) onLabelBounds(Rect(hitLeft, barTop, hitRight, barBottom))
         }
     }
@@ -455,24 +462,12 @@ private fun DrawScope.drawRow(
             val insetStroke = strokeW / 2f
             val r = CosmosBarRadius.toPx()
             drawRoundRect(
-                color = palette.text,
+                color = if (limit != null) LimitColor else palette.text,
                 topLeft = Offset(max(left, 0f) + insetStroke, barTop + insetStroke),
                 size = Size((min(right, size.width) - max(left, 0f) - strokeW).coerceAtLeast(1f), (barBottom - barTop - strokeW).coerceAtLeast(1f)),
                 cornerRadius = CornerRadius(r),
                 style = Stroke(strokeW),
             )
-            // Subtle trim edge indicator flush inside the chosen clip (touch hit zones remain unchanged).
-            if (selected) {
-                val barHInner = (barBottom - barTop) * 0.42f
-                val tickW = 2.dp.toPx()
-                val tickTop = centre - barHInner / 2f
-                if (left >= 0f && left <= size.width) {
-                    drawRoundRect(if (limit == true) LimitColor else palette.text, Offset(left + 4.dp.toPx(), tickTop), Size(tickW, barHInner), CornerRadius(1.dp.toPx()), alpha = appear * 0.9f)
-                }
-                if (right >= 0f && right <= size.width && right - left > 18.dp.toPx()) {
-                    drawRoundRect(if (limit == false) LimitColor else palette.text, Offset(right - 4.dp.toPx() - tickW, tickTop), Size(tickW, barHInner), CornerRadius(1.dp.toPx()), alpha = appear * 0.9f)
-                }
-            }
         }
         if (layer.timingLocked && right - left > PictureClip.toPx()) {
             val icon = lock.intrinsicSize * 0.65f
@@ -685,7 +680,7 @@ private fun DrawScope.drawTagCorner(outline: Path, left: Float, top: Float, side
 }
 
 private fun DrawScope.drawLabel(label: String, measurer: TextMeasurer, left: Float, right: Float, top: Float, bottom: Float, style: TextStyle, backdrop: Boolean = false, cosmos: Boolean = false): Float {
-    val inset = if (cosmos) 10.dp.toPx() else LabelInset.toPx()
+    val inset = if (cosmos) 9.dp.toPx() else LabelInset.toPx()
     val room = min((right - left - 2 * inset).toInt(), MaxLabel.roundToPx())
     if (room < 1 || left + inset > size.width || left + inset + room < 0) return 0f
     val whole = measurer.measure(label, style, TextOverflow.Ellipsis, maxLines = 1)

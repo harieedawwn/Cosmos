@@ -39,6 +39,7 @@ internal fun CosmosLayerNameSheet(
     layerId: Long,
     onDismiss: () -> Unit,
     onOpenFullMenu: () -> Unit,
+    onOpenParent: () -> Unit = {},
 ) {
     val layer = state.scene.layer(layerId) ?: run {
         onDismiss()
@@ -114,6 +115,16 @@ internal fun CosmosLayerNameSheet(
                 onDismiss()
             }
             Spacer(Modifier.height(8.dp))
+            SheetActionRow(
+                label = stringResource(R.string.structure_link_parent),
+                color = palette.text,
+                enabled = !layer.locked,
+            ) {
+                MultiSelect.clear()
+                state.selectedId = layerId
+                onDismiss()
+                onOpenParent()
+            }
             SheetActionRow(
                 label = stringResource(R.string.cosmos_layer_more),
                 color = palette.accentSoft,

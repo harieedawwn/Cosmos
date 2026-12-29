@@ -154,6 +154,7 @@ fun Timeline(
     cosmosPanelOpen: Boolean = false,
     onLayerNameTap: ((Long, Offset) -> Unit)? = null,
 ) {
+    app.absentmotion.ui.cosmos.cosmosRecompCounter?.invoke("tracks")
     val staticPictures = LocalTimelineStaticPictures.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()

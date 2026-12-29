@@ -17,6 +17,7 @@ import app.absentmotion.library.AppSettings
 import app.absentmotion.library.PreviewQuality
 import app.absentmotion.library.ProjectStore
 import app.absentmotion.model.Scene
+import app.absentmotion.model.withTracksTimeline
 import app.absentmotion.ui.cosmos.CosmosExportContent
 import app.absentmotion.ui.cosmos.CosmosExportUiState
 import app.absentmotion.ui.cosmos.CosmosHomeScreen
@@ -270,4 +271,161 @@ class ScreenPictures {
         }
         capture("settings.png")
     }
+
+    private fun renderEditor(
+        name: String,
+        side: app.absentmotion.ui.theme.CosmosSide,
+        sceneW: Int,
+        sceneH: Int,
+        previewFile: String,
+        selectedId: Long? = null,
+        openPanel: app.absentmotion.editor.EditorPanel? = null,
+        frame: Int = 240,
+        includeSound: Boolean = true,
+        withKeyframes: Boolean = false,
+    ) {
+        app.absentmotion.ui.cosmos.CosmosSideStore.clearMemoryForTest()
+        val context = RuntimeEnvironment.getApplication()
+        val root = File(context.filesDir, "ed-pic-${System.nanoTime()}").apply { mkdirs() }
+        val store = ProjectStore(root)
+        val recovery = app.absentmotion.library.Recovery(File(root, "recovery").apply { mkdirs() })
+        val id = "ed-${System.nanoTime()}"
+        val saver = app.absentmotion.library.ProjectSaver(id, store, recovery, failed = {}, executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor())
+        val settings = AppSettings(context)
+        val engine = app.absentmotion.engine.EngineThread(background = 0)
+        val soundXml = if (includeSound) """<audio id="4" startTime="0" endTime="16000" src="content://audio/song" label="Âm thanh"/>""" else ""
+        val keyXml = if (withKeyframes) {
+            """
+            <transform>
+              <location value="540.0,960.0,0.0">
+                <kf t="0.36" v="540.0,960.0,0.0"/>
+                <kf t="0.50" v="540.0,820.0,0.0"/>
+                <kf t="0.78" v="540.0,960.0,0.0"/>
+              </location>
+            </transform>
+            """.trimIndent()
+        } else ""
+        val xml = if (side == app.absentmotion.ui.theme.CosmosSide.Effect) {
+            """
+            <scene title="Sáng nay" width="$sceneW" height="$sceneH" fps="30" totalTime="16000" bgcolor="#ff0e0e15">
+              <text id="3" startTime="4000" endTime="12000" label="Sáng nay">$keyXml</text>
+            </scene>
+            """.trimIndent()
+        } else {
+            """
+            <scene title="Sáng nay" width="$sceneW" height="$sceneH" fps="30" totalTime="16000" bgcolor="#ff121113" timeline="tracks">
+              <shape id="1" startTime="0" endTime="5200" label="Hoa vàng"/>
+              <shape id="2" startTime="5200" endTime="10800" label="Hoa hồng"/>
+              <shape id="5" startTime="10800" endTime="16000" label="Vườn"/>
+              <text id="3" startTime="5200" endTime="9600" label="Sáng nay"/>
+              $soundXml
+            </scene>
+            """.trimIndent()
+        }
+        val scene = Scene.parse(xml).withTracksTimeline(side == app.absentmotion.ui.theme.CosmosSide.Edit)
+        val state = app.absentmotion.editor.EditorState(id, scene, store, engine, settings, saver, lookOnly = true)
+        state.frame = frame
+        state.timelineZoom = 32f
+        state.selectedId = selectedId
+        if (openPanel != null) state.panel = openPanel
+        val cosmos = app.absentmotion.ui.cosmos.CosmosEditorState(state, context, initialSide = side)
+        val previewBmp = loadMockBitmap(previewFile)
+        val f1 = loadMockBitmap("f1.jpg")
+        val f2 = loadMockBitmap("f2.jpg")
+        val staticPics = buildMap {
+            if (f2 != null) put(1L, app.absentmotion.ui.editor.StripPicture(f2, androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(f2.width, f2.height)))
+            if (f1 != null) put(2L, app.absentmotion.ui.editor.StripPicture(f1, androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(f1.width, f1.height)))
+            if (f2 != null) put(5L, app.absentmotion.ui.editor.StripPicture(f2, androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(f2.width, f2.height)))
+        }
+        compose.setContent {
+            val editorScope = androidx.compose.runtime.rememberCoroutineScope()
+            UiFontHost(settings) {
+                CompositionLocalProvider(
+                    LocalWide provides false,
+                    LocalTablet provides false,
+                    app.absentmotion.ui.editor.LocalRail provides false,
+                    app.absentmotion.ui.editor.LocalEditorScope provides editorScope,
+                    app.absentmotion.ui.editor.LocalTimelineStaticPictures provides staticPics,
+                ) {
+                    app.absentmotion.ui.cosmos.CosmosEditorFrame(
+                        state = state,
+                        cosmos = cosmos,
+                        addLibrary = app.absentmotion.ui.editor.AddLibrary(),
+                        onExit = {},
+                        animate = false,
+                        previewSlot = {
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                val aspect = sceneW.toFloat() / sceneH.toFloat()
+                                val boxAspect = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
+                                val pw = if (aspect > boxAspect) maxWidth else maxHeight * aspect
+                                val ph = if (aspect > boxAspect) maxWidth / aspect else maxHeight
+                                if (previewBmp != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = previewBmp,
+                                        contentDescription = null,
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier.size(pw, ph),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test fun editIdle916() = renderEditor(
+        name = "edit_idle.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = null,
+        frame = 240,
+    )
+
+    @Test fun editSelected916() = renderEditor(
+        name = "edit_selected.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        frame = 240,
+    )
+
+    @Test fun editSelected169() = renderEditor(
+        name = "edit_16_9.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1920,
+        sceneH = 1080,
+        previewFile = "f2.jpg",
+        selectedId = 2L,
+        frame = 240,
+    )
+
+    @Test fun editColorPanel() = renderEditor(
+        name = "edit_panel.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        openPanel = app.absentmotion.editor.EditorPanel.ColorFill,
+        frame = 240,
+    )
+
+    @Test fun effectIdle() = renderEditor(
+        name = "effect_idle.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Effect,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 3L,
+        frame = 240,
+        includeSound = false,
+        withKeyframes = true,
+    )
 }

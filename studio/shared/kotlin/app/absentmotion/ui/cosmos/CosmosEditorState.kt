@@ -48,6 +48,9 @@ internal class CosmosEditorState(
     /** Optional full layer menu opened from the layer-name sheet or tools. */
     var fullLayerMenuOpen by mutableStateOf(false)
 
+    /** Optional parent-link menu opened from layer-name sheet or layer tools. */
+    var parentMenuOpen by mutableStateOf(false)
+
     /** Optional cut transition pair opened by tapping "Chuyển". */
     var transitionCuts by mutableStateOf<List<Pair<Long, Long>>?>(null)
 
@@ -109,6 +112,7 @@ internal class CosmosEditorState(
         if (layerNameMenu != null) { layerNameMenu = null; return true }
         if (transitionCuts != null) { transitionCuts = null; return true }
         if (projectSettingsOpen) { projectSettingsOpen = false; return true }
+        if (parentMenuOpen) { parentMenuOpen = false; return true }
         if (fullLayerMenuOpen) { fullLayerMenuOpen = false; return true }
         if (copyPasteOpen) { copyPasteOpen = false; return true }
         if (state.volumeOpen) { state.volumeOpen = false; return true }

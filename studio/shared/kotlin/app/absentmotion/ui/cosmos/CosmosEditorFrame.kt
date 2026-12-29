@@ -2,6 +2,7 @@ package app.absentmotion.ui.cosmos
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.PointMode
 import app.absentmotion.editor.addText
+import app.absentmotion.editor.deleteSelected
 import app.absentmotion.model.cutAt
 import app.absentmotion.ui.editor.AddLibrary
 import app.absentmotion.ui.editor.AddPopup
@@ -68,7 +70,7 @@ internal val CosmosEditorLowerSlot = 325.dp
 private val CosmosHeaderGapToPreview = 16.dp
 private val CosmosPreviewToTransportGap = 11.dp
 private val CosmosTransportToTimelineGap = 10.dp
-private val CosmosTimelineVisibleHeight = 142.dp
+private val CosmosTimelineVisibleHeight = 130.dp
 private val CosmosMinPreviewHeight = 160.dp
 private val CosmosMinLowerSlot = 260.dp
 
@@ -122,7 +124,7 @@ internal fun CosmosEditorFrame(
                 Spacer(Modifier.height(headerTop))
                 CosmosEditorHeader(
                     side = side,
-                    onBack = onExit,
+                    onBack = { if (state.inGroup) state.exitGroup() else onExit() },
                     onSwitchSide = { cosmos.switchSide(it) },
                     onExport = {
                         state.playing = false
@@ -157,6 +159,8 @@ internal fun CosmosEditorFrame(
                         CosmosTransportBar(
                             state = state,
                             side = side,
+                            onOpenCopyPaste = { cosmos.copyPasteOpen = true },
+                            onTogglePreviewMode = { state.previewPanelOpen = !state.previewPanelOpen },
                             modifier = Modifier.stillLayer(state),
                         )
                         Spacer(Modifier.height(CosmosTransportToTimelineGap))
@@ -189,7 +193,11 @@ internal fun CosmosEditorFrame(
                     layerId = layerId,
                     onDismiss = { cosmos.layerNameMenu = null },
                     onOpenFullMenu = { cosmos.fullLayerMenuOpen = true },
+                    onOpenParent = { cosmos.parentMenuOpen = true },
                 )
+            }
+            Presence(cosmos.parentMenuOpen && state.selectedId != null) {
+                app.absentmotion.ui.editor.ParentMenu(state) { cosmos.parentMenuOpen = false }
             }
             Presence(cosmos.fullLayerMenuOpen && state.selectedId != null) {
                 LayerMenu(state) { cosmos.fullLayerMenuOpen = false }
@@ -245,12 +253,55 @@ private fun CosmosTrayPanelContent(
                 PhoneFit(Modifier.fillMaxSize()) { VolumePanel(state, Modifier.fillMaxSize()) }
             }
             state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> {
-                LayerTools(state, Modifier.fillMaxSize(), side = false)
+                Column(Modifier.fillMaxSize()) {
+                    CosmosLayerToolsBar(state, cosmos)
+                    LayerTools(state, Modifier.weight(1f).fillMaxWidth(), side = false)
+                }
             }
             state.selectedId != null && state.panel != EditorPanel.Tools -> {
                 PhoneFit(Modifier.fillMaxSize()) { LayerPanel(state, Modifier.fillMaxSize()) }
             }
         }
+    }
+}
+
+@Composable
+private fun CosmosLayerToolsBar(state: EditorState, cosmos: CosmosEditorState) {
+    val palette = Am.side(cosmos.side)
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CosmosBackButton(
+            description = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_done),
+            onClick = { cosmos.toolsSheetOpen = false },
+            tint = palette.text,
+        )
+        Spacer(Modifier.weight(1f))
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(app.absentmotion.R.string.structure_link_parent),
+            color = palette.second,
+            style = app.absentmotion.ui.theme.CosmosType.Caption,
+            modifier = Modifier.clickable { cosmos.parentMenuOpen = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(app.absentmotion.R.string.play_copy_paste),
+            color = palette.second,
+            style = app.absentmotion.ui.theme.CosmosType.Caption,
+            modifier = Modifier.clickable { cosmos.copyPasteOpen = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_layer_more),
+            color = palette.accentSoft,
+            style = app.absentmotion.ui.theme.CosmosType.Caption,
+            modifier = Modifier.clickable { cosmos.fullLayerMenuOpen = true }.padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(app.absentmotion.R.string.topbar_delete_layer),
+            color = Am.Warning,
+            style = app.absentmotion.ui.theme.CosmosType.Caption,
+            modifier = Modifier.clickable { state.deleteSelected(); cosmos.toolsSheetOpen = false }.padding(horizontal = 10.dp, vertical = 8.dp),
+        )
     }
 }
 
