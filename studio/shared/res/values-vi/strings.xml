@@ -2222,10 +2222,6 @@
     <string name="feature_flow_high">Optical flow cao</string>
     <string name="feature_ai_enhance">Nâng cấp bằng AI</string>
     <string name="feature_best_cutout">Xóa nền bằng AI 2.0</string>
-    <string name="about_version_compatible">Phiên bản %1$s Compatible</string>
-    <string name="about_compatible_note">Đây là bản Compatible cho Android 8 đến 12. %1$s: các tính năng này chạy tốt nhất trên Android 13 với bản Latest, nên ở đây ứng dụng sẽ hỏi trước mỗi lần dùng.</string>
-    <string name="low_memory_title">Bộ nhớ thấp</string>
-    <string name="low_memory_body">Điện thoại này có %1$s GB bộ nhớ. Cosmos hoạt động tốt nhất với 3 GB trở lên: dự án dài, video lớn và nhiều hiệu ứng có thể bị chậm hoặc khiến ứng dụng thoát.</string>
     <string name="preview_cache_cancel_render">Dừng kết xuất bản xem trước</string>
     <string name="preview_cache_state_ready">Đã kết xuất</string>
     <string name="preview_cache_state_outdated">Đã cũ: dự án đã thay đổi sau khi kết xuất</string>

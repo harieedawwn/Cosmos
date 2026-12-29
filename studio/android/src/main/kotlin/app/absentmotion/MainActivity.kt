@@ -91,7 +91,6 @@ import app.absentmotion.ui.editor.effects.AddedEffectImport
 import app.absentmotion.ui.editor.EditorScreen
 import app.absentmotion.ui.export.ExportScreen
 import app.absentmotion.ui.home.HomeScreen
-import app.absentmotion.ui.home.LowMemoryNotice
 import app.absentmotion.i18n.Ltr
 import app.absentmotion.i18n.UiText
 import app.absentmotion.i18n.inAppLanguage
@@ -300,7 +299,6 @@ class MainActivity : ComponentActivity() {
                         }
                         exportingFromList?.let { ExportScreen(it, 0, engine, settings, fromProjectList = true) { exportingFromList = null } }
                         app.absentmotion.ui.export.PresetSharing.preset?.let { app.absentmotion.ui.export.PresetShareScreen(it, engine, settings) { app.absentmotion.ui.export.PresetSharing.preset = null } }
-                        LowMemoryNotice()
                     }
                 } else {
                     Box(Modifier.fillMaxSize().enterZoom().editorDrop(open)) {

@@ -110,22 +110,6 @@ android {
             manifestPlaceholders["variant"] = "foss"
             ndk { abiFilters += appAbi }
         }
-        create("compat") {
-            dimension = "distribution"
-            manifestPlaceholders["variant"] = "compat"
-            minSdk = 26
-            ndk { abiFilters += appAbi }
-            buildConfigField("boolean", "COMPATIBLE", "true")
-            externalNativeBuild { cmake { arguments += "-DAM_COMPAT=ON" } }
-        }
-        create("compat32") {
-            dimension = "distribution"
-            manifestPlaceholders["variant"] = "compat32"
-            minSdk = 26
-            ndk { abiFilters += "armeabi-v7a" }
-            buildConfigField("boolean", "COMPATIBLE", "true")
-            externalNativeBuild { cmake { arguments += "-DAM_COMPAT=ON" } }
-        }
     }
 
     sourceSets {
@@ -134,18 +118,6 @@ android {
             res.directories += "../shared/res"
             if (testModels != null) assets.directories += testModelAssets.get().asFile.path
         }
-        named("compat") {
-            kotlin.directories += "src/foss/kotlin"
-            assets.directories += "src/foss/assets"
-        }
-        named("testCompat") { kotlin.directories += "src/testFoss/kotlin" }
-        named("compat32") {
-            kotlin.directories += "src/foss/kotlin"
-            assets.directories += "src/foss/assets"
-            res.directories += "src/compat/res"
-            manifest.srcFile("src/compat/AndroidManifest.xml")
-        }
-        named("testCompat32") { kotlin.directories += "src/testFoss/kotlin" }
     }
 }
 
@@ -153,11 +125,6 @@ abstract class PackLanguages : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val source: DirectoryProperty
-
-    @get:Optional
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val slow: DirectoryProperty
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
@@ -167,14 +134,12 @@ abstract class PackLanguages : DefaultTask() {
         val from = source.get().asFile
         val to = output.get().asFile
         to.deleteRecursively()
-        val lighter = slow.orNull?.asFile
         val languages = from.resolve("effects/i18n").listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.map { it.nameWithoutExtension }.distinct().sorted()
         val packed = listOf("effects/i18n/")
         from.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }.forEach { file ->
             val path = file.relativeTo(from).invariantSeparatorsPath
             if (packed.none(path::startsWith)) file.copyTo(to.resolve(path))
         }
-        lighter?.walkTopDown()?.filter { it.isFile && !it.name.startsWith(".") }?.forEach { it.copyTo(to.resolve(it.relativeTo(lighter).invariantSeparatorsPath), overwrite = true) }
         for (language in languages) {
             val files = listOf(from.resolve("effects/i18n/$language.json"))
                 .filter { it.isFile && !it.name.startsWith(".") }.map { it.relativeTo(from).invariantSeparatorsPath to it.readBytes() }
@@ -196,12 +161,6 @@ val packLanguages = tasks.register<PackLanguages>("packLanguages") {
     output.set(layout.buildDirectory.dir("generated/amAssets"))
 }
 
-val packLanguagesCompat = tasks.register<PackLanguages>("packLanguagesCompat") {
-    source.set(rootProject.layout.projectDirectory.dir("shared/assets"))
-    slow.set(layout.projectDirectory.dir("src/compat/slow-assets"))
-    output.set(layout.buildDirectory.dir("generated/amAssetsCompat"))
-}
-
 abstract class StartProfile : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val compiled: ConfigurableFileCollection
     @get:OutputDirectory abstract val output: DirectoryProperty
@@ -215,8 +174,7 @@ abstract class StartProfile : DefaultTask() {
 
 androidComponents {
     onVariants { variant ->
-        val pack = if (variant.flavorName?.startsWith("compat") == true) packLanguagesCompat else packLanguages
-        variant.sources.assets?.addGeneratedSourceDirectory(pack, PackLanguages::output)
+        variant.sources.assets?.addGeneratedSourceDirectory(packLanguages, PackLanguages::output)
         if (variant.buildType == "release") {
             val name = variant.name.replaceFirstChar(Char::uppercase)
             val start = tasks.register<StartProfile>("start${name}Profile") { compiled.from(provider { tasks.named("compile${name}ArtProfile") }) }
@@ -235,7 +193,6 @@ tasks.withType<Test>().configureEach {
     inputs.dir("../shared/assets").withPropertyName("mainAssets").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../shared/res").withPropertyName("mainRes").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../testdata").withPropertyName("testData").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir("src/compat/slow-assets").withPropertyName("slowAssets").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files("build.gradle.kts", "../version.properties", "src/main/res/xml/locales_config.xml", "src/foss/assets").withPropertyName("filesTheTestsRead").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("build/hostfx") { include("libamfx.*") }, fileTree("build/hostpivot") { include("libampivot.*") }, fileTree("../build/tracker-host") { include("libtracker_host.so") })
         .withPropertyName("hostLibraries").withPathSensitivity(PathSensitivity.RELATIVE)

@@ -4,7 +4,6 @@ import app.absentmotion.export.freeFile
 import app.absentmotion.platform.drain
 import app.absentmotion.platform.readAtMost
 import app.absentmotion.platform.readInto
-import app.absentmotion.ui.home.lowMemory
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,13 +76,6 @@ class TierTest {
         } finally {
             earlier.dispose()
         }
-    }
-
-    @Test fun onlyPhonesUnderThreeGigabytesAreWarned() {
-        assertTrue(lowMemory(1_900_000_000L))
-        assertFalse(lowMemory(2_800_000_000L))
-        assertFalse(lowMemory(3_700_000_000L))
-        assertFalse(lowMemory(0L))
     }
 
     @Test fun streamHelpersReadLikeTheJavaElevenCalls() {

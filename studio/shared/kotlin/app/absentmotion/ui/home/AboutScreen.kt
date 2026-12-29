@@ -96,7 +96,7 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.widthIn(max = room * 0.66f)) {
                     Text("Cosmos", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                    if (version.isNotEmpty()) Text(stringResource(if (Tier.compatible) R.string.about_version_compatible else R.string.about_version, version.keptLeftToRight()),
+                    if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()),
                         Modifier.padding(top = 2.dp), color = Am.HomeMid, fontSize = 14.sp)
                 }
                 BoxWithConstraints(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.Center) {
@@ -112,10 +112,6 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit) {
             Body(stringResource(R.string.about_independent_note))
             Spacer(Modifier.height(12.dp))
             Body(stringResource(R.string.about_compatibility_note))
-            compatibleNote()?.let {
-                Spacer(Modifier.height(12.dp))
-                Body(it)
-            }
             Spacer(Modifier.height(20.dp))
             DiscordButton()
             Spacer(Modifier.height(12.dp))
