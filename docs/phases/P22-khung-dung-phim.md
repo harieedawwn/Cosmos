@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-29T07:43Z
 Needs: P21
 Touches: studio/shared/kotlin/app/absentmotion/ui/editor/**, studio/shared/kotlin/app/absentmotion/ui/cosmos/**, studio/shared/kotlin/app/absentmotion/ui/theme/**, studio/shared/res/**
 Model: Antigravity · Gemini Neon · high — the heart of the interface
