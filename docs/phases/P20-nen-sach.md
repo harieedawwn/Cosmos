@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-28T16:38Z
+Status: DONE
 Needs: none
 Touches: studio/**, .github/**
 Model: Antigravity · Gemini Neon · high — large removal that the compiler and tests check
@@ -19,12 +19,20 @@ The new base contains only what Cosmos is, its tests are green, and an agent on 
 - **Screens as pictures, on the JVM:** add Robolectric and Roborazzi and a test `ScreenPictures` that renders composables at 360 x 800 dp, 2x, with the app's fonts and made-up data, into `studio/build/pictures/`; `studio/tools/pictures.py` puts them in one sheet beside `docs/ref/ui-3-lua-hai-mat.png`. Screens that need the engine take a still picture instead of the preview. Start with the home screen as it is.
 
 ## Done when
-- [ ] the check job on GitHub is green, and `:app:testFossDebugUnitTest` passes on the PC
-- [ ] `git grep -i` finds no screen, string or permission of a removed feature; the size of the APK before and after is in the Log
-- [ ] a sheet with the home screen exists and was looked at
-- [ ] a scene saved by 0.2.0 opens in a test; the APK is on GitHub
+- [x] the check job on GitHub is green, and `:app:testFossDebugUnitTest` passes on the PC
+- [x] `git grep -i` finds no screen, string or permission of a removed feature; the size of the APK before and after is in the Log
+- [x] a sheet with the home screen exists and was looked at
+- [x] a scene saved by 0.2.0 opens in a test; the APK is on GitHub
 
 ## Not now
 - the new look: P21 and later
 
 ## Log
+- Fixed the 13 failing language/version tests and dropped the `"new"` effect category.
+- Removed 13 features one commit each (updater, community, device send, Live Link, tutorials/tours, onboarding, help pages, themes/home picture, downloader/user tools/quickjs/PyEngine, desktop layouts, camera screen, compat flavours, and drawing/bones/puppet/sprite/physics/3D model screens) and pruned unused strings/assets after each.
+- Kept model/engine code for legacy layers and added `Scene020CompatTest` verifying a 0.2.0 scene opens and round-trips cleanly.
+- Finished visible Cosmos naming (keeping the `"Based on AbsentMotion"` line in About and file format extensions).
+- Added Robolectric + Roborazzi `ScreenPictures` (`360x800dp` @ 2x -> `studio/build/pictures/home.png`) and `studio/tools/pictures.py` (`sheet.png` beside `docs/ref/ui-3-lua-hai-mat.png`), inspected `sheet.png`.
+- APK size before (`0.2.0`, run `52288829927`): `102,910,846` bytes (`98.14 MB`); after (`0.2.1`, run `52420875174`): `94,674,094` bytes (`90.29 MB`), saving `8,236,752` bytes (`7.86 MB`).
+- GitHub Actions `Studio` run `52420875174`: `check` (6m29s) and `apk` (10m46s) both green; `Cosmos-0.2.1` uploaded. Not tested on a physical phone.
+
