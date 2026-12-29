@@ -103,6 +103,12 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     flavorDimensions += "distribution"
     productFlavors {
         create("foss") {
@@ -189,6 +195,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
     testLogging.quiet.events(org.gradle.api.tasks.testing.logging.TestLogEvent.FAILED)
     inputs.dir("../shared/assets").withPropertyName("mainAssets").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../shared/res").withPropertyName("mainRes").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -214,6 +221,12 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("net.sf.kxml:kxml2:2.3.0")
     testImplementation("org.json:json:20260814")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.40.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.40.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.40.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 if (testModels != null) {
