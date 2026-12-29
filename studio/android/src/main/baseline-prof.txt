@@ -628,11 +628,5 @@ HSPLapp/absentmotion/ui/theme/PressIndication*;->**(**)**
 Lapp/absentmotion/ui/theme/PressIndication*;
 HSPLapp/absentmotion/ui/theme/Stage*;->**(**)**
 Lapp/absentmotion/ui/theme/Stage*;
-HSPLapp/absentmotion/ui/theme/Theme*;->**(**)**
-Lapp/absentmotion/ui/theme/Theme*;
 HSPLapp/absentmotion/ui/theme/ThemeFade*;->**(**)**
 Lapp/absentmotion/ui/theme/ThemeFade*;
-HSPLapp/absentmotion/ui/theme/ThemeFile*;->**(**)**
-Lapp/absentmotion/ui/theme/ThemeFile*;
-HSPLapp/absentmotion/ui/theme/Themes*;->**(**)**
-Lapp/absentmotion/ui/theme/Themes*;

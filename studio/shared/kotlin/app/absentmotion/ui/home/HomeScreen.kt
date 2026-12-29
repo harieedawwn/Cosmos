@@ -312,7 +312,6 @@ fun HomeScreen(
         gesturesEnabled = drawer.isOpen || page != 3 && !creating && !settingsOpen,
     ) {
         Box(Modifier.fillMaxSize().background(Am.HomeBg).toolBackdrop().startHalfSwipes(rtl)) {
-            HomePicture(settings)
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar))) {
                 if (chosen.isNotEmpty() && page == 0) SelectionBar(
                     picked.size, picked.size == 1, picked.none { it.damaged },
@@ -677,7 +676,7 @@ private fun ProjectsPane(
             if (!low || rows.isEmpty()) head()
             if (loaded && inside != null && rows.isEmpty()) EmptyFolder(Modifier.weight(1f).fillMaxWidth()) { onFolder(null) }
             if (rows.isNotEmpty()) {
-                val shade = if (settings.homePicture != null) androidx.compose.ui.graphics.Color.Transparent else Am.HomeBg
+                val shade = Am.HomeBg
                 if (wide) ProjectGrid(rows, gridState, shade, below, card, folderCard, cards) else LazyColumn(
                     Modifier.fillMaxSize().scrollShade(listState.canScrollBackward, listState.canScrollForward, depth = 36.dp, color = shade), listState,
                     contentPadding = if (low) PaddingValues(bottom = below) else PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = below),

@@ -216,7 +216,6 @@ class MainActivity : ComponentActivity() {
         app.absentmotion.platform.Peripherals.refresh(this)
         getSystemService(android.hardware.input.InputManager::class.java)?.registerInputDeviceListener(devices, null)
         store = ProjectStore(this)
-        app.absentmotion.ui.theme.Themes.device = app.absentmotion.ui.theme.Themes.deviceFor(false, resources.configuration.smallestScreenWidthDp)
         settings = AppSettings(this)
         followScreenSize(resources.configuration)
         if (BuildConfig.DEBUG) app.absentmotion.platform.DeskDetect.forced = intent.getBooleanExtra("desklayout", false)
@@ -287,7 +286,6 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) receiveAlightLink(intent)
         setContent {
             app.absentmotion.ui.theme.ThemeFadeHost { app.absentmotion.ui.theme.UiFontHost(settings) {
-            app.absentmotion.ui.theme.FollowSystemTheme(settings)
             val open = editor
             val light = if ((open == null || open.toolOpen != 0) && editingTemplate == null) Am.homeIsLight else Am.editorIsLight
             val homeBg = Am.HomeBg

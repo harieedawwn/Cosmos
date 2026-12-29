@@ -4,10 +4,8 @@ import app.absentmotion.R
 import app.absentmotion.i18n.UiText
 import app.absentmotion.i18n.txt
 import app.absentmotion.platform.Context
-import app.absentmotion.ui.theme.Accents
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Palette
-import app.absentmotion.ui.theme.Themes
 import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONObject
@@ -54,21 +52,11 @@ class AppSettings(internal val context: Context) {
     private var openGlState by mutableStateOf(prefs.getBoolean("graphicsOpenGl", false))
     private var ffampState by mutableStateOf(app.absentmotion.media.ffampChosen(prefs))
 
-    private var themeState by mutableStateOf(Themes.firstChoice(prefs.getString("theme", null), prefs.getInt("onboarding", 0), prefs.getBoolean("lookChosen", false)))
-    private var systemDarkState by mutableStateOf(app.absentmotion.platform.systemDark(context))
-    private var ownThemesState by mutableStateOf(Themes.own(context))
-    private var removedThemesState by mutableStateOf(prefs.getString("removedThemes", null)?.split(',')?.toSet().orEmpty())
-    private var accentState by mutableStateOf(prefs.getString("accent", null)?.toLongOrNull(16)?.toInt())
     private var uiFontState by mutableStateOf(prefs.getString("uiFont", null))
     private var allowLandscapeState by mutableStateOf(prefs.getBoolean("allowLandscape", false))
 
-    private fun show(palette: app.absentmotion.ui.theme.Palette) = androidx.compose.runtime.snapshots.Snapshot.global { Am.palette = palette }
-
-    private fun look(accent: Int? = accentState) = Accents.apply(Themes.palette(context, themeState, systemDarkState), accent)
-
     init {
-        if (!prefs.contains("theme")) prefs.edit().putString("theme", themeState).apply()
-        show(look())
+        androidx.compose.runtime.snapshots.Snapshot.global { Am.palette = Palette.Dark }
         val scrims = prefs.getBoolean("scrimCloses", true)
         androidx.compose.runtime.snapshots.Snapshot.global { app.absentmotion.ui.theme.Scrims.closes = scrims }
         val rows = prefs.getInt("timelineRows", 0).coerceIn(0, 2)
@@ -87,59 +75,9 @@ class AppSettings(internal val context: Context) {
         get() = app.absentmotion.ui.adaptive.DeskLayout.always
         set(value) { app.absentmotion.ui.adaptive.DeskLayout.always = value; prefs.edit().putBoolean("computerLayoutAlways", value).apply() }
 
-    var accent: Int?
-        get() = accentState
-        set(value) {
-            accentState = value
-            prefs.edit().putString("accent", value?.let(Integer::toHexString)).apply()
-            show(look())
-        }
-
-    fun showAccent(value: Int) { show(look(value)) }
-
-    fun restoreLook() { show(look()) }
-
-    val themeAccent: androidx.compose.ui.graphics.Color get() = Themes.palette(context, themeState, systemDarkState).HomeAccent
-
     var uiFont: String?
         get() = uiFontState
         set(value) { uiFontState = value; prefs.edit().putString("uiFont", value).apply() }
-
-    private var homePictureState by mutableStateOf(prefs.getString("homePicture", null))
-    private var homePictureOpacityState by mutableIntStateOf(prefs.getInt("homePictureOpacity", 30).coerceIn(0, 100))
-
-    val homePicture: java.io.File? get() = homePictureState?.let { java.io.File(context.filesDir, it) }
-
-    fun chooseHomePicture(name: String?) {
-        val old = homePicture
-        homePictureState = name
-        prefs.edit().putString("homePicture", name).apply()
-        if (old != null && old != homePicture) old.delete()
-    }
-
-    fun copyHomePicture(uri: android.net.Uri): String? {
-        val name = "home/background-${System.currentTimeMillis()}"
-        val file = java.io.File(context.filesDir, name).apply { parentFile?.mkdirs() }
-        val copied = runCatching { context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } != null }.getOrDefault(false)
-        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        if (copied) android.graphics.BitmapFactory.decodeFile(file.path, bounds)
-        if (copied && bounds.outWidth > 0) return name
-        file.delete()
-        return null
-    }
-
-    private var timelinePictureState by mutableStateOf(prefs.getBoolean("timelinePicture", false))
-
-    var timelinePicture: Boolean
-        get() = timelinePictureState
-        set(value) { timelinePictureState = value; prefs.edit().putBoolean("timelinePicture", value).apply() }
-
-    var homePictureOpacity: Int
-        get() = homePictureOpacityState
-        set(value) {
-            val percent = value.coerceIn(0, 100)
-            if (percent != homePictureOpacityState) { homePictureOpacityState = percent; prefs.edit().putInt("homePictureOpacity", percent).apply() }
-        }
 
     private var savedColoursState by mutableStateOf(
         prefs.getString("savedColours", null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: listOf(0x264653, 0x2A9D8F, 0xE9C46A, 0xE76F51),
@@ -540,69 +478,6 @@ class AppSettings(internal val context: Context) {
         get() = prefs.getBoolean("autoBackupFailed", false)
         set(value) { prefs.edit().putBoolean("autoBackupFailed", value).apply() }
 
-
-    var theme: String
-        get() = themeState
-        set(value) {
-            themeState = value
-            prefs.edit().putString("theme", value).apply()
-            if (value == Themes.SYSTEM) systemDarkState = app.absentmotion.platform.systemDark(context)
-            show(look())
-        }
-
-    var systemDark: Boolean
-        get() = systemDarkState
-        set(value) {
-            systemDarkState = value
-            if (themeState == Themes.SYSTEM) show(look())
-        }
-
-    val themes: List<Pair<String, UiText>>
-        get() = listOf(Themes.SYSTEM to txt(R.string.theme_system)) + Palette.BuiltIn.filter { it.first !in removedThemesState }.map { it.first to builtInThemeName(it.first) } +
-            ownThemesState.map { (id, name) -> id to if (name.isNotEmpty()) txt(R.string.theme_custom_named, name) else if (id == Themes.CUSTOM) txt(R.string.theme_custom) else txt(R.string.theme_custom_named, id.removePrefix(Themes.CUSTOM)) }
-
-    val menuThemes: List<Pair<String, UiText>>
-        get() = themes.let { all -> all.take(MENU_THEMES) + all.drop(MENU_THEMES).filter { it.first == themeState } }
-
-    val removedThemes: List<Pair<String, UiText>> get() = Palette.BuiltIn.filter { it.first in removedThemesState }.map { it.first to builtInThemeName(it.first) }
-
-    fun themeName(id: String): String? = ownThemesState.firstOrNull { it.first == id }?.second?.ifEmpty { null }
-
-    fun palette(id: String): Palette = Themes.palette(context, id, systemDarkState)
-
-    val themeLabel: UiText get() = themes.firstOrNull { it.first == themeState }?.second ?: builtInThemeName(Themes.DEFAULT)
-
-    private fun builtInThemeName(id: String) = when (id) {
-        "Daylight" -> txt(R.string.theme_daylight)
-        "LightGreen" -> txt(R.string.theme_light_green)
-        "Dark" -> txt(R.string.theme_dark)
-        else -> txt(R.string.theme_light)
-    }
-
-    fun importTheme(text: String) = saveTheme(text, null)
-
-    fun saveTheme(text: String, replace: String?) {
-        val id = Themes.import(context, text, replace)
-        ownThemesState = Themes.own(context)
-        theme = id
-    }
-
-    fun deleteTheme(id: String) {
-        if (!Themes.canDelete(id)) return
-        if (themeState == id) theme = Themes.SYSTEM
-        if (Themes.isOwn(id)) {
-            Themes.delete(context, id)
-            ownThemesState = Themes.own(context)
-        } else keepRemoved(removedThemesState + id)
-    }
-
-    fun restoreTheme(id: String) = keepRemoved(removedThemesState - id)
-
-    private fun keepRemoved(ids: Set<String>) {
-        removedThemesState = ids
-        prefs.edit().putString("removedThemes", ids.joinToString(",").ifEmpty { null }).apply()
-    }
-
     private var savedSizesState by mutableStateOf(SavedSizes.decode(prefs.getString("savedSizes", null)))
     private var savedCurvesState by mutableStateOf(SavedCurves.decode(prefs.getString("savedCurves", null)))
     private var toolOrderState by mutableStateOf(app.absentmotion.ui.home.toolOrder(prefs.getString("toolOrder", null)?.split(',').orEmpty()))
@@ -667,11 +542,6 @@ class AppSettings(internal val context: Context) {
         get() = prefs.getInt("templateHints", 0)
         set(value) { prefs.edit().putInt("templateHints", value).apply() }
 
-    var lookChosen: Boolean
-        get() = prefs.getBoolean("lookChosen", false) || themeState != Themes.DEFAULT && themeState != Themes.SYSTEM
-        set(value) { prefs.edit().putBoolean("lookChosen", value).apply() }
-
-
     var scrimCloses: Boolean
         get() = app.absentmotion.ui.theme.Scrims.closes
         set(value) { androidx.compose.runtime.snapshots.Snapshot.global { app.absentmotion.ui.theme.Scrims.closes = value }; prefs.edit().putBoolean("scrimCloses", value).apply() }
@@ -729,7 +599,6 @@ class AppSettings(internal val context: Context) {
         fun lighterPreview(context: Context): Boolean = context.getSharedPreferences("settings", Context.MODE_PRIVATE).let { prefs ->
             if (prefs.contains(LIGHTER_PREVIEW)) prefs.getBoolean(LIGHTER_PREVIEW, false) else app.absentmotion.platform.weakComputer()
         }
-        private const val MENU_THEMES = 6
         val LAYER_DURATIONS = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 45, 60)
         fun vibrates(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("trimLimitVibration", true)
     }

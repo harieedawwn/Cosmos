@@ -488,16 +488,6 @@ object ThemeFade {
 }
 
 @Composable
-fun FollowSystemTheme(settings: app.absentmotion.library.AppSettings) {
-    if (settings.theme != Themes.SYSTEM) return
-    val dark = app.absentmotion.platform.systemDarkLive()
-    LaunchedEffect(dark) {
-        while (ThemeFade.busy) kotlinx.coroutines.delay(500)
-        if (settings.systemDark != dark) ThemeFade.change { settings.systemDark = dark }
-    }
-}
-
-@Composable
 fun ThemeFadeHost(content: @Composable () -> Unit) {
     androidx.compose.runtime.DisposableEffect(Unit) {
         ThemeFade.hosted = true

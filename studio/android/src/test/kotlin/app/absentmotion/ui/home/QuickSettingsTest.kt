@@ -5,19 +5,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickSettingsTest {
-    @Test fun nothingSavedShowsTheDefaultsWithTheTheme() {
+    @Test fun nothingSavedShowsTheDefaults() {
         assertEquals(QuickDefault, quickSettings(null))
-        assertTrue("theme" in quickSettings(null))
+        assertTrue("language" in quickSettings(null))
     }
 
     @Test fun savedOrderIsKeptBehindTheAppCard() {
-        assertEquals(listOf("app", "font", "about", "theme"), quickSettings(listOf("font", " about", "unknown", "theme", "font")))
+        assertEquals(listOf("app", "font", "about", "language"), quickSettings(listOf("font", " about", "unknown", "language", "font")))
         assertEquals(listOf("app"), quickSettings(listOf("")))
     }
 
     @Test fun theAppCardCannotBeRemovedOrMoved() {
         assertEquals(QuickDefault, quickSettings(QuickDefault - "app"))
-        assertEquals(listOf("app", "about", "theme"), quickSettings(listOf("about", "app", "theme")))
+        assertEquals(listOf("app", "about", "language"), quickSettings(listOf("about", "app", "language")))
         val shown = QuickDefault - "app"
         assertEquals(listOf("app", "crash") + (shown - "crash"), quickSettings(movedToolOrder(shown, shown.indexOf("crash"), 0)))
     }

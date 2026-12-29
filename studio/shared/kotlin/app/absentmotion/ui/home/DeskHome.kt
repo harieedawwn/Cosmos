@@ -227,7 +227,6 @@ internal fun DeskHome(
     }
 
     Box(Modifier.fillMaxSize().background(Am.HomeBg).toolBackdrop()) {
-        HomePicture(settings)
         Column(Modifier.fillMaxSize()) {
             DeskHeader(section, { section = it; folders.open = null; if (it == DeskSection.Templates) selected = null; if (it != DeskSection.Tools) customizingTools = false }, search, { search = it }, templates = section == DeskSection.Templates, newProject, import, onSettings, settings, onImportLink)
             Box(Modifier.weight(1f).fillMaxWidth().then(drop), Alignment.TopCenter) {
@@ -828,40 +827,4 @@ private fun DeskRename(title: String, onDone: (String) -> Unit, onDismiss: () ->
             DeskButton(stringResource(R.string.done), done, primary = true, minWidth = 92.dp)
         }
     }
-}
-
-private var homePictureCache: Pair<java.io.File, ImageBitmap>? = null
-
-@Composable
-internal fun rememberHomePicture(settings: AppSettings): ImageBitmap? {
-    val file = settings.homePicture
-    val resolver = LocalContext.current.contentResolver
-    val picture = remember(file) { mutableStateOf(homePictureCache?.takeIf { it.first == file }?.second) }
-    LaunchedEffect(file) {
-        if (file == null) homePictureCache = null
-        if (file == null || picture.value != null) return@LaunchedEffect
-        picture.value = withContext(Dispatchers.IO) { app.absentmotion.media.decodePicture(resolver, android.net.Uri.fromFile(file), 2560)?.asImageBitmap() }
-            ?.also { homePictureCache = file to it }
-    }
-    return picture.value
-}
-
-@Composable
-internal fun Modifier.timelineBack(settings: AppSettings): Modifier {
-    val picture = if (settings.timelinePicture) rememberHomePicture(settings) else null
-    val alpha = settings.homePictureOpacity / 100f
-    val plain = background(Am.TimelineBg)
-    return if (picture == null) plain else plain.drawBehind {
-        val scale = maxOf(size.width / picture.width, size.height / picture.height)
-        val w = (size.width / scale).toInt().coerceIn(1, picture.width)
-        val h = (size.height / scale).toInt().coerceIn(1, picture.height)
-        drawImage(picture, androidx.compose.ui.unit.IntOffset((picture.width - w) / 2, (picture.height - h) / 2), androidx.compose.ui.unit.IntSize(w, h),
-            androidx.compose.ui.unit.IntOffset.Zero, androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()), alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-    }
-}
-
-@Composable
-internal fun HomePicture(settings: AppSettings) {
-    val picture = rememberHomePicture(settings) ?: return
-    Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = settings.homePictureOpacity / 100f, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
 }

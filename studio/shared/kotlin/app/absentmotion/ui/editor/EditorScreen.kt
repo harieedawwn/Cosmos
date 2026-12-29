@@ -1,7 +1,6 @@
 package app.absentmotion.ui.editor
 
 import app.absentmotion.desk.wheel
-import app.absentmotion.ui.home.timelineBack
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import app.absentmotion.ui.AppDialog
@@ -413,7 +412,7 @@ private fun PhoneEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: 
                 }
             }
             val bottom: @Composable (Modifier) -> Unit = { modifier ->
-                Box(modifier.onFocusChanged { below = it.hasFocus }.enterFade(skip = shown).timelineBack(state.settings).verticalScroll(scroll, enabled = lower < wanted)) {
+                Box(modifier.onFocusChanged { below = it.hasFocus }.enterFade(skip = shown).background(Am.TimelineBg).verticalScroll(scroll, enabled = lower < wanted)) {
                     Box(Modifier.fillMaxWidth().height(wanted)) {
                         Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
                         LowerPanels(state, addLibrary)

@@ -494,7 +494,7 @@ data class Palette(
 }
 
 object Am {
-    var palette: Palette by globalState { mutableStateOf(Palette.AbsentMotion) }
+    var palette: Palette by globalState { mutableStateOf(Palette.Dark) }
 
     val editorIsLight: Boolean get() = palette.TopBar.luminance() > 0.5f
     val homeIsLight: Boolean get() = palette.HomeBg.luminance() > 0.5f

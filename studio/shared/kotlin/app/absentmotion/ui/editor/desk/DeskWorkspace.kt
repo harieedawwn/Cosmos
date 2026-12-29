@@ -1,6 +1,5 @@
 package app.absentmotion.ui.editor
 
-import app.absentmotion.ui.home.timelineBack
 import app.absentmotion.desk.Shortcut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -174,7 +173,7 @@ private fun DeskWorkspaceBody(state: EditorState, onExit: () -> Unit, library: A
                 }
             }
             DeskDivider(false, DividerDrag({ timelineHeight.value }, { TimelineMinDp }, { maxHeight.value * .6f }, -1) { timelineFraction = (it / maxHeight.value).coerceIn(.1f, .6f) })
-            Timeline(state, Modifier.fillMaxWidth().height(timelineHeight).then(if (state.settings.timelinePicture) Modifier.timelineBack(state.settings) else Modifier).stillLayer(state, movesInPlayback = true))
+            Timeline(state, Modifier.fillMaxWidth().height(timelineHeight).background(Am.TimelineBg).stillLayer(state, movesInPlayback = true))
         }
         app.absentmotion.platform.BackHandler(!both && state.drawing !is PointMode && (soloLibrary || soloInspector)) { if (soloInspector) soloInspector = false else soloLibrary = false }
         DeskDropGhost { rootOrigin }

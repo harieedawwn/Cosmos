@@ -72,8 +72,6 @@ import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.Toast
 import app.absentmotion.platform.Uri
 import app.absentmotion.platform.rememberDocumentPicker
-import app.absentmotion.ui.theme.ThemeError
-import app.absentmotion.ui.theme.Themes
 import app.absentmotion.i18n.text
 import app.absentmotion.i18n.txt
 import androidx.compose.ui.text.font.FontWeight
@@ -86,10 +84,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import app.absentmotion.library.AppSettings
 import app.absentmotion.library.PreviewQuality
-import app.absentmotion.ui.theme.Accents
 import app.absentmotion.ui.theme.Am
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import app.absentmotion.ui.editor.panels.ThinSwitch
 import app.absentmotion.R
@@ -178,8 +174,6 @@ internal fun QuickItem(id: String, settings: AppSettings, onAdvanced: () -> Unit
             )
         }
         "crash" -> LinkRow(stringResource(R.string.crash_logs)) { onOpen(id) }
-        "theme" -> QuickCard { ThemeRow(settings) }
-        "accent" -> QuickCard { AccentRow(settings) }
         "font" -> QuickCard { FontRow(settings) }
         "duration" -> QuickCard { DurationRow(settings) }
         "vibration" -> QuickCard { SwitchRow(stringResource(R.string.settings_vibration), settings.vibration, enabled = true) { settings.vibration = it } }
@@ -187,8 +181,8 @@ internal fun QuickItem(id: String, settings: AppSettings, onAdvanced: () -> Unit
     }
 }
 
-internal val QuickDefault = listOf("app", "advanced", "theme", "language", "about", "report", "discord", "crash")
-internal val QuickAll = QuickDefault + listOf("accent", "font", "duration", "vibration", "transition")
+internal val QuickDefault = listOf("app", "advanced", "language", "about", "report", "discord", "crash")
+internal val QuickAll = QuickDefault + listOf("font", "duration", "vibration", "transition")
 
 internal fun quickSettings(saved: List<String>?): List<String> = saved?.let { (listOf("app") + it.map(String::trim)).filter { id -> id in QuickAll }.distinct() } ?: QuickDefault
 
@@ -196,13 +190,11 @@ internal fun quickSettings(saved: List<String>?): List<String> = saved?.let { (l
 internal fun quickLabel(id: String): String = when (id) {
     "app" -> "Cosmos"
     "advanced" -> stringResource(R.string.settings_advanced_open)
-    "theme" -> stringResource(R.string.theme_select)
     "language" -> stringResource(R.string.settings_language)
     "about" -> stringResource(R.string.settings_about)
     "report" -> stringResource(R.string.settings_report_issue) + " · " + stringResource(R.string.settings_suggest_feature)
     "discord" -> stringResource(R.string.join_discord)
     "crash" -> stringResource(R.string.crash_logs)
-    "accent" -> stringResource(R.string.settings_theme_color)
     "font" -> stringResource(R.string.settings_app_font)
     "duration" -> stringResource(R.string.new_layer_length)
     "vibration" -> stringResource(R.string.settings_vibration)
@@ -255,14 +247,6 @@ internal fun CustomizationRows(settings: AppSettings) {
 
 @Composable
 internal fun CustomizationAppearanceRows(settings: AppSettings) {
-    ThemeRow(settings)
-    if (DESK) {
-        Divider(16.dp)
-        HomePictureRows(settings)
-    }
-    Divider(16.dp)
-    AccentRow(settings)
-    Divider(16.dp)
     FontRow(settings)
 }
 
@@ -294,8 +278,6 @@ internal fun CustomizationBehaviorRows(settings: AppSettings) {
     if (!DESK) {
         Divider(16.dp)
         ExportCustomizeRow(settings)
-        Divider(16.dp)
-        HomePictureRows(settings)
     }
 }
 
@@ -896,84 +878,7 @@ private fun DurationRow(settings: AppSettings) {
 }
 
 @Composable
-private fun ThemeRow(settings: AppSettings) {
-    val context = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    var making by remember { mutableStateOf(false) }
-    var browsing by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val picker = rememberDocumentPicker { uri ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val text = withContext(Dispatchers.IO) { readThemeText(context, uri) }
-                    settings.importTheme(text)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    val message = (e as? ThemeError)?.text?.resolve(context) ?: context.getString(R.string.settings_theme_read_failed)
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-    }
-    PickerRow(R.string.theme_select) { wide ->
-        PickerBox(settings.themeLabel.text(), null, open, { open = true }, { open = false }, wide, 407.dp) {
-            for ((id, label) in settings.menuThemes) ThemeItem(label.text(), id == settings.theme) { open = false; if (id != settings.theme) app.absentmotion.ui.theme.ThemeFade.change { settings.theme = id } }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(ListLineColor))
-            ThemeItem(stringResource(R.string.settings_import_theme), false) { open = false; picker.launch() }
-            ThemeItem(stringResource(R.string.theme_create), false) { open = false; making = true }
-            ThemeItem(stringResource(R.string.home_more), false) { open = false; browsing = true }
-        }
-    }
-    if (browsing) ThemesPage(settings, { picker.launch() }) { browsing = false }
-    if (making) ThemeMaker(settings) { making = false }
-}
-
-@Composable
-private fun HomePictureRows(settings: AppSettings) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val picker = app.absentmotion.platform.rememberMediaPicker(imageOnly = true) { uri ->
-        if (uri != null) scope.launch {
-            val name = withContext(Dispatchers.IO) { settings.copyHomePicture(uri) }
-            if (name != null) settings.chooseHomePicture(name)
-            else Toast.makeText(context, context.getString(R.string.settings_theme_read_failed), Toast.LENGTH_LONG).show()
-        }
-    }
-    val chosen = settings.homePicture != null
-    val picture = rememberHomePicture(settings)
-    val shape = RoundedCornerShape(10.dp)
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 15.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SettingLabel(R.string.settings_home_picture, Modifier.weight(1f))
-        if (chosen) DeskButton(stringResource(R.string.added_effect_remove), { settings.chooseHomePicture(null) }, Modifier.padding(end = 8.dp), height = 34.dp)
-        Box(
-            Modifier.size(190.dp, if (chosen) 107.dp else 34.dp).clip(shape).background(Am.Card).border(1.dp, Am.HomeLine, shape).deskPress(10.dp)
-                .clickable(role = androidx.compose.ui.semantics.Role.Button) { picker.launch() },
-            Alignment.Center,
-        ) {
-            if (picture != null) androidx.compose.foundation.Image(picture, stringResource(R.string.settings_home_picture), Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            else if (!chosen) Text(stringResource(R.string.tools_convert_pick), color = Am.Navy, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    if (chosen) Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-        SettingLabel(R.string.draw_opacity, Modifier.weight(1f))
-        app.absentmotion.ui.editor.panels.ThinSlider(
-            settings.homePictureOpacity / 100f, { settings.homePictureOpacity = kotlin.math.round(it * 100).toInt() }, Modifier.width(146.dp),
-            active = Am.HomeAccent, inactive = Am.SwitchOff,
-        )
-        app.absentmotion.ui.editor.panels.TypedValue(app.absentmotion.editor.KeypadField(stringResource(R.string.draw_opacity), settings.homePictureOpacity.toFloat(), "%", 0f, 100f), Modifier.width(44.dp),
-            onDone = { settings.homePictureOpacity = kotlin.math.round(it).toInt() }) {
-            Text("${settings.homePictureOpacity}%", Modifier.fillMaxWidth(), color = Am.HomeMid, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1)
-        }
-    }
-    if (chosen && !DESK) SwitchRow(stringResource(R.string.settings_timeline_picture), settings.timelinePicture, enabled = true) { settings.timelinePicture = it }
-}
-
-private val AccentNames = listOf(R.string.accent_blue, R.string.accent_green, R.string.accent_purple, R.string.accent_pink)
-
-@Composable
-private fun PickerBox(label: String, swatch: Color?, open: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit, wide: Boolean = false, menuHeight: androidx.compose.ui.unit.Dp = 327.dp, items: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun PickerBox(label: String, open: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit, wide: Boolean = false, menuHeight: androidx.compose.ui.unit.Dp = 327.dp, items: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     val height = if (DESK) 34.dp else 37.dp
     Box(if (wide) Modifier.fillMaxWidth().height(height) else Modifier.size(if (DESK) 190.dp else 150.dp, height)) {
@@ -981,7 +886,6 @@ private fun PickerBox(label: String, swatch: Color?, open: Boolean, onOpen: () -
             Modifier.fillMaxSize().clip(shape).background(Am.Card).deskPress(10.dp).clickable(onClick = onOpen).padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (swatch != null) Box(Modifier.padding(end = 8.dp).size(16.dp).clip(RoundedCornerShape(50)).background(swatch))
             Text(label, Modifier.weight(1f), color = Am.Navy, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.Navy)
         }
@@ -1008,41 +912,6 @@ private fun SettingLabel(@StringRes label: Int, modifier: Modifier) =
         autoSize = app.absentmotion.ui.theme.WholeWords(9f, if (DESK) 14f else 12f))
 
 @Composable
-private fun AccentRow(settings: AppSettings) {
-    var open by remember { mutableStateOf(false) }
-    var picking by remember { mutableStateOf(false) }
-    val current = settings.accent
-    val preset = Accents.Presets.indexOf(current)
-    val ownColour = remember(settings.theme, settings.systemDark) { settings.themeAccent }
-    val label = when {
-        current == null -> stringResource(R.string.accent_default)
-        preset >= 0 -> stringResource(AccentNames[preset])
-        else -> stringResource(R.string.accent_custom)
-    }
-    fun choose(value: Int?) { open = false; if (value != settings.accent) app.absentmotion.ui.theme.ThemeFade.change { settings.accent = value } }
-    PickerRow(R.string.settings_theme_color) { wide ->
-        PickerBox(label, current?.let(::Color) ?: ownColour, open, { open = true }, { open = false }, wide) {
-            ThemeItem(stringResource(R.string.accent_default), current == null, ownColour) { choose(null) }
-            Accents.Presets.forEachIndexed { i, colour -> ThemeItem(stringResource(AccentNames[i]), current == colour, Color(colour)) { choose(colour) } }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(ListLineColor))
-            ThemeItem(stringResource(R.string.accent_custom), current != null && preset < 0, current?.takeIf { preset < 0 }?.let(::Color)) { open = false; picking = true }
-        }
-    }
-    if (picking) AccentPicker(settings, current ?: ownColour.toArgb()) { picking = false }
-}
-
-@Composable
-private fun AccentPicker(settings: AppSettings, start: Int, onClose: () -> Unit) {
-    var latest by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-    val request = remember { app.absentmotion.editor.FullColor(start) { c, drag -> val v = c or 0xFF000000.toInt(); latest = v; if (drag) settings.showAccent(v) else settings.accent = v } }
-    val keep = { latest?.let { settings.accent = it } }
-    val close = { keep(); onClose() }
-    androidx.compose.ui.window.Dialog(close, app.absentmotion.platform.sheetDialogProperties()) {
-        app.absentmotion.ui.editor.PhoneScreen(onDismiss = close, title = stringResource(R.string.color), onConfirm = close) { app.absentmotion.ui.editor.panels.FullColorPicker(settings, request, close, { keep() }) }
-    }
-}
-
-@Composable
 private fun FontRow(settings: AppSettings) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
@@ -1052,7 +921,7 @@ private fun FontRow(settings: AppSettings) {
     val label = current?.let { name -> fonts.firstOrNull { it.xml == name }?.let(::fontLabel) } ?: stringResource(R.string.ui_font_default)
     fun choose(value: String?) { open = false; settings.uiFont = value }
     PickerRow(R.string.settings_app_font) { wide ->
-        PickerBox(label, null, open, { open = true }, { open = false }, wide) {
+        PickerBox(label, open, { open = true }, { open = false }, wide) {
             ThemeItem(stringResource(R.string.ui_font_default), current == null) { choose(null) }
             Box(Modifier.fillMaxWidth().height(1.dp).background(ListLineColor))
             for (font in fonts) ThemeItem(fontLabel(font), font.xml == current) { choose(font.xml) }
@@ -1063,29 +932,11 @@ private fun FontRow(settings: AppSettings) {
 internal fun fontLabel(font: app.absentmotion.fonts.FontName): String = if (font.source == "imported") font.label else font.family
 
 @Composable
-private fun ThemeItem(label: String, chosen: Boolean, swatch: Color?, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 40.dp).background(if (chosen) ChosenRow else Color.Transparent).deskPress().clickable(onClick = onClick).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.padding(end = 10.dp).size(18.dp).clip(RoundedCornerShape(50)).then(if (swatch != null) Modifier.background(swatch) else Modifier.border(1.dp, Am.OnNavy.copy(alpha = 0.5f), RoundedCornerShape(50))))
-        Text(label, color = Am.OnNavy, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
 private fun ThemeItem(label: String, chosen: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().heightIn(min = 40.dp).background(if (chosen) ChosenRow else Color.Transparent).deskPress().clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) { Text(label, color = Am.OnNavy, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-}
-
-internal fun readThemeText(context: Context, uri: Uri): String {
-    val stream: java.io.InputStream? = try { context.contentResolver.openInputStream(uri) } catch (e: Exception) { null }
-    val bytes = stream?.use { it.readAtMost(Themes.MAX_BYTES + 1) } ?: throw ThemeError(txt(R.string.settings_theme_open_failed))
-    if (bytes.size > Themes.MAX_BYTES) throw ThemeError(txt(R.string.settings_theme_not_theme_file))
-    return String(bytes, Charsets.UTF_8)
 }
 
 @Composable

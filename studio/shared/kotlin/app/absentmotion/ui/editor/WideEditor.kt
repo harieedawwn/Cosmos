@@ -1,6 +1,5 @@
 package app.absentmotion.ui.editor
 
-import app.absentmotion.ui.home.timelineBack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -148,7 +147,7 @@ internal fun WideEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: 
                 if (!state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), compact = true)
                 LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
             }
-            Box(Modifier.onFocusChanged { below = it.hasFocus }.fillMaxWidth().height(timeline).timelineBack(state.settings)) {
+            Box(Modifier.onFocusChanged { below = it.hasFocus }.fillMaxWidth().height(timeline).background(Am.TimelineBg)) {
                 Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
                 if (!side) LowerPanels(state, addLibrary, transitionHere = false)
             }
@@ -313,7 +312,7 @@ private fun RailEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: A
                         }
                         LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
                     }
-                    Box(Modifier.fillMaxWidth().height(actualTimeline).timelineBack(state.settings)) {
+                    Box(Modifier.fillMaxWidth().height(actualTimeline).background(Am.TimelineBg)) {
                         Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
                     }
                 }
