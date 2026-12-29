@@ -153,6 +153,7 @@ fun Timeline(
     cosmosSide: app.absentmotion.ui.theme.CosmosSide? = null,
     cosmosPanelOpen: Boolean = false,
     onLayerNameTap: ((Long, Offset) -> Unit)? = null,
+    onClipHold: ((Long, Offset) -> Unit)? = null,
 ) {
     app.absentmotion.ui.cosmos.cosmosRecompCounter?.invoke("tracks")
     val staticPictures = LocalTimelineStaticPictures.current
@@ -172,6 +173,7 @@ fun Timeline(
     if (cosmosSide != null) view.cosmosSide = cosmosSide
     view.cosmosPanelOpen = cosmosPanelOpen
     view.onLayerNameTap = onLayerNameTap
+    view.onClipHold = onClipHold
     view.cosmosStaticPictures = staticPictures
     val measurer = rememberTextMeasurer(cacheSize = if (false) 128 else 64)
     val font = androidx.compose.material3.LocalTextStyle.current.fontFamily
@@ -203,7 +205,7 @@ fun Timeline(
                 view.finishWheelScrub()
             })
             .onSizeChanged { view.resizeViewport(it) }
-            .then(if (false) Modifier.onGloballyPositioned { view.coordinates = it } else Modifier)
+            .then(if (view.cosmosMode) Modifier.onGloballyPositioned { view.coordinates = it } else Modifier)
             .pointerInput(view) { sideButtons(view) }
             .pointerInput(view) {
                 if (false) desktopTimelineGestures(view, focus)

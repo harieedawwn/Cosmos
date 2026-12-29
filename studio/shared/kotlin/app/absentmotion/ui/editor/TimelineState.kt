@@ -74,8 +74,18 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     var cosmosSide by mutableStateOf(app.absentmotion.ui.theme.CosmosSide.Edit)
     var cosmosPanelOpen by mutableStateOf(false)
     var onLayerNameTap: ((Long, Offset) -> Unit)? = null
+    var onClipHold: ((Long, Offset) -> Unit)? = null
     var cosmosStaticPictures: Map<Long, StripPicture> = emptyMap()
     val rowLabelBounds = HashMap<Long, Rect>()
+    var mainLiftList: List<Layer> = emptyList()
+    var mainLiftIds: Set<Long> = emptySet()
+    var mainLiftFromIdx: Int = -1
+    var mainLiftTargetIdx by mutableIntStateOf(-1)
+    var mainLiftDx by mutableFloatStateOf(0f)
+    var mainLiftOffsets by mutableStateOf<Map<Long, Float>>(emptyMap())
+    private var trimIsMain = false
+    private var trimMainIds: Set<Long> = emptySet()
+    private var trimMediaMs = Int.MAX_VALUE
     val scale = density.density
     private val Dp.px get() = value * scale
     private val decay = splineBasedDecay<Float>(density)
@@ -279,6 +289,31 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     private fun landTracks(commit: Boolean, drag: Drag?) {
         val held = heldTracks ?: return
         val lift = drag == Drag.Lift
+        if (lift && mainLiftList.isNotEmpty()) {
+            val id = liftId ?: 0L
+            val fromIdx = mainLiftFromIdx
+            val targetIdx = mainLiftTargetIdx
+            val ids = mainLiftIds
+            val moved = moveArmed
+            mainLiftList = emptyList()
+            mainLiftIds = emptySet()
+            mainLiftFromIdx = -1
+            mainLiftTargetIdx = -1
+            mainLiftDx = 0f
+            mainLiftOffsets = emptyMap()
+            heldTracks = null
+            if (commit && moved && targetIdx >= 0 && targetIdx != fromIdx) {
+                state.edit(MOVE_EDIT) { app.absentmotion.editor.MainTrack.move(it, id, targetIdx, mainIds = ids) }
+            }
+            return
+        }
+        if (!lift && trimIsMain) {
+            trimIsMain = false
+            trimMainIds = emptySet()
+            trimMediaMs = Int.MAX_VALUE
+            heldTracks = null
+            return
+        }
         val id = if (lift) liftId ?: 0L else dragId
         val from = held.rowOf(id) ?: 0
         val carried = (liftTop - rowTop(from)) / rowH
@@ -1018,6 +1053,22 @@ internal class TimelineView(val state: EditorState, density: Density, private va
                 timingId = layer?.id
                 snapTargets = sceneSnapTargets(state.scene, trimGroup.map { it.id }.toSet() + hit.id, state.playheadFrame)
                 heldTracks = tracks
+                if (cosmosMode && cosmosSide == app.absentmotion.ui.theme.CosmosSide.Edit && trimGroup.isEmpty() && layer != null) {
+                    val mainClips = app.absentmotion.editor.MainTrack.clips(state.scene)
+                    if (mainClips.any { it.id == layer.id }) {
+                        trimIsMain = true
+                        trimMainIds = mainClips.mapTo(HashSet()) { it.id }
+                        trimMediaMs = layer.mediaFill?.let { state.scene.media(it.uri)?.duration?.div(1000L)?.toInt() } ?: Int.MAX_VALUE
+                    } else {
+                        trimIsMain = false
+                        trimMainIds = emptySet()
+                        trimMediaMs = Int.MAX_VALUE
+                    }
+                } else {
+                    trimIsMain = false
+                    trimMainIds = emptySet()
+                    trimMediaMs = Int.MAX_VALUE
+                }
                 if (hit.start) Drag.TrimStart else Drag.TrimEnd
             }
             hit is Hit.Handle && !state.lookOnly -> {
@@ -1170,8 +1221,26 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         val base = trimBase ?: return
         val from = trimScene ?: return
         val snap = snapNear(edgeMs)
+        val targetMs = snap?.let { TimelineMath.frameTimeMs(it, fps) } ?: edgeMs
+        if (trimIsMain) {
+            val targetFrame = TimelineMath.nearestFrame(targetMs, fps)
+            val key = if (start) "trim-start" else "trim-end"
+            val next = if (start) {
+                app.absentmotion.editor.MainTrack.trimStart(from, base.id, targetFrame, trimMediaMs, trimMainIds)
+            } else {
+                app.absentmotion.editor.MainTrack.trimEnd(from, base.id, targetFrame, trimMediaMs, trimMainIds)
+            }
+            if (next.node !== shown.node) state.edit(key) { next }
+            val updated = next.layer(base.id)
+            val limited = updated != null && (if (start) abs(updated.startTime - from.frameStart(targetFrame)) > 1000 / fps else abs(updated.endTime - from.frameEnd(targetFrame)) > 1000 / fps)
+            val hits = if (limited) mapOf(base.id to start) else emptyMap()
+            if (hits.isNotEmpty() && limits.isEmpty()) onTick()
+            limits = hits
+            showSnap(snap.takeUnless { limited }, targetFrame)
+            return
+        }
         val bases = listOf(base) + trimGroup
-        val trims = TimelineMath.trimmedEdges(from, base, trimGroup, start, snap?.let { TimelineMath.frameTimeMs(it, fps) } ?: edgeMs)
+        val trims = TimelineMath.trimmedEdges(from, base, trimGroup, start, targetMs)
         val changed = bases.indices.filter { i -> shown.layer(bases[i].id)?.let { trims[i].time != if (start) it.startTime else it.endTime } == true }
         if (changed.isNotEmpty()) state.edit(if (start) "trim-start" else "trim-end") { s -> changed.fold(s) { acc, i -> acc.withClip(bases[i].id, trims[i].layer, from) } }
         val hits = bases.indices.filter { trims[it].limited }.associate { bases[it].id to start }
@@ -1336,6 +1405,24 @@ internal class TimelineView(val state: EditorState, density: Density, private va
             timingId = id
         }
         heldTracks = tracks
+        if (cosmosMode && cosmosSide == app.absentmotion.ui.theme.CosmosSide.Edit && liftMoves && moveGroup.isEmpty()) {
+            val mainClips = app.absentmotion.editor.MainTrack.clips(state.scene)
+            val fromIdx = mainClips.indexOfFirst { it.id == id }
+            if (fromIdx >= 0) {
+                mainLiftList = mainClips
+                mainLiftIds = mainClips.mapTo(HashSet()) { it.id }
+                mainLiftFromIdx = fromIdx
+                mainLiftTargetIdx = fromIdx
+                mainLiftDx = 0f
+                mainLiftOffsets = emptyMap()
+            } else {
+                mainLiftList = emptyList()
+                mainLiftIds = emptySet()
+            }
+        } else {
+            mainLiftList = emptyList()
+            mainLiftIds = emptySet()
+        }
         liftRow = row
         liftStartX = at.x
         liftJob?.cancel()
@@ -1363,6 +1450,25 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         if (liftMoves) {
             if (abs(at.x - liftStartX) > liftSlop) moveArmed = true
             if (moveArmed) {
+                if (mainLiftList.isNotEmpty()) {
+                    val id = liftId ?: return
+                    val moving = mainLiftList.getOrNull(mainLiftFromIdx) ?: return
+                    val time = timeScale()
+                    mainLiftDx = at.x - liftStartX
+                    val centerX = (time.x(moving.startTime.toFloat()) + time.x(moving.endTime + 1f)) / 2f + mainLiftDx
+                    val others = mainLiftList.filter { it.id != id }
+                    val targetIdx = others.count { other ->
+                        val otherCenter = (time.x(other.startTime.toFloat()) + time.x(other.endTime + 1f)) / 2f
+                        centerX > otherCenter
+                    }
+                    if (targetIdx != mainLiftTargetIdx) {
+                        mainLiftTargetIdx = targetIdx
+                        mainLiftOffsets = app.absentmotion.editor.MainTrack.previewOffsetsMs(mainLiftList, id, targetIdx, state.scene)
+                        onTick()
+                    }
+                    liftUpdate()
+                    return
+                }
                 moveDx = at.x - liftStartX
                 moveApply()
                 autoEdge(at, Drag.Lift, Offset(liftStartX, liftStart))

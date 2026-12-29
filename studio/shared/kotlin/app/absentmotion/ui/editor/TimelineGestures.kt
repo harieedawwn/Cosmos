@@ -331,7 +331,12 @@ internal suspend fun PointerInputScope.timelineGestures(view: TimelineView, onLo
     } finally {
         if (lifted && held && drag == null && mark != null) view.markEdit = mark
         if (lifted && (drag == null && !held || drag == Drag.Lift && hit is Hit.Bar && !view.liftMoved)) {
-            if (dismissing) view.dismissAddMenu() else if (drag == Drag.Lift && hit is Hit.Bar && view.tracks != null && !MultiSelect.active && view.state.sourcePick == null) view.holdPick(hit.id) else view.tap(hit)
+            if (dismissing) view.dismissAddMenu()
+            else if (drag == Drag.Lift && hit is Hit.Bar && view.cosmosMode && view.cosmosSide == app.absentmotion.ui.theme.CosmosSide.Edit && view.onClipHold != null) {
+                val rootAt = view.coordinates?.localToRoot(finger) ?: finger
+                view.onClipHold?.invoke(hit.id, rootAt)
+            } else if (drag == Drag.Lift && hit is Hit.Bar && view.tracks != null && !MultiSelect.active && view.state.sourcePick == null) view.holdPick(hit.id)
+            else view.tap(hit)
         }
         view.endDrag(drag, if (lifted) tracker.calculateVelocity() else Velocity.Zero, lifted)
     }

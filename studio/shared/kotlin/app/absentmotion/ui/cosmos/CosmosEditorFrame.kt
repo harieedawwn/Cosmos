@@ -28,16 +28,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.PointMode
-import app.absentmotion.editor.addText
 import app.absentmotion.editor.deleteSelected
+import app.absentmotion.editor.deselectLayer
+import app.absentmotion.editor.extractAudio
+import app.absentmotion.editor.split
 import app.absentmotion.model.cutAt
 import app.absentmotion.ui.editor.AddLibrary
 import app.absentmotion.ui.editor.AddPopup
@@ -108,6 +110,16 @@ internal fun CosmosEditorFrame(
     }
     val headerTop = maxOf(34.dp, statusTop + 4.dp)
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val aiScope = androidx.compose.runtime.rememberCoroutineScope()
+    val petalAi = remember(state, context, aiScope) { app.absentmotion.ai.AiTools(context.applicationContext, state, aiScope) }
+    val splitLabel = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_split)
+    val speedLabel = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_speed)
+    val extractLabel = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_extract)
+    val cutoutLabel = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_cutout)
+    val deleteLabel = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_delete)
+    val effectLabel = androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_petal_effect)
+
     CompositionLocalProvider(LocalCosmosSide provides side, LocalCosmosEditor provides cosmos) {
         BoxWithConstraints(
             Modifier
@@ -156,13 +168,15 @@ internal fun CosmosEditorFrame(
                 ) {
                     Column(Modifier.fillMaxSize()) {
                         Spacer(Modifier.height(CosmosPreviewToTransportGap))
-                        CosmosTransportBar(
-                            state = state,
-                            side = side,
-                            onOpenCopyPaste = { cosmos.copyPasteOpen = true },
-                            onTogglePreviewMode = { state.previewPanelOpen = !state.previewPanelOpen },
-                            modifier = Modifier.stillLayer(state),
-                        )
+                        Box(Modifier.graphicsLayer { alpha = if (cosmos.panelOpen) 0f else 1f }) {
+                            CosmosTransportBar(
+                                state = state,
+                                side = side,
+                                onOpenCopyPaste = { cosmos.copyPasteOpen = true },
+                                onTogglePreviewMode = { state.previewPanelOpen = !state.previewPanelOpen },
+                                modifier = Modifier.stillLayer(state),
+                            )
+                        }
                         Spacer(Modifier.height(CosmosTransportToTimelineGap))
                         Timeline(
                             state = state,
@@ -170,6 +184,42 @@ internal fun CosmosEditorFrame(
                             cosmosSide = side,
                             cosmosPanelOpen = cosmos.panelOpen,
                             onLayerNameTap = { id, at -> cosmos.layerNameMenu = id to at },
+                            onClipHold = { id, rootAt ->
+                                val layer = state.scene.layer(id) ?: return@Timeline
+                                state.playing = false
+                                state.selectedId = id
+                                val isMain = app.absentmotion.editor.MainTrack.contains(state.scene, id)
+                                val hasVideo = layer.mediaFill?.video == true
+                                val canSplit = state.scene.frameAt(layer.startTime) < state.frame && state.scene.frameAt(layer.endTime) > state.frame
+                                val durationSec = ((layer.endTime - layer.startTime) / 1000).coerceAtLeast(0)
+                                val petals = listOf(
+                                    CosmosPetal(CosmosPetalId.Split, splitLabel, enabled = canSplit) {
+                                        if (isMain) state.edit { app.absentmotion.editor.MainTrack.split(it, id, state.frame) }
+                                        else state.split()
+                                    },
+                                    CosmosPetal(CosmosPetalId.Speed, speedLabel, enabled = layer.kind != "text") {
+                                        cosmos.editSheet = CosmosEditSheet.Speed
+                                    },
+                                    CosmosPetal(CosmosPetalId.Extract, extractLabel, enabled = hasVideo) {
+                                        state.extractAudio(id)
+                                    },
+                                    CosmosPetal(CosmosPetalId.Cutout, cutoutLabel, enabled = app.absentmotion.platform.PlatformFeatures.ai && layer.mediaFill != null) {
+                                        petalAi.apply(if (hasVideo) app.absentmotion.ai.AiAction.Video else app.absentmotion.ai.AiAction.Background)
+                                    },
+                                    CosmosPetal(CosmosPetalId.Delete, deleteLabel, enabled = true) {
+                                        if (isMain) {
+                                            state.edit { app.absentmotion.editor.MainTrack.delete(it, id) }
+                                            state.deselectLayer()
+                                        } else {
+                                            state.deleteSelected()
+                                        }
+                                    },
+                                    CosmosPetal(CosmosPetalId.OpenEffect, effectLabel, enabled = true, effectLining = true) {
+                                        cosmos.switchSide(CosmosSide.Effect)
+                                    },
+                                )
+                                cosmos.petals.open(rootAt, id, formatTransportTime(durationSec), petals)
+                            },
                         )
                     }
 
@@ -211,6 +261,16 @@ internal fun CosmosEditorFrame(
             if (cosmos.copyPasteOpen) {
                 app.absentmotion.ui.editor.CopyPasteMenu(state) { cosmos.copyPasteOpen = false }
             }
+
+            CosmosPetalMenu(
+                state = cosmos.petals,
+                side = side,
+                animate = animate,
+                hapticsEnabled = state.settings.vibration,
+            )
+            app.absentmotion.ui.editor.effects.AiCutoutDialog(petalAi, state.scene)
+            app.absentmotion.ui.editor.effects.AiVideoDialog(petalAi, state.scene)
+            app.absentmotion.ui.editor.effects.AiProgressDialog(petalAi)
         }
     }
 }
@@ -227,11 +287,13 @@ private fun CosmosTrayPanelContent(
     cosmos: CosmosEditorState,
     addLibrary: AddLibrary,
 ) {
+    val closeSheet = { cosmos.editSheet = CosmosEditSheet.None; cosmos.transitionCut = null; cosmos.toolsSheetOpen = false }
     val key = when {
         state.sourcePick != null -> "pick"
         state.drawing is PointMode -> "points" to state.easingOpen
         state.addOpen -> "add" to cosmos.addInitialTab
         MultiSelect.active -> "multi"
+        cosmos.editSheet != CosmosEditSheet.None && cosmos.editSheet != CosmosEditSheet.LegacyTools -> "editSheet" to cosmos.editSheet
         state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> "volume" to state.easingOpen
         state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> "tools"
         state.selectedId != null && state.panel != EditorPanel.Tools -> state.panel to state.easingOpen
@@ -249,8 +311,47 @@ private fun CosmosTrayPanelContent(
             }
             state.addOpen -> AddPopup(state, Modifier.fillMaxSize(), addLibrary, initialTab = cosmos.addInitialTab)
             MultiSelect.active -> MultiBar(state, Modifier.fillMaxWidth().height(48.dp))
+            cosmos.editSheet == CosmosEditSheet.Cut && state.selectedId != null ->
+                CosmosCutToolRow(state, cosmos, cosmos.side, onDone = closeSheet)
+            cosmos.editSheet == CosmosEditSheet.Sound ->
+                CosmosSoundToolRow(state, cosmos, cosmos.side, onDone = closeSheet)
+            cosmos.editSheet == CosmosEditSheet.Text ->
+                CosmosTextToolRow(state, cosmos, cosmos.side, onDone = closeSheet)
+            cosmos.editSheet == CosmosEditSheet.Color && state.selectedId != null ->
+                CosmosColorPanel(state, cosmos.side, onDone = closeSheet)
+            cosmos.editSheet == CosmosEditSheet.Volume && state.selectedId != null ->
+                CosmosVolumePanel(
+                    state,
+                    cosmos.side,
+                    onOpenBeatCut = { cosmos.editSheet = CosmosEditSheet.BeatCut },
+                    onDone = closeSheet,
+                )
+            cosmos.editSheet == CosmosEditSheet.Speed && state.selectedId != null ->
+                CosmosSpeedPanel(state, cosmos.side, onDone = closeSheet)
+            cosmos.editSheet == CosmosEditSheet.Transition ->
+                CosmosTransitionPanel(
+                    state,
+                    cosmos.transitionCut,
+                    cosmos.side,
+                    onOpenMore = {
+                        cosmos.transitionCuts = cosmos.transitionCut?.let { listOf(it) }
+                        closeSheet()
+                    },
+                    onDone = closeSheet,
+                )
+            cosmos.editSheet == CosmosEditSheet.BeatCut ->
+                CosmosBeatCutPanel(state, cosmos.side, onDone = closeSheet)
             state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> key(state.selectedId) {
-                PhoneFit(Modifier.fillMaxSize()) { VolumePanel(state, Modifier.fillMaxSize()) }
+                if (cosmos.side == CosmosSide.Edit) {
+                    CosmosVolumePanel(
+                        state,
+                        cosmos.side,
+                        onOpenBeatCut = { state.volumeOpen = false; cosmos.editSheet = CosmosEditSheet.BeatCut },
+                        onDone = { state.volumeOpen = false },
+                    )
+                } else {
+                    PhoneFit(Modifier.fillMaxSize()) { VolumePanel(state, Modifier.fillMaxSize()) }
+                }
             }
             state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> {
                 Column(Modifier.fillMaxSize()) {
@@ -259,7 +360,11 @@ private fun CosmosTrayPanelContent(
                 }
             }
             state.selectedId != null && state.panel != EditorPanel.Tools -> {
-                PhoneFit(Modifier.fillMaxSize()) { LayerPanel(state, Modifier.fillMaxSize()) }
+                if (cosmos.side == CosmosSide.Edit && state.panel == EditorPanel.Speed) {
+                    CosmosSpeedPanel(state, cosmos.side, onDone = { state.panel = EditorPanel.Tools })
+                } else {
+                    PhoneFit(Modifier.fillMaxSize()) { LayerPanel(state, Modifier.fillMaxSize()) }
+                }
             }
         }
     }
@@ -306,55 +411,26 @@ private fun CosmosLayerToolsBar(state: EditorState, cosmos: CosmosEditorState) {
 }
 
 private fun handleEditTrayTool(state: EditorState, cosmos: CosmosEditorState, tool: EditTrayTool) {
+    state.playing = false
+    state.volumeOpen = false
+    state.panel = EditorPanel.Tools
+    cosmos.toolsSheetOpen = false
     when (tool) {
         EditTrayTool.Cut -> {
-            if (cosmos.ensureSelectedLayer()) {
-                state.volumeOpen = false
-                state.panel = EditorPanel.Tools
-                cosmos.toolsSheetOpen = true
-            } else {
-                cosmos.openAddTab(1)
-            }
+            if (cosmos.ensureSelectedLayer()) cosmos.editSheet = CosmosEditSheet.Cut
+            else cosmos.openAddTab(1)
         }
-        EditTrayTool.Sound -> {
-            if (state.selectedLayer?.soundUri != null) {
-                state.volumeOpen = true
-                state.panel = EditorPanel.Tools
-                cosmos.toolsSheetOpen = true
-            } else {
-                cosmos.openAddTab(2)
-            }
-        }
-        EditTrayTool.Text -> {
-            if (state.selectedLayer?.kind == "text") {
-                state.panel = EditorPanel.EditText
-            } else {
-                state.addText()
-            }
-        }
+        EditTrayTool.Sound -> cosmos.editSheet = CosmosEditSheet.Sound
+        EditTrayTool.Text -> cosmos.editSheet = CosmosEditSheet.Text
         EditTrayTool.Layer -> cosmos.openAddTab(1)
         EditTrayTool.Color -> {
-            if (cosmos.ensureSelectedLayer()) {
-                state.volumeOpen = false
-                cosmos.toolsSheetOpen = false
-                state.panel = EditorPanel.ColorFill
-            } else {
-                cosmos.openAddTab(1)
-            }
+            if (cosmos.ensureSelectedLayer()) cosmos.editSheet = CosmosEditSheet.Color
+            else cosmos.openAddTab(1)
         }
         EditTrayTool.Transition -> {
             val cut = state.scene.cutAt(state.timeMs)
-            if (cut != null) {
-                state.playing = false
-                cosmos.transitionCuts = listOf(cut.first.id to cut.second.id)
-            } else if (cosmos.ensureSelectedLayer()) {
-                state.volumeOpen = false
-                cosmos.toolsSheetOpen = false
-                state.effectIndex = -1
-                state.panel = EditorPanel.Effects
-            } else {
-                cosmos.openAddTab(1)
-            }
+            cosmos.transitionCut = cut?.let { it.first.id to it.second.id }
+            cosmos.editSheet = CosmosEditSheet.Transition
         }
     }
 }

@@ -69,10 +69,18 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
     fun paint(row: Int, layer: Layer) {
         val live = layer.id == state.selectedId || view.tracks != null && layer.timingLocked
         if (part == RowPart.Moving && live) return
-        val rowTime = view.timeFor(layer.id, time)
+        val baseRowTime = view.timeFor(layer.id, time)
+        val mainLifting = cosmos && view.mainLiftList.isNotEmpty()
+        val slidePx = when {
+            !mainLifting -> 0f
+            layer.id == view.liftId -> view.mainLiftDx
+            else -> (view.mainLiftOffsets[layer.id] ?: 0f) * baseRowTime.pxPerMs
+        }
+        val rowTime = if (slidePx != 0f) baseRowTime.slid(slidePx) else baseRowTime
         val barH = if (cosmos) view.rowBarHeight(row) else TrackHeight.toPx()
+        val drawnTop = if (mainLifting && layer.id == view.liftId) view.shownTop(row, layer.id) - 4.dp.toPx() else view.shownTop(row, layer.id)
         if (part != RowPart.Live || live) drawRow(
-            layer, layer.id == state.selectedId, view.shownTop(row, layer.id), rowTime, stripe, measurer, styles,
+            layer, layer.id == state.selectedId, drawnTop, rowTime, stripe, measurer, styles,
             if (layer.hidden) eyeOff else eye, locks.of(layer), outline, state.scene,
             if (part == RowPart.All || part == RowPart.Live) state.frame else -1,
             pictures[layer.id], view.keyFrames(layer), appear, view.keyFrame.takeIf { layer.id == view.keyId },
@@ -176,13 +184,16 @@ private fun DrawScope.drawTracks(view: TimelineView, tracks: TimelineTracks, tim
     for (id in lifted) {
         val row = tracks.rowOf(id) ?: continue
         val layer = state.scene.layer(id) ?: continue
-        val top = view.shownTop(row, id)
+        val mainLifting = cosmos && view.mainLiftList.isNotEmpty()
+        val slidePx = if (mainLifting) view.mainLiftDx else 0f
+        val top = view.shownTop(row, id) - if (mainLifting) 4.dp.toPx() else 0f
         val rowBarH = view.rowBarHeight(row)
-        val left = time.x(layer.startTime.toFloat())
-        val right = time.x(layer.endTime + 1f)
-        if (!cosmos) {
-            val step = LiftShadowStep.toPx()
-            for (i in 1..4) drawRoundRect(Color.Black, Offset(left - i * step, top + inset - i * step + step), Size(right - left + 2 * i * step, rowBarH - 2 * inset + 2 * i * step), CornerRadius(BarRadius.toPx() + i * step), alpha = LIFT_SHADOW_ALPHA * view.liftAmount)
+        val left = time.x(layer.startTime.toFloat()) + slidePx
+        val right = time.x(layer.endTime + 1f) + slidePx
+        val step = LiftShadowStep.toPx()
+        val r = if (cosmos) CosmosBarRadius.toPx() else BarRadius.toPx()
+        if (!cosmos || mainLifting) {
+            for (i in 1..3) drawRoundRect(Color.Black, Offset(left - i * step, top + inset - i * step + step), Size(right - left + 2 * i * step, rowBarH - 2 * inset + 2 * i * step), CornerRadius(r + i * step), alpha = LIFT_SHADOW_ALPHA * view.liftAmount)
         }
         paint(row, layer)
     }

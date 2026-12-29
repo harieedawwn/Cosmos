@@ -139,7 +139,7 @@ internal suspend fun <T> EditorState.addEach(items: List<T>, add: suspend (T) ->
             scene.layers.mapNotNullTo(fresh) { layer -> layer.id.takeIf { it !in before } }
         }
     } finally { addingMedia = false }
-    if (items.size > 1 && project.tracksTimeline) edit { it.inARow(fresh) }
+    if (items.size > 1 && (project.tracksTimeline || project.mainTrack)) edit { it.inARow(fresh) }
 }
 
 internal suspend fun EditorState.addSounds(context: Context, uris: List<Uri>) {

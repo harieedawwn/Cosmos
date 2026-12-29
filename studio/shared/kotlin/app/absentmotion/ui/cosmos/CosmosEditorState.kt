@@ -57,6 +57,15 @@ internal class CosmosEditorState(
     /** Optional copy/paste menu opened from transport/tray. */
     var copyPasteOpen by mutableStateOf(false)
 
+    /** Active Edit-side second-row or value panel inside the 300dp silk tray. */
+    var editSheet by mutableStateOf(CosmosEditSheet.None)
+
+    /** Selected cut pair for CosmosTransitionPanel (`aId to bId`), or null when not on a cut. */
+    var transitionCut by mutableStateOf<Pair<Long, Long>?>(null)
+
+    /** Six-petal radial menu opened by holding a clip in Edit mode. */
+    val petals = CosmosPetalMenuState()
+
     /** True when the silk tray is expanded to hold an active panel (300..312 dp). */
     val panelOpen: Boolean
         get() = when {
@@ -64,6 +73,8 @@ internal class CosmosEditorState(
             state.drawing is app.absentmotion.editor.PointMode -> true
             state.addOpen -> true
             MultiSelect.active -> true
+            editSheet == CosmosEditSheet.Sound || editSheet == CosmosEditSheet.Text || editSheet == CosmosEditSheet.Transition || editSheet == CosmosEditSheet.BeatCut -> true
+            state.selectedId != null && editSheet != CosmosEditSheet.None -> true
             state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> true
             state.selectedId != null && state.panel != EditorPanel.Tools -> true
             state.selectedId != null && toolsSheetOpen -> true
@@ -74,6 +85,9 @@ internal class CosmosEditorState(
         if (side == next) return
         side = next
         layerNameMenu = null
+        petals.close()
+        editSheet = CosmosEditSheet.None
+        transitionCut = null
         CosmosSideStore.save(context, state.projectId, next)
     }
 
@@ -104,17 +118,25 @@ internal class CosmosEditorState(
     fun openAddTab(tab: Int) {
         state.playing = false
         toolsSheetOpen = false
+        editSheet = CosmosEditSheet.None
         addInitialTab = tab
         state.addOpen = true
     }
 
     fun closePanel(): Boolean {
+        if (petals.isOpen) { petals.close(); return true }
         if (layerNameMenu != null) { layerNameMenu = null; return true }
         if (transitionCuts != null) { transitionCuts = null; return true }
         if (projectSettingsOpen) { projectSettingsOpen = false; return true }
         if (parentMenuOpen) { parentMenuOpen = false; return true }
         if (fullLayerMenuOpen) { fullLayerMenuOpen = false; return true }
         if (copyPasteOpen) { copyPasteOpen = false; return true }
+        if (editSheet != CosmosEditSheet.None) {
+            editSheet = CosmosEditSheet.None
+            transitionCut = null
+            toolsSheetOpen = false
+            return true
+        }
         if (state.volumeOpen) { state.volumeOpen = false; return true }
         if (state.addOpen) { state.addOpen = false; return true }
         if (state.panel != EditorPanel.Tools) {
