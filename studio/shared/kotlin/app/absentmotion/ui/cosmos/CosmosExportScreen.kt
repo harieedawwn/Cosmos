@@ -295,7 +295,7 @@ internal fun CosmosExportContent(
                     }
                 }
 
-                Spacer(Modifier.height(38.dp))
+                Spacer(Modifier.height(36.dp))
 
                 Column(Modifier.fillMaxWidth().padding(horizontal = CosmosSideMargin)) {
                     val heading = when (state) {
@@ -365,7 +365,7 @@ internal fun CosmosExportContent(
                             }
                         }
                     }
-                    Spacer(Modifier.height(114.dp))
+                    Spacer(Modifier.height(112.dp))
                 }
             }
 

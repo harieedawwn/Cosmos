@@ -107,7 +107,7 @@ internal fun NewEffectSheet(
                 ) {
                     EffectAspects.forEach { aspect ->
                         val active = aspect == chosen
-                        val strokeColor = if (active) light.ink else light.line
+                        val strokeColor = if (active) light.ink else light.soft.copy(alpha = 0.40f)
                         Column(
                             Modifier
                                 .weight(1f)

@@ -145,7 +145,7 @@ internal fun CosmosPrimaryButton(
     val shape = RoundedCornerShape(25.dp)
     val bg = if (outlined) Color.Transparent else light.ink.copy(alpha = if (enabled) 1f else 0.35f)
     val fg = if (outlined) light.ink.copy(alpha = if (enabled) 1f else 0.35f) else light.onInk
-    val borderMod = if (outlined) Modifier.border(1.dp, light.line, shape) else Modifier
+    val borderMod = if (outlined) Modifier.border(1.dp, light.soft.copy(alpha = 0.35f), shape) else Modifier
     Box(
         modifier
             .height(50.dp)

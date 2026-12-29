@@ -99,17 +99,23 @@ fun CosmosHomeScreen(
     initialEffectSheet: Boolean = false,
     initialSettings: Boolean = false,
     animateSheets: Boolean = true,
+    initialProjects: List<ProjectInfo>? = null,
+    initialThumbs: Map<String, ImageBitmap> = emptyMap(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val light = Am.CosmosLight
-    var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
+    var projects by remember { mutableStateOf(initialProjects.orEmpty()) }
     var version by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(initialSettings) }
     var showEffectSheet by remember { mutableStateOf(initialEffectSheet) }
     var menuFor by remember { mutableStateOf<ProjectInfo?>(null) }
     var renameFor by remember { mutableStateOf<ProjectInfo?>(null) }
-    val thumbCache = remember { mutableStateMapOf<String, Pair<Long, ImageBitmap>>() }
+    val thumbCache = remember {
+        mutableStateMapOf<String, Pair<Long, ImageBitmap>>().apply {
+            initialThumbs.forEach { (id, bmp) -> put(id, -1L to bmp) }
+        }
+    }
 
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val replayed = remember { booleanArrayOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -126,6 +132,7 @@ fun CosmosHomeScreen(
         withContext(Dispatchers.IO) { runCatching { store.purgeTrash(context.getExternalFilesDir(null)?.resolve("ai")) } }
     }
     LaunchedEffect(version, changes) {
+        if (initialProjects != null && version == 0 && changes == 0) return@LaunchedEffect
         projects = withContext(Dispatchers.IO) {
             store.list(includeDamaged = false)
                 .filterNot { it.isElement }
@@ -235,7 +242,7 @@ fun CosmosHomeScreen(
                     text = stringResource(R.string.cosmos_effect),
                     color = light.onSilk,
                     style = CosmosType.SilkLabel,
-                    modifier = Modifier.offset(x = (190f * s).dp, y = (166f * s).dp),
+                    modifier = Modifier.offset(x = (182f * s).dp, y = (166f * s).dp),
                 )
                 Text(
                     text = stringResource(R.string.cosmos_video),
@@ -246,7 +253,6 @@ fun CosmosHomeScreen(
             }
 
             if (projects.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.cosmos_projects),
                     color = light.ink,
@@ -390,14 +396,14 @@ private fun CosmosProjectCard(
         Text(
             text = info.title,
             color = light.ink,
-            style = CosmosType.Caption,
+            style = CosmosType.Caption.copy(lineHeight = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = formatShortDuration(info.durationMs),
             color = light.soft,
-            style = CosmosType.DetailNum,
+            style = CosmosType.DetailNum.copy(lineHeight = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)),
             maxLines = 1,
         )
     }
