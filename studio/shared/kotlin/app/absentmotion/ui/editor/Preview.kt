@@ -114,7 +114,6 @@ import app.absentmotion.editor.switchLayer
 import app.absentmotion.editor.viewedCamera
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.place
-import app.absentmotion.editor.colliderOutline
 import app.absentmotion.model.effects
 import app.absentmotion.editor.withWorldLocation
 import app.absentmotion.editor.movedTogether
@@ -529,7 +528,6 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         CropOverlay(state, quad.takeUnless { state.playing }, scale, Offset(dx, dy))
         CropAutoView(state, quad.takeUnless { state.playing }, size, with(LocalDensity.current) { reserveEnd.toPx() }, touching)
         state.layerPoints?.let { points -> (model.world ?: FlatPlane.takeIf { points.scene })?.takeUnless { state.playing }?.let { LayerPointsOverlay(points, it, scale, Offset(dx, dy)) } }
-        if (state.drawing == null && !editingText) ColliderOverlay(state, scale, Offset(dx, dy))
         if (state.settings.safeZones) SafeZoneOverlay(scene.width, scene.height, scale, Offset(dx, dy))
         if (state.gizmoShown) Canvas(Modifier.fillMaxSize()) { drawGizmo(state, scale, Offset(dx, dy)) }
         if (state.spaceView != null && state.snapGuides.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawSpaceGuides(state, scale, Offset(dx, dy), if (refPx > 0f) refPx else size.width / 1080f) }
@@ -1281,7 +1279,7 @@ internal suspend fun PointerInputScope.canvasGestures(state: EditorState, view: 
     awaitEachGesture {
         var first = awaitPointerEvent(PointerEventPass.Initial)
         while (first.type != PointerEventType.Press) first = awaitPointerEvent(PointerEventPass.Initial)
-        var navigating = first.buttons.isTertiaryPressed || DrawingKeys.space && first.buttons.isPrimaryPressed
+        var navigating = first.buttons.isTertiaryPressed
         if (navigating) first.changes.forEach { it.consume() }
         val began = first.changes.first().uptimeMillis
         val origins = HashMap<PointerId, Offset>()
@@ -1339,105 +1337,6 @@ private fun inside(quad: List<Offset>, at: Offset): Boolean {
     }
     return true
 }
-
-private fun colliders(state: EditorState) = state.scene.layers.filter { state.panel == EditorPanel.SpriteController || it.id == state.selectedId }
-    .map { layer -> layer to layer.effects.filter { it["id"] == app.absentmotion.model.COLLIDER_EFFECT && it["hidden"] != "true" } }.filter { it.second.isNotEmpty() }
-
-internal fun colliderOutlines(state: EditorState): List<FloatArray> {
-    val scene = state.scene
-    val colliders = colliders(state).ifEmpty { return emptyList() }
-    val ms = state.sampleMs
-    return colliders.filter { it.first.activeAt(ms) }.flatMap { (layer, effects) -> effects.map { scene.colliderOutline(layer, it, ms) } }
-}
-
-internal fun shownColliders(state: EditorState): List<Int> {
-    if (state.panel != EditorPanel.Effects && state.panel != EditorPanel.SpriteController) return emptyList()
-    val layer = state.selected?.takeIf { !state.playing && it.activeAt(state.sampleMs) } ?: return emptyList()
-    return layer.effects.indices.filter { index ->
-        val effect = layer.effects[index]
-        effect["id"] == app.absentmotion.model.COLLIDER_EFFECT && effect["hidden"] != "true" && effect.effectProperty("fit")?.valueAt(layer.t) != "true"
-    }
-}
-
-internal fun DrawScope.drawColliders(outlines: List<FloatArray>, scale: Float, offset: Offset) {
-    for (outline in outlines) {
-        val path = androidx.compose.ui.graphics.Path()
-        for (i in 0 until outline.size / 2) {
-            val x = outline[2 * i] * scale + offset.x
-            val y = outline[2 * i + 1] * scale + offset.y
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        drawPath(path, Color.Black.copy(alpha = 0.45f), style = Stroke(3.dp.toPx()))
-        drawPath(path, Am.Gold, style = Stroke(1.5.dp.toPx()))
-    }
-}
-
-@Composable
-private fun ColliderOverlay(state: EditorState, scale: Float, offset: Offset) {
-    val chosen = state.selectedId
-    if (remember(state.scene, state.panel, chosen) { colliders(state).isEmpty() }) return
-    val ms = state.sampleMs
-    val outlines = remember(state.scene, ms, state.panel, chosen) { colliderOutlines(state) }
-    if (outlines.isEmpty()) return
-    Canvas(Modifier.fillMaxSize()) { drawColliders(outlines, scale, offset) }
-    val layer = state.selected ?: return
-    for (index in shownColliders(state)) androidx.compose.runtime.key(layer.id, index) { ColliderDots(state, layer, index, scale, offset) }
-}
-
-internal fun colliderCorners(state: EditorState, layer: Layer, index: Int, scale: Float, offset: Offset): List<Offset> {
-    val p = state.scene.place(layer, state.sampleMs)
-    val effect = layer.effects.getOrNull(index) ?: return emptyList()
-    fun number(name: String) = (effect.effectProperty(name)?.valueAt(layer.t)?.toFloatOrNull() ?: 200f).coerceAtLeast(1f) / 2f
-    val w = number("width")
-    val h = number("height")
-    val turn = Math.toRadians(p.rot.toDouble())
-    val c = kotlin.math.cos(turn).toFloat()
-    val s = kotlin.math.sin(turn).toFloat()
-    if (p.sx == 0f || p.sy == 0f || scale <= 0f) return emptyList()
-    return ColliderCorners.map { (ax, ay) ->
-        val lx = (ax * w - p.px) * p.sx
-        val ly = (ay * h - p.py) * p.sy
-        Offset((p.x + lx * c - ly * s) * scale, (p.y + lx * s + ly * c) * scale) + offset
-    }
-}
-
-internal fun dragCollider(state: EditorState, layer: Layer, index: Int, corner: Int, finger: Offset, scale: Float, offset: Offset) {
-    val (ax, ay) = ColliderCorners[corner]
-    val local = state.scene.place(layer, state.sampleMs).unplaced((finger.x - offset.x) / scale, (finger.y - offset.y) / scale)
-    state.editSelected("collider-$index") { l ->
-        l.withEffect(index) { e ->
-            fun sized(node: app.absentmotion.model.XmlNode, name: String, half: Float) =
-                node.withEffectProperty(name, "float", formatFloats(floatArrayOf((kotlin.math.abs(half) * 2).coerceIn(1f, 20000f))), l.t, l.snap)
-            (if (ax != 0) sized(e, "width", local.first) else e).let { if (ay != 0) sized(it, "height", local.second) else it }
-        }
-    }
-}
-
-@Composable
-private fun ColliderDots(state: EditorState, layer: Layer, index: Int, scale: Float, offset: Offset) {
-    val reach = 14.dp
-    colliderCorners(state, layer, index, scale, offset).forEachIndexed { corner, at ->
-        val now by rememberUpdatedState(at)
-        val held by rememberUpdatedState(layer)
-        val zoom by rememberUpdatedState(scale)
-        val shift by rememberUpdatedState(offset)
-        Box(
-            Modifier.placedAt { androidx.compose.ui.unit.IntOffset((at.x - reach.toPx()).roundToInt(), (at.y - reach.toPx()).roundToInt()) }.size(reach * 2)
-                .pointerInput(index) {
-                    var finger = Offset.Zero
-                    detectDragGestures(onDragStart = { finger = now }, onDragEnd = { state.endGesture() }, onDragCancel = { state.endGesture() }) { change, delta ->
-                        change.consume()
-                        finger += delta
-                        dragCollider(state, held, index, corner, finger, zoom, shift)
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) { Box(Modifier.size(11.dp).background(Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.CircleShape).padding(1.5.dp).background(Am.Gold, androidx.compose.foundation.shape.CircleShape)) }
-    }
-}
-
-private val ColliderCorners = listOf(-1 to -1, 0 to -1, 1 to -1, 1 to 0, 1 to 1, 0 to 1, -1 to 1, -1 to 0)
 
 @Composable
 private fun LayerPointsOverlay(points: LayerPoints, world: FloatArray, scale: Float, offset: Offset) = Canvas(Modifier.fillMaxSize()) { drawLayerPoints(points, world, scale, offset) }

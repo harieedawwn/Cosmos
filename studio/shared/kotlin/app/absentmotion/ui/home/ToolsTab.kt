@@ -180,7 +180,7 @@ internal fun ToolsCustomizeButton(onCustomize: () -> Unit, modifier: Modifier = 
                 .clickable(role = Role.Button, onClick = onCustomize),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(app.absentmotion.ui.editor.DrawingIcons.Tune, label, Modifier.size(if (PlatformFeatures.desktop) 20.dp else 24.dp), tint = Am.Navy)
+            Icon(app.absentmotion.ui.editor.PathIcons.Tune, label, Modifier.size(if (PlatformFeatures.desktop) 20.dp else 24.dp), tint = Am.Navy)
             HoldName(label)
         }
     }

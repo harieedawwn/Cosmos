@@ -44,7 +44,7 @@ import app.absentmotion.model.frameCount
 import app.absentmotion.model.frameLabels
 import app.absentmotion.model.pickedLabel
 import app.absentmotion.model.shownFrame
-import app.absentmotion.ui.editor.DrawingIcons
+import app.absentmotion.ui.editor.PathIcons
 import app.absentmotion.ui.editor.FrameThumbnail
 import app.absentmotion.ui.theme.Am
 import kotlin.math.roundToInt
@@ -67,13 +67,13 @@ internal fun FramePanel(state: EditorState, layer: Layer, modifier: Modifier = M
         val rows = maxHeight >= 113.px + 100.px + strip + 130.px
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(28.px, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Row(Modifier.padding(horizontal = 40.px), Arrangement.spacedBy(17.px, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                Step(DrawingIcons.Prev, stringResource(R.string.draw_previous_frame)) { pick(shown - 1) }
+                Step(PathIcons.Prev, stringResource(R.string.draw_previous_frame)) { pick(shown - 1) }
                 Box(
                     Modifier.width(300.px).height(113.px).clip(PanelShape).background(Am.Well)
                         .typeOnDoubleTap { state.askNumber(label, (shown + 1).toFloat(), "", 1f, count.toFloat()) { pick(it.roundToInt() - 1) } },
                     Alignment.Center,
                 ) { Text("${shown + 1} / $count", color = if (picking) Am.OnDark else Am.OnDarkDim, fontSize = 15.5.sp, maxLines = 1, softWrap = false) }
-                Step(DrawingIcons.Next, stringResource(R.string.draw_next_frame)) { pick(shown + 1) }
+                Step(PathIcons.Next, stringResource(R.string.draw_next_frame)) { pick(shown + 1) }
                 if (picking) Box(
                     Modifier.height(113.px).clip(PanelShape).background(Am.Button).clickable { state.editSelected { it.copy(node = it.node.withChild("frame", null)) } }
                         .padding(horizontal = 34.px),

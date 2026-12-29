@@ -116,7 +116,7 @@ import app.absentmotion.tools.PickedMedia
 import app.absentmotion.tools.readPicked
 import app.absentmotion.tools.saveToGallery
 import app.absentmotion.ui.editor.ChromeIcons
-import app.absentmotion.ui.editor.DrawingIcons
+import app.absentmotion.ui.editor.PathIcons
 import app.absentmotion.ui.editor.panels.ThinSlider
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
@@ -747,7 +747,7 @@ internal fun SplitPartEditor(
             EditorModePill(stringResource(R.string.draw_erase), selected = !addMode, modifier = Modifier.weight(1f)) { onAddModeChange(false) }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(DrawingIcons.SizeDot, stringResource(R.string.panel_size), Modifier.size(20.dp), tint = Am.Navy)
+            Icon(PathIcons.SizeDot, stringResource(R.string.panel_size), Modifier.size(20.dp), tint = Am.Navy)
             Spacer(Modifier.width(10.dp))
             ThinSlider(
                 value = brushSize,

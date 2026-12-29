@@ -404,8 +404,6 @@ HSPLapp/absentmotion/ui/editor/CropOverlayKt*;->**(**)**
 Lapp/absentmotion/ui/editor/CropOverlayKt*;
 HSPLapp/absentmotion/ui/editor/Drag*;->**(**)**
 Lapp/absentmotion/ui/editor/Drag*;
-HSPLapp/absentmotion/ui/editor/DrawingEditorKt*;->**(**)**
-Lapp/absentmotion/ui/editor/DrawingEditorKt*;
 HSPLapp/absentmotion/ui/editor/EditorScreenKt*;->**(**)**
 Lapp/absentmotion/ui/editor/EditorScreenKt*;
 HSPLapp/absentmotion/ui/editor/EditorTopBarKt*;->**(**)**

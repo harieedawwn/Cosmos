@@ -170,13 +170,11 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
     }
     val screen = when {
         !wide && state.panel == EditorPanel.EditText && state.selectedId?.let { state.scene.layer(it) }?.kind == "text" -> "text"
-        state.drawing != null && state.drawing !is app.absentmotion.editor.PointMode -> "drawing"
         else -> "editor"
     }
     FadeOver(screen, { app.absentmotion.platform.previewPicture(state) }) {
         when (it) {
             "text" -> TextEditor(state)
-            "drawing" -> DrawingEditor(state)
             else -> EditorMain(state, onExit)
         }
     }

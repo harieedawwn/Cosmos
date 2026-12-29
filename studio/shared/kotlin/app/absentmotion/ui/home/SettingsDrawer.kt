@@ -1,9 +1,6 @@
 package app.absentmotion.ui.home
 
-import app.absentmotion.media.MODEL_HIGH_DETAIL_BUDGET
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.media.MODEL_TRIANGLE_BUDGET
-import app.absentmotion.media.triangles
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.statusBars
@@ -443,10 +440,6 @@ internal fun PreviewCopyRows(settings: AppSettings) {
 
 @Composable
 internal fun PlaybackAdvancedRows(settings: AppSettings) {
-    SwitchRow(stringResource(R.string.settings_model_detail), settings.highDetailModels, enabled = true) { settings.highDetailModels = it }
-    Text(stringResource(R.string.settings_model_detail_note, triangles(MODEL_HIGH_DETAIL_BUDGET), triangles(MODEL_TRIANGLE_BUDGET)), Modifier.padding(horizontal = 10.dp),
-        color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp)
-    Divider(10.dp)
     if (app.absentmotion.platform.PlatformFeatures.graphicsChoice) {
         val now = stringResource(R.string.settings_graphics_note, if (app.absentmotion.Tier.openGl) "OpenGL" else "Vulkan")
         ChoicesBlock(R.string.settings_graphics, note = {

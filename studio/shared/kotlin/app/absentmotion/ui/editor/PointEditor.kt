@@ -1,5 +1,10 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.editor.openEasing
+import app.absentmotion.editor.shapeKeyFrames
+import app.absentmotion.editor.toggleShapeKey
+import kotlinx.coroutines.flow.collectLatest
+
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -325,12 +330,12 @@ internal fun PointPanel(state: EditorState, mode: PointMode) {
             PanelButton(ChromeIcons.Back, stringResource(R.string.topbar_back), Modifier.weight(1f)) { state.leaveDrawing() }
             val closable = contour?.canToggleClosed == true
             Box(Modifier.weight(1f).fillMaxWidth().alpha(if (closable) 1f else DimAlpha).clickable(enabled = closable) { state.toggleClosed(mode) }, Alignment.Center) {
-                Icon(if (contour?.closed == true) DrawingIcons.PathOpen else DrawingIcons.PathClosed, stringResource(if (contour?.closed == true) R.string.a11y_open_path else R.string.a11y_close_path), Modifier.size(24.dp), tint = Am.OnDark)
+                Icon(if (contour?.closed == true) PathIcons.PathOpen else PathIcons.PathClosed, stringResource(if (contour?.closed == true) R.string.a11y_open_path else R.string.a11y_close_path), Modifier.size(24.dp), tint = Am.OnDark)
                 HoldName(stringResource(if (contour?.closed == true) R.string.a11y_open_path else R.string.a11y_close_path))
             }
             val curvable = knot != null && mode.handle != Handle.Add
             Box(Modifier.weight(1f).fillMaxWidth().alpha(if (curvable) 1f else DimAlpha).clickable(enabled = curvable) { state.toggleCurve(mode) }, Alignment.Center) {
-                Icon(if (knot?.sharp != false) DrawingIcons.VertexCurved else DrawingIcons.VertexSharp, stringResource(if (knot?.sharp != false) R.string.a11y_curved_point else R.string.a11y_sharp_point), Modifier.size(28.dp), tint = Am.OnDark)
+                Icon(if (knot?.sharp != false) PathIcons.VertexCurved else PathIcons.VertexSharp, stringResource(if (knot?.sharp != false) R.string.a11y_curved_point else R.string.a11y_sharp_point), Modifier.size(28.dp), tint = Am.OnDark)
                 HoldName(stringResource(if (knot?.sharp != false) R.string.a11y_curved_point else R.string.a11y_sharp_point))
             }
             val adding = mode.handle == Handle.Add
@@ -338,7 +343,7 @@ internal fun PointPanel(state: EditorState, mode: PointMode) {
             Box(Modifier.weight(1f).fillMaxWidth().alpha(if (usable) 1f else DimAlpha).clickable(enabled = usable) {
                 if (adding) state.placePoint(mode) else state.deletePoint(mode)
             }, Alignment.Center) {
-                Icon(if (adding) DrawingIcons.AddPoint else DrawingIcons.DeletePoint, stringResource(if (adding) R.string.a11y_add_point else R.string.a11y_delete_point), Modifier.size(24.dp), tint = Am.OnDark)
+                Icon(if (adding) PathIcons.AddPoint else PathIcons.DeletePoint, stringResource(if (adding) R.string.a11y_add_point else R.string.a11y_delete_point), Modifier.size(24.dp), tint = Am.OnDark)
                 HoldName(stringResource(if (adding) R.string.a11y_add_point else R.string.a11y_delete_point))
             }
         }
@@ -377,9 +382,9 @@ private fun Trackpad(state: EditorState, mode: PointMode, contour: Contour?, mod
             LockButton(stringResource(R.string.point_distance), mode.distanceLock && mode.angleLock, bothHandles && mode.angleLock, true) { mode.distanceLock = !mode.distanceLock }
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).fillMaxWidth().padding(horizontal = 30.dp), verticalAlignment = Alignment.CenterVertically) {
-            ContourArrow(DrawingIcons.Prev, stringResource(R.string.point_contour, mode.contour.toString()), mode.contour > 0) { state.gotoContour(mode, -1) }
+            ContourArrow(PathIcons.Prev, stringResource(R.string.point_contour, mode.contour.toString()), mode.contour > 0) { state.gotoContour(mode, -1) }
             Text(stringResource(R.string.point_contour, (mode.contour + 1).toString()), Modifier.weight(1f), color = Guide, fontSize = 13.sp, textAlign = TextAlign.Center)
-            ContourArrow(DrawingIcons.Next, stringResource(R.string.point_contour, (mode.contour + 2).toString()), true) { state.gotoContour(mode, 1) }
+            ContourArrow(PathIcons.Next, stringResource(R.string.point_contour, (mode.contour + 2).toString()), true) { state.gotoContour(mode, 1) }
         }
     }
 }
@@ -500,7 +505,59 @@ private fun HandleChip(present: Boolean, selected: Boolean, label: String, onCli
 private fun PlusCell(selected: Boolean, onClick: () -> Unit) {
     val add = stringResource(R.string.a11y_add_point)
     Box(Modifier.fillMaxWidth().height(26.dp).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = add }, Alignment.Center) {
-        Icon(DrawingIcons.AddPoint, null, Modifier.size(18.dp), tint = animatedColor(if (selected) Am.Accent else Am.Faint))
+        Icon(PathIcons.AddPoint, null, Modifier.size(18.dp), tint = animatedColor(if (selected) Am.Accent else Am.Faint))
         HoldName(add)
     }
 }
+
+@Composable
+internal fun PointSession(state: EditorState) {
+    val mode = state.drawing as? PointMode ?: return
+    androidx.compose.runtime.LaunchedEffect(mode.layerId) { state.playing = false }
+    val gone = state.scene.layer(mode.layerId) == null
+    androidx.compose.runtime.LaunchedEffect(gone) { if (gone) state.drawing = null }
+    androidx.compose.runtime.DisposableEffect(mode) { onDispose { state.endGesture() } }
+    androidx.compose.runtime.LaunchedEffect(mode, state.scene, state.cameraMode) {
+        androidx.compose.runtime.snapshotFlow { state.timeMs to state.spaceView }.collectLatest { (timeMs, space) ->
+            mode.seen = state.engine.layerMatrix(mode.layerId, timeMs, space)
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(mode, state.selectedId) { if (state.selectedId != mode.layerId) state.leaveDrawing() }
+}
+
+@Composable
+internal fun PointTopBar(state: EditorState, mode: PointMode, modifier: Modifier) {
+    val cell = Modifier.width(40.dp).fillMaxHeight()
+    val layer = state.scene.layer(mode.layerId)
+    val first = layer?.let { state.scene.firstShownFrame(it.startTime) } ?: 0
+    val last = layer?.let { state.scene.lastShownFrame(it.endTime) } ?: 0
+    val keys = state.shapeKeyFrames(mode)
+    val on = state.frame in keys
+    Row(modifier.background(Am.Button), verticalAlignment = Alignment.CenterVertically) {
+        TopButton(ChromeIcons.Back, stringResource(R.string.draw_back), Am.Button, cell) { state.leaveDrawing() }
+        Text(
+            stringResource(R.string.draw_title_edit_points),
+            Modifier.weight(1f), color = Am.OnDark, fontSize = 15.sp, maxLines = 1,
+        )
+        BarButton(ChromeIcons.SkipBack, stringResource(R.string.draw_previous_shape_keyframe), cell, enabled = keys.any { it < state.frame }) {
+            keys.lastOrNull { it < state.frame }?.let { if (first <= last) state.frame = it.coerceIn(first, last) }
+        }
+        BarButton(ChromeIcons.SkipForward, stringResource(R.string.draw_next_shape_keyframe), cell, enabled = keys.any { it > state.frame }) {
+            keys.firstOrNull { it > state.frame }?.let { if (first <= last) state.frame = it.coerceIn(first, last) }
+        }
+        Box(cell.clickable { state.toggleShapeKey(mode) }, Alignment.Center) {
+            Icon(if (on) PanelIcons.KeyframeRemove else PanelIcons.Keyframe, stringResource(if (on) R.string.draw_remove_shape_keyframe else R.string.draw_add_shape_keyframe),
+                Modifier.size(26.dp), tint = if (keys.isNotEmpty()) Am.Accent else Am.OnDark)
+            HoldName(stringResource(if (on) R.string.draw_remove_shape_keyframe else R.string.draw_add_shape_keyframe))
+        }
+        val easingDesc = stringResource(R.string.a11y_easing)
+        Box(cell.clickable {
+            if (state.easingOpen) state.easingOpen = false
+            else state.selected?.let { state.openEasing(it, app.absentmotion.model.PathRef) }
+        }, Alignment.Center) {
+            Icon(PanelIcons.Easing, easingDesc, Modifier.size(22.dp), tint = if (state.easingOpen) Am.Accent else Am.OnDark)
+            HoldName(easingDesc)
+        }
+    }
+}
+

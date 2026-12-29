@@ -141,8 +141,10 @@ import app.absentmotion.ui.HoldName
 internal val LocalBlockedCategory = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
 internal val LocalLayerKind = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
 
+private val RemovedEffects = setOf("absent.bones", "absent.puppet", "absent.spritecontroller", "absent.collider2d", "absent.textphysics")
+
 internal fun EffectDefinition.usable(blocked: String?, layerKind: String? = null): Boolean =
-    available && (blocked == null || category != blocked || id in ModelEffects3d) &&
+    available && id !in RemovedEffects && (blocked == null || category != blocked || id in ModelEffects3d) &&
         (layerKind == null || id != "absent.textphysics" || layerKind == "text")
 
 internal fun blockedCategory(layer: app.absentmotion.model.Layer?): String? = if (layer?.kind == "model") "3d" else null

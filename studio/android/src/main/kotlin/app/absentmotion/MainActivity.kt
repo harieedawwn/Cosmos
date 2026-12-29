@@ -1017,7 +1017,6 @@ class MainActivity : ComponentActivity() {
         dropThumbnails()
         dropVideoThumbnails()
         dropShapeIcons()
-        app.absentmotion.ui.editor.dropBrushPreviews()
         app.absentmotion.fonts.clearTextLayoutCache()
         engine.trimMemory()
         app.absentmotion.ai.BackgroundRemoval.release()

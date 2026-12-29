@@ -104,26 +104,15 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
     LaunchedEffect(definition) { active = definition?.params?.firstOrNull { it.id == active?.id } }
     var menu by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
-    var pin by remember(layer.id, index) { mutableStateOf<String?>(null) }
-    var adding by remember(layer.id, index) { mutableStateOf(false) }
-    var pinField by remember(layer.id, index) { mutableStateOf("position") }
     val mode = effectMode(instance, definition)
     val usable = mode.usable
-    val puppet = mode.puppet
-    val rigged = mode.rigged
-    val joint = pin?.toIntOrNull()
     val pathText = mode.pathText
-    val target = effectKeyTarget(layer, index, instance, definition, mode, active, pin, pinField)
+    val target = effectKeyTarget(layer, index, instance, definition, mode, active)
     val point = active?.takeIf { it.kind == "point" && usable && !pathText }
     val adjust = remember(layer.id, index, point?.id, point?.label) { pointAdjustOf(state, index, definition, active, mode) }
-    val full = rememberPinsFull()
-    fun chooseJoint(to: Int?) { pin = to?.toString(); pinField = "position"; if (to != null) active = null }
-    val points = when {
-        puppet && instance != null -> puppetPoints(state, layer, index, instance, pin, adding, { pin = it; pinField = "position"; if (it != null) active = null }, full)
-        rigged && instance != null -> bonesPoints(state, layer, index, instance, joint, adding, ::chooseJoint, full)
-        pathText && instance != null && definition != null -> textPathPoints(state, layer, index, instance, definition, active) { active = it; pin = null }
-        else -> null
-    }
+    val points = if (pathText && instance != null && definition != null) {
+        textPathPoints(state, layer, index, instance, definition, active) { active = it }
+    } else null
     SideEffect { state.keyTarget = target; state.pointAdjust = adjust; state.layerPoints = points }
     DisposableEffect(Unit) { onDispose { state.pointAdjust = null; state.layerPoints = null } }
     if (state.easingOpen && !LocalRail.current) { EasingPanel(state, modifier); return }
@@ -153,10 +142,8 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                     val expanded = i == index
                     val itemDef = if (expanded) definition else catalog.find(effect["id"] ?: "")
                     EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = true, move = { from, to -> state.reorderEffect(layer.id, effects.size, from, to) }) {
-                        if (expanded && rigged) BonesSection(state, layer, i, effect, joint, pinField, { pinField = it; active = null }, adding, ::chooseJoint) { adding = it }
-                        if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it; pin = null }, scroll = null, effectIndex = i)
+                        if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it }, scroll = null, effectIndex = i)
                         else Text(effect["id"] ?: "", Modifier.padding(12.dp).dimmed(), color = Am.OnDark, fontSize = 14.sp)
-                        if (expanded && puppet) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
                         if (expanded && pathText) TextPathHint(state, layer, effect)
                     }
                 }
@@ -211,10 +198,8 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                     val expanded = i == index
                     val itemDef = if (expanded) definition else catalog.find(effect["id"] ?: "")
                     EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = false, move = { from, to -> state.reorderEffect(id, effects.size, from, to) }) {
-                        if (expanded && rigged) BonesSection(state, layer, i, effect, joint, pinField, { pinField = it; active = null }, adding, ::chooseJoint) { adding = it }
-                        if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it; pin = null }, scroll = null, effectIndex = i)
+                        if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it }, scroll = null, effectIndex = i)
                         else Text(effect["id"] ?: "", Modifier.padding(12.dp).dimmed(), color = Am.OnDark, fontSize = 12.sp)
-                        if (expanded && puppet) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
                         if (expanded && pathText) TextPathHint(state, layer, effect)
                     }
                 }
@@ -239,23 +224,16 @@ internal fun EffectDefinition.firstEditable(instance: XmlNode, t: Float): Effect
         ?: open.firstOrNull { it.kind != "color" && it.kind != "switch" && it.kind != "choice" }
 }
 
-internal class EffectMode(val usable: Boolean, val puppet: Boolean, val rigged: Boolean, val pathText: Boolean)
+internal class EffectMode(val usable: Boolean, val pathText: Boolean)
 
 internal fun effectMode(instance: XmlNode?, definition: EffectDefinition?): EffectMode {
-    if (instance == null || definition == null || !definition.available) return EffectMode(false, false, false, false)
-    val live = instance["hidden"] != "true"
-    return EffectMode(true, definition.id == PUPPET_ID && live, definition.id == BONES_ID && live, definition.id == TEXT_PATH_ID)
+    if (instance == null || definition == null || !definition.available) return EffectMode(false, false)
+    return EffectMode(true, definition.id == TEXT_PATH_ID)
 }
 
-internal fun effectKeyTarget(layer: Layer, index: Int, instance: XmlNode?, definition: EffectDefinition?, mode: EffectMode, active: EffectParam?, pin: String?, pinField: String): KeyTarget? {
+internal fun effectKeyTarget(layer: Layer, index: Int, instance: XmlNode?, definition: EffectDefinition?, mode: EffectMode, active: EffectParam?): KeyTarget? {
     if (instance == null) return null
-    val pinTarget = if (mode.puppet) pin?.let { name ->
-        val number = name.removePrefix("pin")
-        val prop = when (pinField) { "rotation" -> "pinRotation$number"; "scale" -> "pinScale$number"; else -> name }
-        val fallback = when (pinField) { "rotation" -> "0"; "scale" -> "1"; else -> "0,0" }
-        KeyTarget(PropRef.effect(index, prop), instance.effectProperty(prop)?.valueAt(layer.t) ?: fallback, if (pinField == "position") "vec2" else "float")
-    } else if (mode.rigged) bonesKeyTarget(index, instance, layer, pin?.toIntOrNull(), pinField) else null
-    return pinTarget ?: active?.takeIf { mode.usable && it.kind != "text" && definition?.shown(it, instance, layer.t) == true }?.let { KeyTarget(PropRef.effect(index, it.id), it.missingDefault, it.type) }
+    return active?.takeIf { mode.usable && it.kind != "text" && definition?.shown(it, instance, layer.t) == true }?.let { KeyTarget(PropRef.effect(index, it.id), it.missingDefault, it.type) }
 }
 
 internal fun pointAdjustOf(state: EditorState, index: Int, definition: EffectDefinition?, active: EffectParam?, mode: EffectMode): PointAdjust? {

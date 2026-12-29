@@ -89,9 +89,6 @@ import androidx.compose.ui.unit.sp
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.KeypadRequest
-import app.absentmotion.editor.editDrawing
-import app.absentmotion.editor.paintOnLayer
-import app.absentmotion.model.paintable
 import app.absentmotion.editor.requestPoints
 import app.absentmotion.editor.canCrop
 import android.widget.Toast
@@ -113,7 +110,6 @@ import app.absentmotion.ui.editor.panels.OpacityRef
 import app.absentmotion.ui.editor.panels.borderShadowTarget
 import app.absentmotion.ui.editor.panels.ColorFillPanel
 import app.absentmotion.ui.editor.panels.EditShapePanel
-import app.absentmotion.ui.editor.panels.ModelPanel
 import app.absentmotion.ui.editor.panels.MoveTransformPanel
 import app.absentmotion.ui.editor.panels.PanelDark
 import app.absentmotion.ui.editor.panels.keypadChar
@@ -226,8 +222,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
             else if (storage.ready { shoot() }) shoot()
         }
         val rows = toolRows(state, still, acts)
-        val posable = kind == "model" && app.absentmotion.ui.editor.panels.rememberModelFacts(still)?.bones?.isNotEmpty() == true
-        val more = moreTools(state, still, acts, posable, ai.running != null, shooting)
+        val more = moreTools(state, still, acts, ai.running != null, shooting)
         val controlsMenu: @Composable () -> Unit = {
             Presence(controls) { TransformControlsMenu(state) { basic -> controls = false; if (basic != null) state.panel = EditorPanel.MoveTransform } }
         }
@@ -274,7 +269,7 @@ internal fun railPanels(state: EditorState, layer: app.absentmotion.model.Layer?
     else -> when (layer.kind) {
         "audio" -> emptyList()
         "camera" -> listOf(CameraOptions to EditorPanel.Camera, MoveTransform to EditorPanel.MoveTransform, Effects to EditorPanel.Effects)
-        "model" -> listOf(ModelOptions to EditorPanel.Model, Blending to EditorPanel.Blending, MoveTransform to EditorPanel.MoveTransform, Effects to EditorPanel.Effects)
+        "model" -> listOf(Blending to EditorPanel.Blending, MoveTransform to EditorPanel.MoveTransform, Effects to EditorPanel.Effects)
         "light" -> listOf(LightOptions to EditorPanel.Light, MoveTransform to EditorPanel.MoveTransform)
         "nullobj" -> listOf(MoveTransform to EditorPanel.MoveTransform, Effects to EditorPanel.Effects)
         else -> listOf(ColorFill to EditorPanel.ColorFill, BorderShadow to EditorPanel.BorderShadow, Blending to EditorPanel.Blending, MoveTransform to EditorPanel.MoveTransform, Effects to EditorPanel.Effects) + listOfNotNull(when {
@@ -378,8 +373,8 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
             listOf(presets, Tile(CameraMoves) { state.playing = false; acts.cameraMoves() }),
         )
         "model" -> listOf(
-            listOf(Tile(ModelOptions) { state.panel = EditorPanel.Model }, blending),
-            listOf(transform, presets, effects),
+            listOf(blending, transform),
+            listOf(presets, effects),
         )
         "light" -> listOf(listOf(Tile(LightOptions) { state.panel = EditorPanel.Light }, transform))
         "nullobj" -> listOf(listOf(transform, presets, effects))
@@ -389,7 +384,7 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
                 kind == "embedScene" -> if (still.cutoutEdge != null) Tile(CutoutEdge) { state.panel = EditorPanel.Edge }
                     else if (still.isEditableGroup == true) Tile(EditGroup) { state.selectedId?.let(state::enterGroup) }
                     else if (still.link != null) Tile(ElementPropsButton) { acts.properties() } else null
-                kind == "drawing" -> Tile(EditDrawing) { state.editDrawing() }
+                kind == "drawing" -> null
                 drawn -> Tile(EditPoints) { state.requestPoints(enter = true) }
                 else -> Tile(EditShape) { state.panel = EditorPanel.EditShape }
             }
@@ -402,14 +397,12 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
     }
 }
 
-internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?, acts: TileActs, posable: Boolean, reversing: Boolean, shooting: Boolean): List<Tile> {
+internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?, acts: TileActs, reversing: Boolean, shooting: Boolean): List<Tile> {
     val kind = still?.kind
     val drawn = still?.let { it.shape.isEmpty() && !it.isShapeTemplate } == true
     val video = still?.mediaFill?.video == true
     return listOfNotNull(
         if (kind == "embedScene" && still.link != null && still.isEditableGroup) Tile(ElementPropsButton) { acts.properties() } else null,
-        if (kind == "model") Tile(TexturesTool) { state.panel = EditorPanel.Textures } else null,
-        if (kind == "model" && posable) Tile(PoseTool) { state.panel = EditorPanel.Pose } else null,
         if (kind == "shape" && still.isShapeTemplate == true) Tile(EditPoints) { state.requestPoints(enter = true) } else null,
         if (kind == "shape" && drawn && still.let(ShapeCatalog::paramsFor).orEmpty().isNotEmpty()) Tile(EditShape) { state.panel = EditorPanel.EditShape } else null,
         if (state.scene.depthOrder && kind in setOf("shape", "text", "drawing", "embedScene")) Tile(ThreeDLayer, active = still?.node?.get("threeD") == "true") {
@@ -422,7 +415,6 @@ internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?,
         if (video) Tile(BeatMarkersTool) { state.playing = false; state.beatMarkersOpen = true } else null,
         if (video) Tile(BeatLinkTool, active = still.beatLinks.isNotEmpty()) { state.playing = false; state.beatLinkOpen = true } else null,
         if (video) Tile(ScreenshotTool, enabled = !shooting) { state.playing = false; acts.screenshot() } else null,
-        if (still?.paintable == true) Tile(DrawOnLayer) { state.paintOnLayer() } else null,
         if (still != null && still.keyframedRefs().isNotEmpty()) Tile(LoopTool) { state.loopOpen = true } else null,
         if (kind == "text") Tile(AdjustText) { state.panel = EditorPanel.AdjustText } else null,
     )
@@ -437,11 +429,8 @@ private val EditText = Tool(R.string.layer_tool_edit_text, TextIcons.Edit, 16f)
 private val AdjustText = Tool(R.string.adjust_text, TextIcons.Adjust, 18.1f)
 private val ElementPropsButton = Tool(R.string.asset_properties, PanelIcons.EditShape, 16f)
 private val EditPoints = Tool(R.string.layer_tool_edit_points, PanelIcons.EditShape, 16f)
-private val EditDrawing = Tool(R.string.layer_tool_edit_drawing, PanelIcons.EditShape, 16f)
-private val DrawOnLayer = Tool(R.string.layer_tool_draw_on_layer, ChromeIcons.Freehand, 19.4f)
 private val CameraOptions = Tool(R.string.layer_tool_camera_options, PanelIcons.Camera, 19.4f)
 private val CameraMoves = Tool(R.string.camera_moves, PanelIcons.Animate, 19.4f)
-private val ModelOptions = Tool(R.string.layer_tool_model_options, PanelIcons.TabTilt, 19.4f)
 private val LightOptions = Tool(R.string.light_options, PanelIcons.Brightness, 19.4f)
 private val ThreeDLayer = Tool(R.string.three_d_layer, PanelIcons.TabTilt, 19.4f)
 private val Presets = Tool(R.string.presets, PanelIcons.Star, 19.4f)
@@ -458,8 +447,6 @@ private val FramePick = Tool(R.string.layer_tool_frame, app.absentmotion.ui.home
 private val CutoutEdge = Tool(R.string.cutout_edge, PanelIcons.TabBorder, 18.1f)
 private val ReverseTool = Tool(R.string.speed_reverse, PanelIcons.Reverse, 19.4f)
 private val ScreenshotTool = Tool(R.string.layer_tool_screenshot, PanelIcons.Screenshot, 19.4f)
-private val TexturesTool = Tool(R.string.model_textures, PanelIcons.Textures, 19.4f)
-private val PoseTool = Tool(R.string.model_pose, PanelIcons.Bone, 19.4f)
 
 @Composable
 private fun SmallTool(icon: ImageVector, description: String, modifier: Modifier, shape: RoundedCornerShape, enabled: Boolean = true, iconSize: Dp = 24.dp, onClick: () -> Unit = {}) {
@@ -589,15 +576,12 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
             EditorPanel.BorderShadow -> BorderShadowPanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Blending -> BlendingPanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Camera -> CameraPanel(state, layer, Modifier.fillMaxSize())
-            EditorPanel.Model -> ModelPanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Light -> LightPanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Edge -> app.absentmotion.ui.editor.panels.EdgePanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.Frame -> app.absentmotion.ui.editor.panels.FramePanel(state, layer, Modifier.fillMaxSize())
-            EditorPanel.Textures -> app.absentmotion.ui.editor.panels.TexturesPanel(state, layer, Modifier.fillMaxSize())
-            EditorPanel.Pose -> app.absentmotion.ui.editor.panels.PosePanel(state, layer, Modifier.fillMaxSize())
-            EditorPanel.SpriteController -> app.absentmotion.ui.editor.panels.SpriteControllerPanel(state, layer, Modifier.fillMaxSize())
             EditorPanel.AdjustText -> app.absentmotion.ui.editor.panels.AdjustTextPanel(state, layer, Modifier.fillMaxSize())
-            EditorPanel.Tools, EditorPanel.EditText, EditorPanel.Effects, EditorPanel.Crop -> {}
+            EditorPanel.Tools, EditorPanel.EditText, EditorPanel.Effects, EditorPanel.Crop,
+            EditorPanel.Model, EditorPanel.Textures, EditorPanel.Pose, EditorPanel.SpriteController -> {}
         }
         Box(Modifier.width(2.px).fillMaxHeight().background(PanelDark))
         if (move) Box(Modifier.align(Alignment.CenterEnd).width(2.px).fillMaxHeight().background(PanelDark))

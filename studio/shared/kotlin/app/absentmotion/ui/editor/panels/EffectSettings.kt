@@ -132,9 +132,6 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
     }
     if (definition.key == "facetrack" || definition.key == "objecttrack") FaceTrackRow(state, layer, instance, enabled, objects = definition.key == "objecttrack", effectIndex = index)
     if (definition.key == "stabilizer") StabilizerRow(state, layer, instance, enabled, effectIndex = index)
-    if (definition.key == "spritecontroller") Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
-        app.absentmotion.ui.home.AccentPill(stringResource(R.string.sprite_open_controller), Modifier.fillMaxWidth(), enabled) { state.playing = false; state.panel = app.absentmotion.editor.EditorPanel.SpriteController }
-    }
     val mix = definition.mixesPieces(instance, layer.t)
     if (mix && !false) MixPiecesRow(state, layer, enabled)
     fun raw(param: EffectParam): String =

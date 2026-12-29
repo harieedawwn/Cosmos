@@ -1,5 +1,7 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.ui.HoldName
+
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -712,9 +714,9 @@ private fun FixControls(fixer: CutoutFixer, modifier: Modifier) {
         if (!fixer.still) {
             FixChoices(FixSpan.entries.map { stringResource(it.title) to it }, view?.span ?: FixSpan.Onward, on, false) { view?.span = it; view?.keep() }
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarButton(DrawingIcons.Prev, stringResource(R.string.draw_previous_frame), Modifier.width(40.dp).fillMaxHeight(), enabled = on && fixer.index > 0) { fixer.go(fixer.index - 1) }
+                BarButton(PathIcons.Prev, stringResource(R.string.draw_previous_frame), Modifier.width(40.dp).fillMaxHeight(), enabled = on && fixer.index > 0) { fixer.go(fixer.index - 1) }
                 ThinSlider(fixer.index.toFloat(), { fixer.go(it.roundToInt()) }, Modifier.weight(1f), enabled = on && fixer.count > 1, valueRange = 0f..(fixer.count - 1).coerceAtLeast(1).toFloat())
-                BarButton(DrawingIcons.Next, stringResource(R.string.draw_next_frame), Modifier.width(40.dp).fillMaxHeight(), enabled = on && fixer.index < fixer.count - 1) { fixer.go(fixer.index + 1) }
+                BarButton(PathIcons.Next, stringResource(R.string.draw_next_frame), Modifier.width(40.dp).fillMaxHeight(), enabled = on && fixer.index < fixer.count - 1) { fixer.go(fixer.index + 1) }
                 Text("${fixer.index + 1} / ${fixer.count}", Modifier.width(76.dp), color = Am.Caption, fontSize = 12.sp, textAlign = TextAlign.End, maxLines = 1)
             }
         }
@@ -742,3 +744,36 @@ private fun <T> FixChoices(options: List<Pair<String, T>>, chosen: T, on: Boolea
 @Composable
 private fun FixLabel(text: String, width: Int) =
     Text(text, Modifier.width(width.dp).padding(end = 4.dp), color = Am.Caption, lineHeight = 1.05.em, maxLines = text.lines(), autoSize = TextAutoSize.StepBased(8.sp, 12.sp, 0.5.sp))
+
+@Composable
+private fun EdgeSwipesOff(size: androidx.compose.ui.unit.IntSize, origin: Offset) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    androidx.compose.runtime.DisposableEffect(view, size, origin) {
+        val on = android.os.Build.VERSION.SDK_INT >= 29 && size.width > 0 && size.height > 0 && view.width > 0
+        val before = if (on) view.systemGestureExclusionRects else emptyList()
+        if (on) {
+            val zone = (GestureEdges.ZONE_DP * density).toInt()
+            val limit = (GestureEdges.LIMIT_DP * density).toInt()
+            val top = origin.y.toInt().coerceAtLeast(0)
+            val height = minOf(size.height, limit)
+            val bandTop = top + (size.height - height) / 2
+            val bandBottom = bandTop + height
+            view.systemGestureExclusionRects = listOf(
+                android.graphics.Rect(0, bandTop, zone, bandBottom),
+                android.graphics.Rect((view.width - zone).coerceAtLeast(0), bandTop, view.width, bandBottom),
+            )
+        }
+        onDispose { if (on) view.systemGestureExclusionRects = before }
+    }
+}
+
+@Composable
+private fun TopButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.width(44.dp).fillMaxHeight().alpha(if (enabled) 1f else DimAlpha).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier), Alignment.Center) {
+        if (on) Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Am.Accent.copy(alpha = 0.18f)))
+        androidx.compose.material3.Icon(icon, label, Modifier.size(22.dp), tint = app.absentmotion.ui.theme.animatedColor(if (on) Am.Accent else Am.OnDark))
+        HoldName(label)
+    }
+}
+
