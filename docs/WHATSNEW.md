@@ -1,5 +1,11 @@
 # Có gì mới
 
+## 0.2.5
+- Toàn bộ panel bên Edit và Effect gom về một khuôn `ValuePanel` duy nhất (tab chữ, `< ◇ >` keyframe bên phải, vùng chỉnh cố định và dấu tích luôn nằm cùng một chỗ).
+- `Chuyển động` có `Vị trí`, `Xoay`, `Cỡ`, `Mờ` với pad đen mờ 60% chỉ còn đúng 1 chấm trắng (kéo nhạy theo tốc độ ngón, thả tay tự về giữa), thanh keyframe `#D7DCFF` phía trên khay lụa tím và dải 4 đường cong (chạm lại đường cong đang chọn để kéo tay cầm Bézier ngay tại chỗ).
+- Đưa `Shape`, `Mask`, `Blend`, `Đường nét / Viền / Bóng`, `Chữ` và `Effect` vào cùng khuôn mới; danh sách `Effect` mở sẵn 40 hiệu ứng hay dùng trong 6 nhóm (ảnh tĩnh), tìm kiếm toàn bộ hiệu ứng, hiệu ứng vừa thêm mở 2–3 thông số chính và ẩn phần còn lại sau `"Thêm"`.
+- Sửa lỗi vạch tím dưới tiêu đề `Edit / Effect` bị kẹt ở `Edit`, thêm thanh tiến độ và nút `Hủy` ngay trên clip cho `Bám theo` và `Ổn định hình`.
+
 ## 0.2.4
 - Bên Edit có main track tự đóng khe hở (`MainTrack`): chèn, xóa, cắt biên trái/phải và kéo đổi chỗ đều dồn các clip sau và mang theo chữ/lớp phía trên, mỗi thao tác đúng một bước Hoàn tác.
 - Kéo giữ clip trên main track để đổi chỗ (clip sau tự trượt nhường chỗ), hoặc chạm giữ thả ra để mở hoa 6 cánh cố định: Tách · Tốc độ · Tách tiếng · Tách nền · Xóa · Mở Effect.
