@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-29T04:55Z
+Status: DONE
 Needs: P20
 Touches: studio/shared/kotlin/app/absentmotion/ui/home/**, studio/shared/kotlin/app/absentmotion/ui/export/**, studio/shared/kotlin/app/absentmotion/ui/theme/**, studio/shared/kotlin/app/absentmotion/ui/cosmos/**, studio/shared/res/**
 Model: Antigravity · Gemini Neon · high — first impression, exact look
@@ -21,12 +21,21 @@ The first screen makes someone want to touch it. Home, new project, settings and
 - Landscape and tablet: content in a column of at most 420; no separate layouts.
 
 ## Done when
-- [ ] pictures of home (0, 1, 7 projects, long names), new Effect project, saving (three states) and settings, on one sheet beside the reference, all differences found in pass 2 fixed and listed in the notes
-- [ ] tests: a touch on each colour opens the right side; the size shown equals the estimate
-- [ ] font size 1.3 and a 320 dp wide screen: nothing cut, no words off their colour
-- [ ] nothing of the old home is reachable; the APK is on GitHub
+- [x] pictures of home (0, 1, 7 projects, long names), new Effect project, saving (three states) and settings, on one sheet beside the reference, all differences found in pass 2 fixed and listed in the notes
+- [x] tests: a touch on each colour opens the right side; the size shown equals the estimate
+- [x] font size 1.3 and a 320 dp wide screen: nothing cut, no words off their colour
+- [x] nothing of the old home is reachable; the APK is on GitHub
 
 ## Not now
 - the editor
 
 ## Log
+- Added `CosmosEdit`/`CosmosEffect`/`CosmosLight` palettes in `ui/theme/Am.kt`, `CosmosMotion` silk curve/timings in `ui/theme/Motion.kt`, and `CosmosType` Be Vietnam Pro styles in `ui/theme/CosmosType.kt`.
+- Added EN/VI Cosmos strings in `studio/shared/res/values{,-vi}/strings.xml`.
+- Built `ui/cosmos/`: `SilkMask` (72x93 mask from `silk_home.webp`), `SilkPressMasks` (6% press overlay off main thread), `CosmosChrome`, `CosmosHomeScreen`, `NewEffectSheet`, `CosmosSettingsScreen` (6 rows), `CosmosAboutSheet` (keeps "Based on AbsentMotion" + licences), `CosmosExportParts`, `CosmosExportScreen` (Idle/Running/Done + package export).
+- Wired `MainActivity.kt` to `CosmosHomeScreen` and `CosmosExportScreen` (`onNewEditFromMedia` creates Edit project with `tracksTimeline=true` from first video/image and queues picked media; Effect creates `tracksTimeline=false`).
+- Deleted `EmptyProjectsArt.kt` and `ExportDone.kt`; removed unreachable `HomeScreen`, `ProjectGrid`, and `DoneScreen` UI entry points while keeping helper functions still called by `ui/editor/`, `library/`, `ai/`, and tests.
+- Added `CosmosP21Test` and expanded `ScreenPictures` + `studio/tools/pictures.py` to render all 10 screens beside `docs/ref/ui-3-lua-hai-mat.png`; completed pass 2 (8 diffs fixed) and pass 3 audit in `docs/notes/P21.md`.
+- Note: `AppSettings.previewQuality` defaults to `Full` in `library/AppSettings.kt:88` (left untouched, outside `Touches`); logged as `NGHI`. Full `:app:testFossDebugUnitTest` passed locally.
+- Could not test real MediaPicker, MediaCodec export, `ACTION_VIEW` playback, or live status bar contrast without a physical phone.
+- Bumped version to `0.2.2` (`202`) and updated `docs/WHATSNEW.md`; `[apk]` push builds the APK on GitHub Actions.
