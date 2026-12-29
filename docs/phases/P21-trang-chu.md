@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-29T04:55Z
 Needs: P20
 Touches: studio/shared/kotlin/app/absentmotion/ui/home/**, studio/shared/kotlin/app/absentmotion/ui/export/**, studio/shared/kotlin/app/absentmotion/ui/theme/**, studio/shared/kotlin/app/absentmotion/ui/cosmos/**, studio/shared/res/**
 Model: Antigravity · Gemini Neon · high — first impression, exact look
