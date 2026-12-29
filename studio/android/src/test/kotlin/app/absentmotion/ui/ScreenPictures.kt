@@ -280,6 +280,10 @@ class ScreenPictures {
         previewFile: String,
         selectedId: Long? = null,
         openPanel: app.absentmotion.editor.EditorPanel? = null,
+        editSheet: app.absentmotion.ui.cosmos.CosmosEditSheet = app.absentmotion.ui.cosmos.CosmosEditSheet.None,
+        petalsAtDp: androidx.compose.ui.geometry.Offset? = null,
+        initialContrast: Float? = null,
+        transitionCut: Pair<Long, Long>? = null,
         frame: Int = 240,
         includeSound: Boolean = true,
         withKeyframes: Boolean = false,
@@ -313,10 +317,10 @@ class ScreenPictures {
             """.trimIndent()
         } else {
             """
-            <scene title="Sáng nay" width="$sceneW" height="$sceneH" fps="30" totalTime="16000" bgcolor="#ff121113" timeline="tracks">
-              <shape id="1" startTime="0" endTime="5200" label="Hoa vàng"/>
-              <shape id="2" startTime="5200" endTime="10800" label="Hoa hồng"/>
-              <shape id="5" startTime="10800" endTime="16000" label="Vườn"/>
+            <scene title="Sáng nay" width="$sceneW" height="$sceneH" fps="30" totalTime="16000" bgcolor="#ff121113" mainTrack="true">
+              <shape id="1" startTime="0" endTime="5199" label="Hoa vàng" fillType="color"/>
+              <shape id="2" startTime="5200" endTime="10799" label="Hoa hồng" fillType="color"/>
+              <shape id="5" startTime="10800" endTime="16000" label="Vườn" fillType="color"/>
               <text id="3" startTime="5200" endTime="9600" label="Sáng nay"/>
               $soundXml
             </scene>
@@ -327,8 +331,32 @@ class ScreenPictures {
         state.frame = frame
         state.timelineZoom = 32f
         state.selectedId = selectedId
+        if (initialContrast != null && selectedId != null) {
+            state.edit { s ->
+                s.update(selectedId) { l ->
+                    app.absentmotion.ui.cosmos.CosmosColorEffects.writeAdjust(
+                        l,
+                        app.absentmotion.ui.cosmos.CosmosColorEffects.AdjustParam.Contrast,
+                        initialContrast,
+                    )
+                }
+            }
+        }
         if (openPanel != null) state.panel = openPanel
         val cosmos = app.absentmotion.ui.cosmos.CosmosEditorState(state, context, initialSide = side)
+        cosmos.editSheet = editSheet
+        cosmos.transitionCut = transitionCut
+        if (petalsAtDp != null && selectedId != null) {
+            val petals = listOf(
+                app.absentmotion.ui.cosmos.CosmosPetal(app.absentmotion.ui.cosmos.CosmosPetalId.Split, "Tách", true) {},
+                app.absentmotion.ui.cosmos.CosmosPetal(app.absentmotion.ui.cosmos.CosmosPetalId.Speed, "Tốc độ", true) {},
+                app.absentmotion.ui.cosmos.CosmosPetal(app.absentmotion.ui.cosmos.CosmosPetalId.Extract, "Tách tiếng", false) {},
+                app.absentmotion.ui.cosmos.CosmosPetal(app.absentmotion.ui.cosmos.CosmosPetalId.Cutout, "Tách nền", true) {},
+                app.absentmotion.ui.cosmos.CosmosPetal(app.absentmotion.ui.cosmos.CosmosPetalId.Delete, "Xóa", true) {},
+                app.absentmotion.ui.cosmos.CosmosPetal(app.absentmotion.ui.cosmos.CosmosPetalId.OpenEffect, "Mở Effect", true, effectLining = true) {},
+            )
+            cosmos.petals.openAtDp(petalsAtDp, selectedId, "0:05", petals)
+        }
         val previewBmp = loadMockBitmap(previewFile)
         val f1 = loadMockBitmap("f1.jpg")
         val f2 = loadMockBitmap("f2.jpg")
@@ -407,14 +435,82 @@ class ScreenPictures {
     )
 
     @Test fun editColorPanel() = renderEditor(
-        name = "edit_panel.png",
+        name = "edit_color.png",
         side = app.absentmotion.ui.theme.CosmosSide.Edit,
         sceneW = 1080,
         sceneH = 1920,
         previewFile = "f3.jpg",
         selectedId = 2L,
-        openPanel = app.absentmotion.editor.EditorPanel.ColorFill,
+        editSheet = app.absentmotion.ui.cosmos.CosmosEditSheet.Color,
+        initialContrast = 18f,
         frame = 240,
+    )
+
+    @Test fun editChosenTools() = renderEditor(
+        name = "edit_chosen.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        editSheet = app.absentmotion.ui.cosmos.CosmosEditSheet.Cut,
+        frame = 240,
+    )
+
+    @Test fun editPetalsLeft() = renderEditor(
+        name = "edit_petals_left.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        petalsAtDp = androidx.compose.ui.geometry.Offset(24f, 600f),
+        frame = 240,
+    )
+
+    @Test fun editPetalsRight() = renderEditor(
+        name = "edit_petals_right.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        petalsAtDp = androidx.compose.ui.geometry.Offset(336f, 600f),
+        frame = 240,
+    )
+
+    @Test fun editVolumePanel() = renderEditor(
+        name = "edit_volume.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 4L,
+        editSheet = app.absentmotion.ui.cosmos.CosmosEditSheet.Volume,
+        frame = 240,
+    )
+
+    @Test fun editSpeedPanel() = renderEditor(
+        name = "edit_speed.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        editSheet = app.absentmotion.ui.cosmos.CosmosEditSheet.Speed,
+        frame = 240,
+    )
+
+    @Test fun editTransitionPanel() = renderEditor(
+        name = "edit_transition.png",
+        side = app.absentmotion.ui.theme.CosmosSide.Edit,
+        sceneW = 1080,
+        sceneH = 1920,
+        previewFile = "f3.jpg",
+        selectedId = 2L,
+        editSheet = app.absentmotion.ui.cosmos.CosmosEditSheet.Transition,
+        transitionCut = 1L to 2L,
+        frame = 156,
     )
 
     @Test fun effectIdle() = renderEditor(

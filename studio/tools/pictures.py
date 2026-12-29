@@ -83,6 +83,13 @@ def main() -> int:
     if len(editor_group) > 3:
         save_row_sheet(editor_group, pictures_dir / "sheet_editor.png", target_h=800)
 
+    p23_group = [
+        ("ref: colour", crop_ref_panel(ref, 2)),
+        *[((n.replace(".png", "")), by_name[n]) for n in ("edit_color.png", "edit_volume.png", "edit_speed.png", "edit_chosen.png", "edit_petals_left.png", "edit_petals_right.png", "edit_transition.png") if n in by_name],
+    ]
+    if len(p23_group) > 1:
+        save_row_sheet(p23_group, pictures_dir / "sheet_p23.png", target_h=800)
+
     # Full overview sheet.png combining reference strip above and rendered panels below
     ref_h = 560
     row_h = 640
