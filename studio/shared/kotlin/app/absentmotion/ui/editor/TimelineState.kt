@@ -70,15 +70,21 @@ import app.absentmotion.editor.jumpAlong
 internal class TimelineView(val state: EditorState, density: Density, private val scope: CoroutineScope) {
     var wide = false
     var rail = false
+    var cosmosMode by mutableStateOf(false)
+    var cosmosSide by mutableStateOf(app.absentmotion.ui.theme.CosmosSide.Edit)
+    var cosmosPanelOpen by mutableStateOf(false)
+    var onLayerNameTap: ((Long, Offset) -> Unit)? = null
+    var cosmosStaticPictures: Map<Long, StripPicture> = emptyMap()
+    val rowLabelBounds = HashMap<Long, Rect>()
     val scale = density.density
     private val Dp.px get() = value * scale
     private val decay = splineBasedDecay<Float>(density)
 
-    val rulerH = RulerHeight.px
+    val rulerH: Float get() = if (cosmosMode) CosmosRulerHeight.px else RulerHeight.px
     val rowH: Float get() = TrackHeight.px
     var coordinates: LayoutCoordinates? = null
     var headerDp by mutableFloatStateOf(180f)
-    val headerWidth: Float get() = if (false) headerDp * scale else HeaderWidth.px
+    val headerWidth: Float get() = if (cosmosMode) 0f else if (false) headerDp * scale else HeaderWidth.px
     private var viewStartMs by mutableFloatStateOf(0f)
     var desktopCancel by mutableStateOf(false)
     var rubber by mutableStateOf<Rect?>(null)
@@ -204,7 +210,8 @@ internal class TimelineView(val state: EditorState, density: Density, private va
 
     private var heldTracks by mutableStateOf<TimelineTracks?>(null)
     private val tracksState = derivedStateOf(referentialEqualityPolicy()) {
-        if (state.project.tracksTimeline) heldTracks?.refreshed(state.scene) ?: TimelineTracks.pack(state.scene) else null
+        val useTracks = if (cosmosMode) cosmosSide == app.absentmotion.ui.theme.CosmosSide.Edit else state.project.tracksTimeline
+        if (useTracks) heldTracks?.refreshed(state.scene) ?: TimelineTracks.pack(state.scene) else null
     }
 
     val tracks: TimelineTracks? get() = tracksState.value
@@ -617,7 +624,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     fun resizeHeader(x: Float) { headerDp = (x / scale).coerceIn(120f, 320f); refit() }
     fun nearHeaderEdge(x: Float) = x <= headerWidth && x >= headerWidth - 5.dp.px
 
-    private val covered: Boolean get() = !wide && !false && state.selectedId != null
+    private val covered: Boolean get() = if (cosmosMode) cosmosPanelOpen else (!wide && !false && state.selectedId != null)
 
     private val multiBar: Float get() = when {
         false || rail -> 0f
@@ -631,16 +638,63 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     private val rowsBottom: Float
         get() = TimelineMath.rowsBottom(size.height.toFloat(), if (covered) panelTop else null, multiBar)
 
+    fun rowBarHeight(row: Int): Float {
+        if (!cosmosMode) return rowH
+        if (cosmosSide == app.absentmotion.ui.theme.CosmosSide.Effect) return CosmosEffectRowHeight.px
+        val track = tracks?.rows?.getOrNull(row) ?: return CosmosSlimRowHeight.px
+        return if (track.layers.any { it.kind != "audio" && it.kind != "text" }) CosmosMainRowHeight.px else CosmosSlimRowHeight.px
+    }
+
+    fun rowSlotHeight(row: Int): Float = if (!cosmosMode) rowH else rowBarHeight(row) + CosmosRowGap.px
+
+    private fun totalRowsHeight(): Float {
+        if (!cosmosMode) return rowCount * rowH
+        var total = 0f
+        for (i in 0 until rowCount) total += rowSlotHeight(i)
+        return total
+    }
+
     val scroll: Float
-        get() = scrollPx.coerceIn(0f, TimelineMath.maxScroll(rowCount, rowH, rulerH, rowsBottom))
+        get() = scrollPx.coerceIn(0f, max(0f, totalRowsHeight() - (rowsBottom - rulerH)))
 
     fun layerAt(row: Int): Layer? = tracks.let { if (it == null) layers.getOrNull(layers.lastIndex - row) else it.rows.getOrNull(row)?.layers?.first() }
 
-    fun rowTop(row: Int): Float = rulerH + row * rowH - scroll
+    fun rowTop(row: Int): Float {
+        if (!cosmosMode) return rulerH + row * rowH - scroll
+        var y = rulerH - scroll
+        for (i in 0 until row) y += rowSlotHeight(i)
+        return y
+    }
 
-    private fun rowAt(y: Float): Int = floor((y - rulerH + scroll) / rowH).toInt()
+    private fun rowAt(y: Float): Int {
+        if (!cosmosMode) return floor((y - rulerH + scroll) / rowH).toInt()
+        val rel = y - rulerH + scroll
+        if (rel < 0f) return -1
+        var acc = 0f
+        for (i in 0 until rowCount) {
+            val h = rowSlotHeight(i)
+            if (rel < acc + h) return i
+            acc += h
+        }
+        return rowCount
+    }
 
-    fun visibleRows(): IntRange = TimelineMath.visibleRows(rowCount, rowH, rulerH, rowsBottom, scroll)
+    fun visibleRows(): IntRange {
+        if (!cosmosMode) return TimelineMath.visibleRows(rowCount, rowH, rulerH, rowsBottom, scroll)
+        if (rowCount == 0) return IntRange.EMPTY
+        var first = -1
+        var last = -1
+        var y = rulerH - scroll
+        for (i in 0 until rowCount) {
+            val h = rowSlotHeight(i)
+            if (y + h >= rulerH && y <= rowsBottom) {
+                if (first < 0) first = i
+                last = i
+            }
+            y += h
+        }
+        return if (first < 0) IntRange.EMPTY else first..last
+    }
 
     fun stripWindow(): StripWindow {
         val time = timeScale()
@@ -756,6 +810,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
 
     fun hitAt(at: Offset): Hit {
         if (at.y < rulerH) {
+            if (cosmosMode) return Hit.Ruler
             if (false && at.x < headerWidth) return Hit.Corner
             val origin = timeScale().originX
             if (false && origin < headerWidth) return Hit.Ruler
@@ -767,9 +822,9 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         val inTrack = tracks != null
         val layer = when {
             !inTrack -> head
-            at.x < EyeZone.px -> return Hit.Eye(head.id)
-            lockReveal > 0f && at.x < ThumbLeft.px -> return Hit.Lock(head.id)
-            at.x < headerWidth -> return Hit.Track(row)
+            !cosmosMode && at.x < EyeZone.px -> return Hit.Eye(head.id)
+            !cosmosMode && lockReveal > 0f && at.x < ThumbLeft.px -> return Hit.Lock(head.id)
+            !cosmosMode && at.x < headerWidth -> return Hit.Track(row)
             else -> trackClip(row, at.x) ?: return Hit.Empty
         }
         val time = timeScale()
@@ -781,16 +836,18 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         val zone = edgeZone(left, right)
         val startReach = zone
         val endReach = zone
+        val effectNameHit = cosmosMode && !inTrack && rowLabelBounds[layer.id]?.contains(at) == true
         return when {
-            at.x < EyeZone.px -> Hit.Eye(layer.id)
-            lockReveal > 0f && at.x < ThumbLeft.px -> Hit.Lock(layer.id)
-            at.x < headerWidth -> Hit.Header(layer.id)
+            !cosmosMode && at.x < EyeZone.px -> Hit.Eye(layer.id)
+            !cosmosMode && lockReveal > 0f && at.x < ThumbLeft.px -> Hit.Lock(layer.id)
+            !cosmosMode && at.x < headerWidth -> Hit.Header(layer.id)
             false && at.x - left in -zone..startReach -> Hit.Grip(layer.id, start = true)
             false && right - at.x in -zone..endReach -> Hit.Grip(layer.id, start = false)
             key != null -> Hit.Key(layer.id, key)
             !false && gripped && at.x in left - GripZone.px..left -> Hit.Grip(layer.id, start = true)
             !false && gripped && at.x in right..right + GripZone.px -> Hit.Grip(layer.id, start = false)
-            !false && !inTrack && !gripped && at.x >= size.width - HandleZone.px -> Hit.Handle(layer.id)
+            effectNameHit -> return Hit.LayerName(layer.id, at)
+            !cosmosMode && !false && !inTrack && !gripped && at.x >= size.width - HandleZone.px -> Hit.Handle(layer.id)
             at.x in left..right -> Hit.Bar(layer.id)
             inTrack -> Hit.Empty
             else -> Hit.Row(layer.id)
@@ -806,7 +863,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     }
 
     fun openLockMenu(id: Long, whole: Boolean = false) {
-        lockMenu = (if (whole) rowIds(id) else setOf(id)) to Offset(EyeZone.px, rowTop(rowOf(id) ?: return) + rowH)
+        lockMenu = (if (whole) rowIds(id) else setOf(id)) to Offset(EyeZone.px, rowTop(rowOf(id) ?: return) + rowBarHeight(rowOf(id) ?: 0))
     }
 
     private fun showLockHint() {
@@ -818,6 +875,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     fun tap(hit: Hit) {
         if (state.lookOnly) return
         when (hit) {
+            is Hit.LayerName -> onLayerNameTap?.invoke(hit.id, hit.at)
             is Hit.Eye -> if (!MultiSelect.active) toggleHidden(hit.id) else if (tracks == null) select(hit.id) else pickTrack(rowOf(hit.id) ?: return)
             is Hit.Lock -> toggleLock(hit.id)
             is Hit.Track -> pickTrack(hit.row)

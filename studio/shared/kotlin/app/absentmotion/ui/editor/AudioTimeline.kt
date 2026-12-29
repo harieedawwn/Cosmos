@@ -44,37 +44,45 @@ internal fun timingOf(layer: Layer): VideoTiming {
     return VideoTiming(layer).also { timings[layer.id] = java.lang.ref.WeakReference(layer.node) to it }
 }
 
-internal fun DrawScope.drawAudioBar(outline: Path, layer: Layer, left: Float, right: Float, top: Float, bottom: Float, pxPerMs: Float) {
-    val radius = 2.dp.toPx()
+internal fun DrawScope.drawAudioBar(outline: Path, layer: Layer, left: Float, right: Float, top: Float, bottom: Float, pxPerMs: Float, cosmos: Boolean = false) {
+    val radius = (if (cosmos) CosmosBarRadius else 2.dp).toPx()
     val from = max(left, -2 * radius)
     val to = min(right, size.width + 2 * radius)
     if (from >= to) return
-    drawRect(AudioShadow, Offset(from, bottom - radius), Size(to - from, radius + 2.dp.toPx()))
+    if (!cosmos) drawRect(AudioShadow, Offset(from, bottom - radius), Size(to - from, radius + 2.dp.toPx()))
     outline.rewind()
     outline.addRoundRect(RoundRect(from, top, to, bottom, CornerRadius(radius)))
+    val fill = if (cosmos) Am.CosmosEdit.soundBar else AudioBar
+    val wave = if (cosmos) Am.CosmosEdit.soundWave else AudioWave
     clipPath(outline) {
-        drawRect(AudioBar, Offset(from, top), Size(to - from, bottom - top))
+        drawRect(fill, Offset(from, top), Size(to - from, bottom - top))
         val centre = (top + bottom) / 2
-        drawLine(AudioWave.copy(alpha = 0.6f), Offset(from, centre), Offset(to, centre), 1.dp.toPx())
-        val peaks = layer.node["src"]?.let { Waveforms.peaks(it) } ?: return@clipPath
+        val peaks = layer.node["src"]?.let { Waveforms.peaks(it) }
+        if (peaks == null) {
+            // Subtle calm waveform line while peaks load off-thread
+            drawLine(wave.copy(alpha = 0.55f), Offset(from, centre), Offset(to, centre), 1.dp.toPx())
+            return@clipPath
+        }
         val timing = timingOf(layer)
         val loopFrom = layer.loopStart?.toDouble()
         val inMs = loopFrom ?: layer.node["inTime"]?.finiteDouble() ?: 0.0
         val outMs = layer.node["outTime"]?.finiteDouble() ?: Double.MAX_VALUE
         val span = (outMs - inMs).coerceAtLeast(1.0).takeIf { loopFrom != null && outMs != Double.MAX_VALUE }
-        val column = 2.dp.toPx()
-        val room = (bottom - top) / 2 - 3.dp.toPx()
+        val column = if (cosmos) 5.dp.toPx() else 2.dp.toPx()
+        val room = (bottom - top) / 2 - (if (cosmos) 4.dp else 3.dp).toPx()
         var x = left + column * kotlin.math.floor((from - left) / column)
         var raw = timing.mediaMs((x - left) / pxPerMs.toDouble())
-        val least = 0.5.dp.toPx()
-        val paint = Paint().apply { color = AudioWave }
+        val least = if (cosmos) 1.5.dp.toPx() else 0.5.dp.toPx()
+        val barW = if (cosmos) 1.5.dp.toPx() else column * 0.6f
+        val barOffset = if (cosmos) (column - barW) / 2f else column * 0.2f
+        val paint = Paint().apply { color = wave }
         val canvas = drawContext.canvas
         while (x < to) {
             val next = timing.mediaMs((x + column - left) / pxPerMs.toDouble())
             val a = span?.let { inMs + ((raw - inMs) % it + it) % it } ?: raw
             if (a >= inMs && a < outMs) {
                 val half = max(least, peaks.peak(a, max(a, a + next - raw)) * room)
-                canvas.drawRect(x + column * 0.2f, centre - half, x + column * 0.8f, centre + half, paint)
+                canvas.drawRect(x + barOffset, centre - half, x + barOffset + barW, centre + half, paint)
             }
             raw = next
             x += column

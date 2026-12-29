@@ -121,17 +121,32 @@ internal val LimitColor get() = Am.Warning
 internal val SnapColor get() = Am.Accent
 
 
-internal class TimelineStyles(font: androidx.compose.ui.text.font.FontFamily?) {
-    val ruler = TextStyle(color = Am.OnDarkDim, fontSize = 12.sp, fontFamily = font)
-    val timecode = TextStyle(color = Am.OnDark, fontSize = 14.sp, fontFamily = font)
-    val label = TextStyle(color = Am.OnBar, fontSize = if (false) 12.sp else 11.sp, fontWeight = if (false) androidx.compose.ui.text.font.FontWeight.SemiBold else null, fontFamily = font, textDirection = androidx.compose.ui.text.style.TextDirection.Content)
-    val mediaLabel = label.copy(color = Color.White, fontWeight = null)
-    val audioLabel = label.copy(color = Am.OnAudioBar)
-    val header = TextStyle(color = Am.OnDark, fontSize = 13.sp, fontFamily = font)
-    val hiddenHeader = TextStyle(color = Am.OnDarkDim, fontSize = 13.sp, fontFamily = font)
-    val keyNote = TextStyle(color = Am.Accent, fontSize = 12.sp, fontFamily = font, fontFeatureSettings = "tnum")
+internal class TimelineStyles(font: androidx.compose.ui.text.font.FontFamily?, cosmosSide: app.absentmotion.ui.theme.CosmosSide? = null) {
+    private val labelFont = if (cosmosSide != null) app.absentmotion.ui.theme.BeVietnamPro else font
+    val ruler = TextStyle(color = Am.OnDarkDim, fontSize = 12.sp, fontFamily = labelFont)
+    val timecode = TextStyle(color = Am.OnDark, fontSize = 14.sp, fontFamily = labelFont)
+    val label = TextStyle(
+        color = if (cosmosSide != null) Am.side(cosmosSide).onTitleBar else Am.OnBar,
+        fontSize = if (cosmosSide != null) 12.sp else 11.sp,
+        fontWeight = if (cosmosSide != null) androidx.compose.ui.text.font.FontWeight.Medium else null,
+        fontFamily = labelFont,
+        textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+    )
+    val mediaLabel = label.copy(color = Color.White, fontWeight = if (cosmosSide != null) androidx.compose.ui.text.font.FontWeight.Medium else null)
+    val audioLabel = label.copy(color = if (cosmosSide != null) Am.side(cosmosSide).soundWave else Am.OnAudioBar)
+    val header = TextStyle(color = Am.OnDark, fontSize = 13.sp, fontFamily = labelFont)
+    val hiddenHeader = TextStyle(color = Am.OnDarkDim, fontSize = 13.sp, fontFamily = labelFont)
+    val keyNote = TextStyle(color = if (cosmosSide != null) Am.side(cosmosSide).accent else Am.Accent, fontSize = 12.sp, fontFamily = labelFont, fontFeatureSettings = "tnum")
 }
 
+internal val CosmosRulerHeight = 8.dp
+internal val CosmosMainRowHeight = 50.dp
+internal val CosmosSlimRowHeight = 26.dp
+internal val CosmosEffectRowHeight = 30.dp
+internal val CosmosRowGap = 8.dp
+internal val CosmosBarRadius = 7.dp
+internal val CosmosClipGap = 2.dp
+internal val CosmosKeyframeSize = 10.dp
 
 internal const val STRIP_WINDOW_MS = 2000f
 internal const val GLIDE_REST_MS = 150

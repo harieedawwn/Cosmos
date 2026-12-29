@@ -167,6 +167,7 @@ internal sealed interface Hit {
     data class Handle(val id: Long) : Hit
     data class Row(val id: Long) : Hit
     data class Track(val row: Int) : Hit
+    data class LayerName(val id: Long, val at: androidx.compose.ui.geometry.Offset) : Hit
 }
 
 internal enum class Drag(val edit: Boolean = false) { Scrub, Scroll, Pan, Pinch, Spent, Select, TrimStart(true), TrimEnd(true), Reorder(true), Lift(true), Key(true) }

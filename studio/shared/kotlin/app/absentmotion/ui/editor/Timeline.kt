@@ -144,8 +144,17 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
 
+internal val LocalTimelineStaticPictures = androidx.compose.runtime.compositionLocalOf<Map<Long, StripPicture>> { emptyMap() }
+
 @Composable
-fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
+fun Timeline(
+    state: EditorState,
+    modifier: Modifier = Modifier,
+    cosmosSide: app.absentmotion.ui.theme.CosmosSide? = null,
+    cosmosPanelOpen: Boolean = false,
+    onLayerNameTap: ((Long, Offset) -> Unit)? = null,
+) {
+    val staticPictures = LocalTimelineStaticPictures.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -158,15 +167,20 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
     }
     view.wide = wide
     view.rail = LocalRail.current
+    view.cosmosMode = cosmosSide != null
+    if (cosmosSide != null) view.cosmosSide = cosmosSide
+    view.cosmosPanelOpen = cosmosPanelOpen
+    view.onLayerNameTap = onLayerNameTap
+    view.cosmosStaticPictures = staticPictures
     val measurer = rememberTextMeasurer(cacheSize = if (false) 128 else 64)
     val font = androidx.compose.material3.LocalTextStyle.current.fontFamily
-    val styles = remember(Am.palette, font) { TimelineStyles(font) }
+    val styles = remember(Am.palette, font, cosmosSide) { TimelineStyles(font, cosmosSide) }
     val eye = rememberVectorPainter(TimelineIcons.Eye)
     val eyeOff = rememberVectorPainter(TimelineIcons.EyeOff)
     val locks = listOf(rememberVectorPainter(TimelineIcons.LockOpen), rememberVectorPainter(TimelineIcons.Lock), rememberVectorPainter(TimelineIcons.LockTiming))
     val outline = remember { Path() }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val facts = timelineFacts(view)
+    val facts = rememberTimelineFacts(view)
     LaunchedEffect(view, state.selectedId, state.revealCount) { if (false) view.revealRow() else view.revealSelected() }
     if (false) LaunchedEffect(view, view.layers.isEmpty()) { view.refit() }
     if (false) LaunchedEffect(view) {
@@ -195,8 +209,10 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
                 else timelineGestures(view) { if (state.settings.vibration) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
             }
             .drawWithCache {
+                fun activePictures(): Map<Long, StripPicture> =
+                    if (view.cosmosStaticPictures.isEmpty()) facts.pictures else view.cosmosStaticPictures + facts.pictures
                 fun DrawScope.draw(note: String? = null, time: TimeScale = view.timeScale(), part: RowPart = RowPart.All, rows: (DrawScope.(TimeScale) -> Unit)? = null) =
-                    drawTimeline(view, measurer, styles, eye, eyeOff, locks, outline, facts.pictures, facts.proxies.value, facts.proxied, facts.appear.value, note, time, part, rows)
+                    drawTimeline(view, measurer, styles, eye, eyeOff, locks, outline, activePictures(), facts.proxies.value, facts.proxied, facts.appear.value, note, time, part, rows)
                 val page = view.glidePage() ?: return@drawWithCache onDrawBehind { draw(view.keyNote(locale)) }
                 fun kept(width: Int, part: RowPart) = obtainGraphicsLayer().apply {
                     if (!PlatformFeatures.desktop) compositingStrategy = CompositingStrategy.Offscreen
@@ -213,7 +229,12 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
                 }
             },
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { HeaderPictures(view) { drawLifted(view, measurer, styles, eye, eyeOff, locks, outline, facts.pictures, facts.appear.value) } }
+        if (staticPictures.isEmpty()) TimelineMediaLoader(view, facts)
+        if (!view.cosmosMode) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                HeaderPictures(view) { drawLifted(view, measurer, styles, eye, eyeOff, locks, outline, facts.pictures, facts.appear.value) }
+            }
+        }
         if (view.tracks == null) RowSemantics(view) else TrackSemantics(view)
         TimingStrip(view)
         LockMenu(view)

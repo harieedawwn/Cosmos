@@ -54,7 +54,10 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
     val fps = view.fps
     val step = TimelineMath.tickStep(fps, view.dpPerSecond)
     val desktop = false
-    if (part == RowPart.All) {
+    val cosmos = view.cosmosMode
+    val side = view.cosmosSide
+    if (cosmos && part != RowPart.Fixed) view.rowLabelBounds.clear()
+    if (part == RowPart.All && !cosmos) {
         if (desktop) drawDeskRuler(view, time, measurer, styles)
         else {
             if (view.layers.isNotEmpty()) drawRuler(time, fps, state.scene.lastFrame, step)
@@ -67,7 +70,18 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
         val live = layer.id == state.selectedId || view.tracks != null && layer.timingLocked
         if (part == RowPart.Moving && live) return
         val rowTime = view.timeFor(layer.id, time)
-        if (part != RowPart.Live || live) drawRow(layer, layer.id == state.selectedId, view.shownTop(row, layer.id), rowTime, stripe, measurer, styles, if (layer.hidden) eyeOff else eye, locks.of(layer), outline, state.scene, if (part == RowPart.All || part == RowPart.Live) state.frame else -1, pictures[layer.id], view.keyFrames(layer), appear, view.keyFrame.takeIf { layer.id == view.keyId }, view.limits[layer.id], view.headerWidth, layer.id == view.hoveredId, view.hoveredKey?.takeIf { it.first == layer.id }?.second, view.otherKeyFrames(layer), state.sourcePick?.let { layer.id in it.usable }, layer.usesMissing(state.missingMedia), view.tracks != null, part)
+        val barH = if (cosmos) view.rowBarHeight(row) else TrackHeight.toPx()
+        if (part != RowPart.Live || live) drawRow(
+            layer, layer.id == state.selectedId, view.shownTop(row, layer.id), rowTime, stripe, measurer, styles,
+            if (layer.hidden) eyeOff else eye, locks.of(layer), outline, state.scene,
+            if (part == RowPart.All || part == RowPart.Live) state.frame else -1,
+            pictures[layer.id], view.keyFrames(layer), appear, view.keyFrame.takeIf { layer.id == view.keyId },
+            view.limits[layer.id], view.headerWidth, layer.id == view.hoveredId,
+            view.hoveredKey?.takeIf { it.first == layer.id }?.second, view.otherKeyFrames(layer),
+            state.sourcePick?.let { layer.id in it.usable }, layer.usesMissing(state.missingMedia),
+            view.tracks != null, part, cosmos, side, barH,
+            onLabelBounds = if (cosmos && side == app.absentmotion.ui.theme.CosmosSide.Effect) { rect -> view.rowLabelBounds[layer.id] = rect } else null,
+        )
         if (part == RowPart.Fixed || part == RowPart.Moving) return
         layer.mediaFill?.takeIf { it.video }?.uri?.let { uri ->
             val done = proxies[uri]
@@ -95,7 +109,8 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
     if (desktop) drawDeskFrame(view, time)
     view.snapAt?.let { frame ->
         val half = SnapLine.toPx() / 2
-        drawRect(SnapColor, Offset(time.x(state.scene.frameStart(frame).toFloat()) - half, view.rulerH), Size(2 * half, size.height - view.rulerH))
+        val snapColor = if (cosmos) app.absentmotion.ui.theme.Am.side(side).accent else SnapColor
+        drawRect(snapColor, Offset(time.x(state.scene.frameStart(frame).toFloat()) - half, if (cosmos) 0f else view.rulerH), Size(2 * half, size.height - if (cosmos) 0f else view.rulerH))
     }
     if (desktop) {
         view.rubber?.let { rect ->
@@ -107,46 +122,54 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
     val onBookmark = marks.any { state.scene.frameAt(it) == state.frame }
     if (desktop) {
         clipRect(left = view.headerWidth) { drawMarks(state.scene.bookmarkMarks, time, outline, measurer); drawRangeMarks(time) }
-        if (time.originX in view.headerWidth..size.width) drawPlayhead(time.originX, TimelineMath.timecode(state.playheadFrame, fps), measurer, styles, outline, onBookmark, view.headerWidth + PillInset.toPx(), note)
+        if (time.originX in view.headerWidth..size.width) drawPlayhead(time.originX, TimelineMath.timecode(state.playheadFrame, fps), measurer, styles, outline, onBookmark, view.headerWidth + PillInset.toPx(), note, cosmos)
     } else {
-        drawMarks(state.scene.bookmarkMarks, time, outline, measurer)
-        drawRangeMarks(time)
-        drawPlayhead(time.originX, TimelineMath.timecode(state.playheadFrame, fps), measurer, styles, outline, onBookmark, note = note)
+        if (!cosmos) {
+            drawMarks(state.scene.bookmarkMarks, time, outline, measurer)
+            drawRangeMarks(time)
+        }
+        drawPlayhead(time.originX, TimelineMath.timecode(state.playheadFrame, fps), measurer, styles, outline, onBookmark, note = note, cosmos = cosmos)
     }
 }
 
 private fun DrawScope.drawTracks(view: TimelineView, tracks: TimelineTracks, time: TimeScale, measurer: TextMeasurer, styles: TimelineStyles, eye: Painter, eyeOff: Painter, locks: List<Painter>, outline: Path, appear: Float, part: RowPart, paint: (Int, Layer) -> Unit) {
     val state = view.state
     val rows = view.visibleRows()
-    val rowH = view.rowH
-    val inset = BarInset.toPx()
+    val cosmos = view.cosmosMode
+    val inset = if (cosmos) 0f else BarInset.toPx()
     val lifted = view.liftedIds
     val line = 1.dp.toPx()
     val still = part == RowPart.All || part == RowPart.Moving
-    if (still && tracks.pictures in 1 until tracks.rows.size) drawRect(Am.Line, Offset(0f, view.rowTop(tracks.pictures) - line / 2), Size(size.width, line))
+    if (!cosmos && still && tracks.pictures in 1 until tracks.rows.size) drawRect(Am.Line, Offset(0f, view.rowTop(tracks.pictures) - line / 2), Size(size.width, line))
     val moving = view.liftId?.let { state.scene.layer(it) }
     val home = moving?.let { tracks.rowOf(it.id) }
     val target = view.liftTarget
     if (moving != null && home != null && target != null && home != target) {
         val top = view.rowTop(target)
-        if (tracks.blocked(state.scene, target, moving, lifted)) drawRect(Am.Accent, Offset(0f, (if (target < home) top else top + rowH) - line), Size(size.width, 2 * line))
-        else drawRect(Am.Accent.copy(alpha = 0.14f), Offset(0f, top), Size(size.width, rowH))
+        val h = view.rowBarHeight(target)
+        val accent = if (cosmos) Am.side(view.cosmosSide).accent else Am.Accent
+        if (tracks.blocked(state.scene, target, moving, lifted)) drawRect(accent, Offset(0f, (if (target < home) top else top + h) - line), Size(size.width, 2 * line))
+        else drawRect(accent.copy(alpha = 0.14f), Offset(0f, top), Size(size.width, h))
     }
-    if (still && !false && MultiSelect.active) for (row in rows) view.eachClip(row, time = time, width = size.width) { layer ->
+    if (!cosmos && still && !false && MultiSelect.active) for (row in rows) view.eachClip(row, time = time, width = size.width) { layer ->
         if (layer.id !in MultiSelect.ids || layer.id in lifted) return@eachClip
         val top = view.shownTop(row, layer.id)
-        drawGrip(outline, time.x(layer.startTime.toFloat()), top + inset, top + rowH - inset, start = true, appear, view.limits[layer.id] == true)
-        drawGrip(outline, time.x(layer.endTime + 1f), top + inset, top + rowH - inset, start = false, appear, view.limits[layer.id] == false)
+        drawGrip(outline, time.x(layer.startTime.toFloat()), top + inset, top + view.rowBarHeight(row) - inset, start = true, appear, view.limits[layer.id] == true)
+        drawGrip(outline, time.x(layer.endTime + 1f), top + inset, top + view.rowBarHeight(row) - inset, start = false, appear, view.limits[layer.id] == false)
     }
     if (part != RowPart.Fixed) for (row in rows) {
         var front: Layer? = null
+        val rowBarH = view.rowBarHeight(row)
         view.eachClip(row, time = time, width = size.width) { layer ->
             if (layer.id in lifted) return@eachClip
             if (layer.id == state.selectedId) { front = layer; return@eachClip }
             val left = time.x(layer.startTime.toFloat())
             val right = time.x(layer.endTime + 1f)
             if (right - left >= ThinClip.toPx()) paint(row, layer)
-            else if (still) drawRect(if (view.chosen(layer.id)) Am.SelectionBorder else if (layer.kind == "audio") Am.AudioBar else if (layer.kind == "text") TextBar else Am.LayerBar, Offset(left, view.shownTop(row, layer.id) + inset), Size(max(right - left, line / 2), rowH - 2 * inset))
+            else if (still) {
+                val fill = if (view.chosen(layer.id)) Color.White else if (layer.kind == "audio") Am.CosmosEdit.soundBar else if (layer.kind == "text") Am.CosmosEdit.titleBar else Am.LayerBar
+                drawRect(fill, Offset(left, view.shownTop(row, layer.id) + inset), Size(max(right - left, line / 2), rowBarH - 2 * inset))
+            }
         }
         front?.let { paint(row, it) }
     }
@@ -154,13 +177,16 @@ private fun DrawScope.drawTracks(view: TimelineView, tracks: TimelineTracks, tim
         val row = tracks.rowOf(id) ?: continue
         val layer = state.scene.layer(id) ?: continue
         val top = view.shownTop(row, id)
+        val rowBarH = view.rowBarHeight(row)
         val left = time.x(layer.startTime.toFloat())
         val right = time.x(layer.endTime + 1f)
-        val step = LiftShadowStep.toPx()
-        for (i in 1..4) drawRoundRect(Color.Black, Offset(left - i * step, top + inset - i * step + step), Size(right - left + 2 * i * step, rowH - 2 * inset + 2 * i * step), CornerRadius(BarRadius.toPx() + i * step), alpha = LIFT_SHADOW_ALPHA * view.liftAmount)
+        if (!cosmos) {
+            val step = LiftShadowStep.toPx()
+            for (i in 1..4) drawRoundRect(Color.Black, Offset(left - i * step, top + inset - i * step + step), Size(right - left + 2 * i * step, rowBarH - 2 * inset + 2 * i * step), CornerRadius(BarRadius.toPx() + i * step), alpha = LIFT_SHADOW_ALPHA * view.liftAmount)
+        }
         paint(row, layer)
     }
-    if (part == RowPart.All || part == RowPart.Fixed) for (row in rows) {
+    if (!cosmos && (part == RowPart.All || part == RowPart.Fixed)) for (row in rows) {
         val clips = tracks.rows[row].layers
         val locked = clips.all { it.timingLocked }
         val lock = locks[if (!locked) 0 else if (clips.all { it.locked }) 1 else 2]
@@ -377,30 +403,82 @@ private fun DrawScope.drawRetimeMarks(scene: Scene, time: TimeScale) {
 private fun DrawScope.drawRow(
     layer: Layer, selected: Boolean, top: Float, time: TimeScale, stripe: Float,
     measurer: TextMeasurer, styles: TimelineStyles, eye: Painter, lock: Painter, outline: Path, scene: Scene, frame: Int, picture: StripPicture?, keyFrames: List<Int>, appear: Float = 1f, held: Int? = null, limit: Boolean? = null, headerWidth: Float = 0f, hovered: Boolean = false, hoverKey: Int? = null, otherKeys: List<Int> = emptyList(), usable: Boolean? = null, missing: Boolean = false, track: Boolean = false, part: RowPart = RowPart.All,
+    cosmos: Boolean = false, cosmosSide: app.absentmotion.ui.theme.CosmosSide = app.absentmotion.ui.theme.CosmosSide.Edit, barH: Float = TrackHeight.toPx(),
+    onLabelBounds: ((Rect) -> Unit)? = null,
 ) {
-    val barTop = top + BarInset.toPx()
-    val barBottom = top + (TrackHeight - BarInset).toPx()
-    val centre = top + TrackHeight.toPx() / 2
+    val barTop = if (cosmos) top else top + BarInset.toPx()
+    val barBottom = if (cosmos) top + barH else top + (TrackHeight - BarInset).toPx()
+    val centre = (barTop + barBottom) / 2f
     val left = time.x(layer.startTime.toFloat())
-    val right = time.x(layer.endTime + 1f) - if (track) ClipGap.toPx() else 0f
+    val gapPx = if (cosmos) CosmosClipGap.toPx() else ClipGap.toPx()
+    val right = time.x(layer.endTime + 1f) - if (track) gapPx else 0f
     val chosen = selected || layer.id in MultiSelect.ids
 
     if (part == RowPart.Fixed) {
-        if (!false) drawRowEnds(layer, chosen, top, eye, lock)
+        if (!cosmos && !false) drawRowEnds(layer, chosen, top, eye, lock)
         return
     }
-    if (!track && layer.kind == "camera" && layer.id == scene.defaultCameraId) drawRect(CameraBar.copy(alpha = 0.1f), Offset(0f, top), Size(size.width, TrackHeight.toPx()))
+    if (!cosmos && !track && layer.kind == "camera" && layer.id == scene.defaultCameraId) drawRect(CameraBar.copy(alpha = 0.1f), Offset(0f, top), Size(size.width, TrackHeight.toPx()))
     if (false && !track && chosen) drawRect(Color.Black, Offset(headerWidth, top), Size(size.width - headerWidth, TrackHeight.toPx()), alpha = SelectedRowShade)
-    if (layer.kind == "audio") drawAudioBar(outline, layer, left, right, barTop, barBottom, time.pxPerMs)
-    else drawBar(outline, left, right, barTop, barBottom, stripe, picture, layer.startTime, time.pxPerMs, layer.kind == "text", layer.kind == "camera")
-    layer.labelColour?.let { drawTagCorner(outline, left, barTop, (barBottom - barTop) / 2, Color(it.start)) }
-    val mediaLabel = picture != null
+    val palette = Am.side(cosmosSide)
+    val isMedia = layer.kind != "audio" && layer.kind != "text" && layer.kind != "shape" && layer.kind != "nullobj" && layer.kind != "camera" && layer.kind != "light"
+    if (layer.kind == "audio") drawAudioBar(outline, layer, left, right, barTop, barBottom, time.pxPerMs, cosmos = cosmos)
+    else drawBar(outline, left, right, barTop, barBottom, stripe, picture, layer.startTime, time.pxPerMs, layer.kind == "text", layer.kind == "camera", cosmos = cosmos, cosmosSide = cosmosSide, mediaPlaceholder = cosmos && isMedia)
+    if (!cosmos) layer.labelColour?.let { drawTagCorner(outline, left, barTop, (barBottom - barTop) / 2, Color(it.start)) }
+    val mediaLabel = picture != null || (cosmos && isMedia && track)
     val labelStyle = if (mediaLabel || missing) styles.mediaLabel else if (layer.kind == "audio") styles.audioLabel else styles.label
-    val labelLeft = if (false) max(left, headerWidth) else left
-    if (missing || layer.kind != "audio" || app.absentmotion.library.TimelineRows.audioNames) drawLabel(layer.shownName(), measurer, if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft, right, barTop, barBottom, labelStyle, mediaLabel)
-    drawOtherKeys(otherKeys, scene, time, left, right, centre, outline)
-    drawKeyframes(keyFrames, scene, selected, frame, time, left, right, centre, outline, appear, held, hoverKey)
-    if (track) {
+    val labelLeft = if (cosmos) max(left, 0f) else if (false) max(left, headerWidth) else left
+    val showLabel = if (cosmos) {
+        missing || layer.kind == "text" || (cosmosSide == app.absentmotion.ui.theme.CosmosSide.Effect && layer.kind != "audio") || (cosmosSide == app.absentmotion.ui.theme.CosmosSide.Effect && layer.kind == "audio")
+    } else {
+        missing || layer.kind != "audio" || app.absentmotion.library.TimelineRows.audioNames
+    }
+    if (showLabel) {
+        val textLeft = if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft
+        val textWidth = drawLabel(layer.shownName(), measurer, textLeft, right, barTop, barBottom, labelStyle, backdrop = mediaLabel && !cosmos, cosmos = cosmos)
+        if (onLabelBounds != null && right > left) {
+            val hitLeft = max(left, 0f)
+            val hitRight = min(right, max(hitLeft + max(textWidth + 20.dp.toPx(), 48.dp.toPx()), hitLeft + 24.dp.toPx()))
+            if (hitRight > hitLeft) onLabelBounds(Rect(hitLeft, barTop, hitRight, barBottom))
+        }
+    }
+    if (cosmos && cosmosSide == app.absentmotion.ui.theme.CosmosSide.Effect) {
+        drawKeyframes(keyFrames, scene, selected, frame, time, left, right, centre, outline, appear, held, hoverKey, cosmos = true, cosmosSide = cosmosSide)
+    } else if (!cosmos) {
+        drawOtherKeys(otherKeys, scene, time, left, right, centre, outline)
+        drawKeyframes(keyFrames, scene, selected, frame, time, left, right, centre, outline, appear, held, hoverKey)
+    }
+    if (cosmos) {
+        if (layer.hidden) drawRoundRect(palette.ground, Offset(left, barTop), Size(max(0f, right - left), barBottom - barTop), CornerRadius(CosmosBarRadius.toPx()), alpha = HIDDEN_ALPHA)
+        if (chosen && right > left) {
+            val strokeW = 2.dp.toPx()
+            val insetStroke = strokeW / 2f
+            val r = CosmosBarRadius.toPx()
+            drawRoundRect(
+                color = palette.text,
+                topLeft = Offset(max(left, 0f) + insetStroke, barTop + insetStroke),
+                size = Size((min(right, size.width) - max(left, 0f) - strokeW).coerceAtLeast(1f), (barBottom - barTop - strokeW).coerceAtLeast(1f)),
+                cornerRadius = CornerRadius(r),
+                style = Stroke(strokeW),
+            )
+            // Subtle trim edge indicator flush inside the chosen clip (touch hit zones remain unchanged).
+            if (selected) {
+                val barHInner = (barBottom - barTop) * 0.42f
+                val tickW = 2.dp.toPx()
+                val tickTop = centre - barHInner / 2f
+                if (left >= 0f && left <= size.width) {
+                    drawRoundRect(if (limit == true) LimitColor else palette.text, Offset(left + 4.dp.toPx(), tickTop), Size(tickW, barHInner), CornerRadius(1.dp.toPx()), alpha = appear * 0.9f)
+                }
+                if (right >= 0f && right <= size.width && right - left > 18.dp.toPx()) {
+                    drawRoundRect(if (limit == false) LimitColor else palette.text, Offset(right - 4.dp.toPx() - tickW, tickTop), Size(tickW, barHInner), CornerRadius(1.dp.toPx()), alpha = appear * 0.9f)
+                }
+            }
+        }
+        if (layer.timingLocked && right - left > PictureClip.toPx()) {
+            val icon = lock.intrinsicSize * 0.65f
+            translate(min(right, size.width) - icon.width - 6.dp.toPx(), centre - icon.height / 2) { with(lock) { draw(icon, alpha = 0.7f) } }
+        }
+    } else if (track) {
         if (layer.hidden) drawRect(Am.TimelineBg, Offset(left, barTop), Size(max(0f, right - left), barBottom - barTop), alpha = HIDDEN_ALPHA)
         if (layer.timingLocked && right - left > PictureClip.toPx()) {
             val icon = lock.intrinsicSize * 0.7f
@@ -421,8 +499,8 @@ private fun DrawScope.drawRow(
         }
         if (part == RowPart.All) drawRowEnds(layer, chosen, top, eye, lock)
     }
-    if (usable == false) drawRect(Am.TimelineBg, Offset(if (track) left else 0f, top), Size(if (track) max(0f, right - left) else size.width, TrackHeight.toPx()), alpha = 0.7f)
-    else if (usable == true && right > left) drawRoundRect(Am.Accent, Offset(left + 1.dp.toPx(), barTop + 1.dp.toPx()), Size(right - left - 2.dp.toPx(), barBottom - barTop - 2.dp.toPx()), CornerRadius(BarRadius.toPx()), style = Stroke(2.dp.toPx()))
+    if (usable == false) drawRect(if (cosmos) palette.ground else Am.TimelineBg, Offset(if (track) left else 0f, top), Size(if (track) max(0f, right - left) else size.width, barBottom - barTop), alpha = 0.7f)
+    else if (usable == true && right > left) drawRoundRect(if (cosmos) palette.accent else Am.Accent, Offset(left + 1.dp.toPx(), barTop + 1.dp.toPx()), Size(right - left - 2.dp.toPx(), barBottom - barTop - 2.dp.toPx()), CornerRadius((if (cosmos) CosmosBarRadius else BarRadius).toPx()), style = Stroke(2.dp.toPx()))
 }
 
 private fun DrawScope.drawRowEnds(layer: Layer, chosen: Boolean, top: Float, eye: Painter, lock: Painter) {
@@ -494,16 +572,30 @@ internal fun DrawScope.drawNoEntry(c: Offset, r: Float) {
     drawLine(Color.White, Offset(c.x - r * 1.2f, c.y + r * 1.2f), Offset(c.x + r * 1.2f, c.y - r * 1.2f), w, StrokeCap.Round)
 }
 
-private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Float, bottom: Float, stripe: Float, picture: StripPicture?, startTime: Int, pxPerMs: Float, text: Boolean = false, camera: Boolean = false) {
-    val radius = BarRadius.toPx()
+private fun DrawScope.drawBar(
+    outline: Path, left: Float, right: Float, top: Float, bottom: Float, stripe: Float,
+    picture: StripPicture?, startTime: Int, pxPerMs: Float, text: Boolean = false, camera: Boolean = false,
+    cosmos: Boolean = false, cosmosSide: app.absentmotion.ui.theme.CosmosSide = app.absentmotion.ui.theme.CosmosSide.Edit,
+    mediaPlaceholder: Boolean = false,
+) {
+    val radius = (if (cosmos) CosmosBarRadius else BarRadius).toPx()
     val from = max(left, -2 * radius)
     val to = min(right, size.width + 2 * radius)
     if (from >= to) return
-    drawRect(BarShadow, Offset(from, bottom - radius), Size(to - from, radius + BarShadowHeight.toPx()))
+    if (!cosmos) drawRect(BarShadow, Offset(from, bottom - radius), Size(to - from, radius + BarShadowHeight.toPx()))
     outline.rewind()
     outline.addRoundRect(RoundRect(from, top, to, bottom, CornerRadius(radius)))
+    val fill = when {
+        cosmos && cosmosSide == app.absentmotion.ui.theme.CosmosSide.Effect -> Am.CosmosEffect.titleBar
+        cosmos && text -> Am.CosmosEdit.titleBar
+        cosmos && mediaPlaceholder -> Am.CosmosEdit.trayTint
+        cosmos -> Am.CosmosEdit.titleBar
+        camera -> CameraBar
+        text -> TextBar
+        else -> Am.LayerBar
+    }
     clipPath(outline) {
-        drawRect(if (camera) CameraBar else if (text) TextBar else Am.LayerBar, Offset(from, top), Size(to - from, bottom - top))
+        drawRect(fill, Offset(from, top), Size(to - from, bottom - top))
         if (picture != null) {
             val tileHeight = (bottom - top).roundToInt().coerceAtLeast(1)
             val tileWidth = (tileHeight.toFloat() * picture.size.width / picture.size.height).roundToInt().coerceAtLeast(1)
@@ -517,24 +609,36 @@ private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Flo
                     dstOffset = IntOffset(x.roundToInt(), top.roundToInt()), dstSize = IntSize(tileWidth, tileHeight))
                 x += tileWidth
             }
-        } else if (stripe >= 2f) {
-            var x = left + stripe * (2 * floor((from - left) / (2 * stripe)) + 1)
-            while (x < to) {
-                drawRect(if (camera) CameraStripe else if (text) TextStripe else BarStripe, Offset(x, top), Size(stripe, bottom - top))
-                x += 2 * stripe
-            }
         }
     }
 }
 
-private fun DrawScope.drawKeyframes(frames: List<Int>, scene: Scene, selected: Boolean, frame: Int, time: TimeScale, left: Float, right: Float, centre: Float, outline: Path, appear: Float = 1f, held: Int? = null, hoverKey: Int? = null) {
+private fun DrawScope.drawKeyframes(
+    frames: List<Int>, scene: Scene, selected: Boolean, frame: Int, time: TimeScale,
+    left: Float, right: Float, centre: Float, outline: Path, appear: Float = 1f, held: Int? = null, hoverKey: Int? = null,
+    cosmos: Boolean = false, cosmosSide: app.absentmotion.ui.theme.CosmosSide = app.absentmotion.ui.theme.CosmosSide.Edit,
+) {
     if (frames.isEmpty()) return
     val grabbed = held?.let { h -> frames.minByOrNull { abs(it - h) } }
     clipRect(left = max(left, 0f), right = min(right, size.width)) {
         for (keyFrame in frames) {
             val x = time.x(scene.frameStart(keyFrame).toFloat())
-            if (x < -KeyHere.width.toPx() || x > size.width + KeyHere.width.toPx()) continue
+            val maxReach = if (cosmos) CosmosKeyframeSize.toPx() else KeyHere.width.toPx()
+            if (x < -maxReach || x > size.width + maxReach) continue
             val here = selected && (keyFrame == frame || keyFrame == grabbed)
+            if (cosmos) {
+                val half = CosmosKeyframeSize.toPx() / 2f
+                outline.rewind()
+                outline.moveTo(x, centre - half)
+                outline.lineTo(x + half, centre)
+                outline.lineTo(x, centre + half)
+                outline.lineTo(x - half, centre)
+                outline.close()
+                val palette = Am.side(cosmosSide)
+                drawPath(outline, palette.keyframe)
+                drawPath(outline, palette.keyframeEdge, style = Stroke(1.5.dp.toPx()))
+                continue
+            }
             val grow = (if (selected) 0.7f + 0.3f * appear else 1f) * if (false && keyFrame == hoverKey) 1.25f else 1f
             val half = (if (here) KeyHere else if (selected) KeyOther else KeyFaint).let { Offset(it.width.toPx() / 2 * grow, it.height.toPx() / 2 * grow) }
             outline.rewind()
@@ -580,15 +684,16 @@ private fun DrawScope.drawTagCorner(outline: Path, left: Float, top: Float, side
     drawPath(outline, colour)
 }
 
-private fun DrawScope.drawLabel(label: String, measurer: TextMeasurer, left: Float, right: Float, top: Float, bottom: Float, style: TextStyle, backdrop: Boolean = false) {
-    val inset = LabelInset.toPx()
+private fun DrawScope.drawLabel(label: String, measurer: TextMeasurer, left: Float, right: Float, top: Float, bottom: Float, style: TextStyle, backdrop: Boolean = false, cosmos: Boolean = false): Float {
+    val inset = if (cosmos) 10.dp.toPx() else LabelInset.toPx()
     val room = min((right - left - 2 * inset).toInt(), MaxLabel.roundToPx())
-    if (room < 1 || left + inset > size.width || left + inset + room < 0) return
+    if (room < 1 || left + inset > size.width || left + inset + room < 0) return 0f
     val whole = measurer.measure(label, style, TextOverflow.Ellipsis, maxLines = 1)
     val text = if (whole.size.width <= room) whole else measurer.measure(label, style, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = room))
     val textTop = (top + bottom - text.size.height) / 2
     if (backdrop) drawRoundRect(Color.Black.copy(alpha = 0.65f), Offset(left + inset - 3.dp.toPx(), textTop), Size(text.size.width + 6.dp.toPx(), text.size.height.toFloat()), CornerRadius(3.dp.toPx()))
     drawText(text, topLeft = Offset(left + inset, textTop))
+    return text.size.width.toFloat()
 }
 
 private fun DrawScope.drawGrip(outline: Path, edge: Float, top: Float, bottom: Float, start: Boolean, appear: Float = 1f, limit: Boolean = false) {
@@ -682,9 +787,9 @@ private fun DrawScope.drawClipHook(x: Float, y: Float) {
     drawPath(hook, Am.OnDark, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: TextMeasurer, styles: TimelineStyles, outline: Path, onBookmark: Boolean, minLeft: Float = Float.NEGATIVE_INFINITY, note: String? = null) {
+private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: TextMeasurer, styles: TimelineStyles, outline: Path, onBookmark: Boolean, minLeft: Float = Float.NEGATIVE_INFINITY, note: String? = null, cosmos: Boolean = false) {
     val width = PlayheadWidth.toPx()
-    drawRect(if (onBookmark) BookmarkColor else Am.OnDark, Offset(originX, 0f), Size(width, size.height))
+    drawRect(if (onBookmark) BookmarkColor else if (cosmos) Color.White else Am.OnDark, Offset(originX, 0f), Size(width, size.height))
     if (onBookmark) {
         val centre = originX + width / 2
         outline.rewind()
@@ -703,6 +808,7 @@ private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: T
         outline.close()
         drawPath(outline, BookmarkColor)
     }
+    if (cosmos) return
 
     val left = maxOf(minLeft, originX + (width - PillWidth.toPx()) / 2)
     val right = left + PillWidth.toPx()
