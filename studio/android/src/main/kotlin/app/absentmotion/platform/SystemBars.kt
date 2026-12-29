@@ -4,21 +4,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
+/**
+ * Edge-to-edge system bar controller separating status and navigation bar contrast
+ * so Home can use white status icons over silk with dark nav buttons over cream,
+ * while Editor uses white icons/buttons over dark ground (zero scrim strip).
+ */
 internal object SystemBars {
     private const val CLEAR = 0
-    private const val LIGHT_SCRIM = 0xE6FFFFFF.toInt()
-    private const val DARK_SCRIM = 0x66000000
 
-    private var screen = true
+    private var statusScreen = true
+    private var navScreen = true
     var cover: Boolean? = null
         private set
-    private val light get() = cover ?: screen
 
-    private val status = SystemBarStyle.auto(CLEAR, CLEAR) { !light }
-    private val navigation = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { !light }
+    private val statusLight get() = cover ?: statusScreen
+    private val navLight get() = cover ?: navScreen
 
-    fun screen(activity: ComponentActivity, light: Boolean) {
-        screen = light
+    private val status = SystemBarStyle.auto(CLEAR, CLEAR) { !statusLight }
+    private val navigation = SystemBarStyle.auto(CLEAR, CLEAR) { !navLight }
+
+    fun screen(activity: ComponentActivity, light: Boolean, navLight: Boolean = light) {
+        statusScreen = light
+        navScreen = navLight
         activity.enableEdgeToEdge(status, navigation)
     }
 

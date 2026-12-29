@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val started = SystemClock.elapsedRealtime()
-        SystemBars.screen(this, !app.absentmotion.platform.systemDark(this))
+        SystemBars.screen(this, light = false, navLight = true)
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT < 28) window.setSoftInputMode(window.attributes.softInputMode or android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         app.absentmotion.i18n.keepLegacyLanguage(this)
@@ -259,15 +259,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             app.absentmotion.ui.theme.UiFontHost(settings) {
             val open = editor
-            val light = when {
+            val statusLight = when {
                 open == null && editingTemplate == null && exportingFromList == null -> false
                 open == null && exportingFromList != null -> true
                 open == null || open.toolOpen != 0 -> Am.homeIsLight
                 else -> Am.editorIsLight
             }
-            val homeBg = Am.CosmosLight.ground
-            LaunchedEffect(homeBg) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(homeBg.toArgb())) }
-            LaunchedEffect(light) { SystemBars.screen(this@MainActivity, light) }
+            val navLight = when {
+                open == null && editingTemplate == null -> true
+                open != null -> false
+                else -> Am.homeIsLight
+            }
+            val windowBg = if (open != null) Am.CosmosEdit.ground else Am.CosmosLight.ground
+            LaunchedEffect(windowBg) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(windowBg.toArgb())) }
+            LaunchedEffect(statusLight, navLight) { SystemBars.screen(this@MainActivity, statusLight, navLight) }
             LaunchedEffect(settings.allowLandscape) { followScreenSize(resources.configuration) }
             val density = LocalDensity.current.density
             val fontScale = LocalDensity.current.fontScale
