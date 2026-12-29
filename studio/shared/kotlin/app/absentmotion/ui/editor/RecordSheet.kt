@@ -80,7 +80,6 @@ import app.absentmotion.platform.Log
 import app.absentmotion.platform.sheetDialogProperties
 import app.absentmotion.platform.startAudioTake
 import app.absentmotion.ui.HoldName
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.panels.buttonLabel
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
@@ -490,7 +489,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
     Dialog(::fadeClose, sheetDialogProperties()) {
         app.absentmotion.platform.ClearSheet(playAlong && live != null)
         PhoneScreen(onDismiss = ::fadeClose, sheet = true, clear = playAlong && live != null) {
-            val low by animateFloatAsState(if (!deskLayout || playAlong) 1f else 0f, Motion.fast(), label = "record place")
+            val low by animateFloatAsState(if (!false || playAlong) 1f else 0f, Motion.fast(), label = "record place")
             Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(::fadeClose).systemBarsPadding(), androidx.compose.ui.BiasAlignment(0f, low)) {
                 Column(
                     Modifier.fillMaxWidth().clip(SheetShape).background(Am.Panel).clickable(interactionSource = null, indication = null) {}.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -622,7 +621,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
                                             },
                                         Alignment.Center,
                                     ) {
-                                        if (deskLayout) Hint(recordLabel) { recordContent() } else recordContent()
+                                        if (false) Hint(recordLabel) { recordContent() } else recordContent()
                                     }
                                     Box(Modifier.size(SideButtonSize), Alignment.Center) {
                                         if (side > 0.01f) Box(sideLayer) {
@@ -679,7 +678,7 @@ private fun RoundIconButton(
             .buttonLabel(label).clickable(enabled = enabled, onClick = onClick),
         Alignment.Center,
     ) {
-        if (deskLayout && label.isNotEmpty()) Hint(label) { content() } else content()
+        if (false && label.isNotEmpty()) Hint(label) { content() } else content()
     }
 }
 

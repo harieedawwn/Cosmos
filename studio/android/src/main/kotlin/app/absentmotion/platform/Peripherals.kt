@@ -4,11 +4,15 @@ import android.content.Context
 import android.hardware.input.InputManager
 import android.os.Build
 import android.view.InputDevice
-import app.absentmotion.ui.adaptive.DeskLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 object Peripherals {
-    val keyboard: Boolean get() = DeskLayout.keyboard
-    val mouse: Boolean get() = DeskLayout.mouse
+    var keyboard by mutableStateOf(false)
+        private set
+    var mouse by mutableStateOf(false)
+        private set
 
     fun landscapeFree(multiWindow: Boolean, tablet: Boolean, allowLandscape: Boolean): Boolean = multiWindow || tablet || allowLandscape
 
@@ -28,7 +32,7 @@ object Peripherals {
             if (types(device.sources, device.keyboardType)) typing = true
             if (points(device.sources)) pointing = true
         }
-        if (DeskLayout.keyboard != typing) DeskLayout.keyboard = typing
-        if (DeskLayout.mouse != pointing) DeskLayout.mouse = pointing
+        if (keyboard != typing) keyboard = typing
+        if (mouse != pointing) mouse = pointing
     }
 }

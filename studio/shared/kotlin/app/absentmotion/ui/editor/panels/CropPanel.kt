@@ -83,7 +83,6 @@ import app.absentmotion.ui.editor.DimAlpha
 import app.absentmotion.ui.editor.PanelHeight
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.editor.RecordingKeyframeButton
-import app.absentmotion.ui.editor.deskSp
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.animatedColor
 import kotlinx.coroutines.launch
@@ -295,7 +294,7 @@ private fun CropPageContent(
                         .semantics(mergeDescendants = true) { contentDescription = "$label $value" }.typeOnDoubleTap { onKeypad(i) },
                     Arrangement.Center, Alignment.CenterHorizontally,
                 ) {
-                    Text(label, color = PanelCaption, fontSize = deskSp(11f), maxLines = 1)
+                    Text(label, color = PanelCaption, fontSize = (11f).sp, maxLines = 1)
                     Text(value, color = Am.OnDark, fontSize = 15.sp, maxLines = 1)
                 }
             }

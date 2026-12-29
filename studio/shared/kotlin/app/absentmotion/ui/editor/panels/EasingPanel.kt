@@ -1,10 +1,7 @@
 package app.absentmotion.ui.editor.panels
 
-import app.absentmotion.ui.adaptive.deskLayout
-
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.absentmotion.ui.theme.pressShape
-import app.absentmotion.ui.editor.deskSp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.absentmotion.R
@@ -13,7 +10,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import app.absentmotion.library.SavedCurve
 import app.absentmotion.library.SavedCurves
-import app.absentmotion.ui.editor.rightClick
 import app.absentmotion.ui.home.SizeNameDialog
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
@@ -241,7 +237,7 @@ private fun Graph(state: EditorState, easing: Easing, overshoot: Boolean, loopCo
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(98.px), verticalAlignment = Alignment.CenterVertically) {
                 StretchButton(state, -1)
                 Box(Modifier.weight(1f), Alignment.Center) {
-                    Text(stringResource(EasingCatalog.presetOf(easing).label), color = CaptionColour, fontSize = deskSp(9f), maxLines = 1, softWrap = false)
+                    Text(stringResource(EasingCatalog.presetOf(easing).label), color = CaptionColour, fontSize = (9f).sp, maxLines = 1, softWrap = false)
                 }
                 StretchButton(state, 1)
             }
@@ -539,7 +535,7 @@ private fun MyCurves(state: EditorState) {
             Box(
                 Modifier.fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(if (chosen) Am.Accent else Am.Button)
                     .pointerInput(curve) { detectTapGestures(onLongPress = { menu = true }) { state.setEasing(Easing.parse(curve.easing)) } }
-                    .rightClick { menu = true }.padding(horizontal = 10.dp),
+                    .padding(horizontal = 10.dp),
                 Alignment.Center,
             ) {
                 Text(curve.name, color = if (chosen) Am.OnAccent else Am.OnDark, fontSize = 11.sp, maxLines = 1, softWrap = false)

@@ -1,8 +1,6 @@
 package app.absentmotion.ui.editor.panels
+import androidx.compose.foundation.verticalScroll
 
-import app.absentmotion.ui.editor.deskSp
-import app.absentmotion.ui.adaptive.deskLayout
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.model.finiteFloat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -147,11 +145,11 @@ internal fun CameraPanel(state: EditorState, layer: Layer, modifier: Modifier = 
             }
         }
         Swap(tab, Modifier.fillMaxSize(), rise = 0.dp) {
-            Column(Modifier.fillMaxSize().deskVerticalScroll()) {
+            Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 when (tab) {
                     0 -> {
                         SwitchRow(stringResource(R.string.depth_order), state.scene.depthOrder) { on -> state.edit { it.withDepthOrder(on) } }
-                        val desk = deskLayout
+                        val desk = false
                         @Composable fun SortRow() {
                             if (state.scene.depthOrder) Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.depth_sort), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
@@ -316,7 +314,7 @@ internal fun CameraSizeTab(state: EditorState, layer: Layer) {
                 Caption(heightLabel, Modifier.width(177.px).fillMaxHeight())
             }
             Text(stringResource(R.string.camera_frame_caption, formatFixed(cameraZoomOf(fov, size), 1), formatFixed(fov, 1) + "º"),
-                Modifier.padding(top = 8.px), color = PanelCaption, fontSize = deskSp(11f), maxLines = 1, softWrap = false)
+                Modifier.padding(top = 8.px), color = PanelCaption, fontSize = (11f).sp, maxLines = 1, softWrap = false)
         }
         RulerSpinner(
             Am.Accent,
@@ -352,7 +350,7 @@ private fun NumberRow(
     Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 8.dp).alpha(if (enabled) 1f else 0.35f), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(96.dp)) {
             Text(label, color = Am.OnDark, lineHeight = 16.sp, maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 14.sp, 0.5.sp))
-            if (note != null) Text(note, color = Am.OnDarkDim, fontSize = deskSp(10f), lineHeight = 12.sp, maxLines = 1, softWrap = false)
+            if (note != null) Text(note, color = Am.OnDarkDim, fontSize = (10f).sp, lineHeight = 12.sp, maxLines = 1, softWrap = false)
         }
         NumberBox(text, if (active) Am.Accent else Am.OnDark, Modifier.width(BoxWidth).height(32.dp), onSelect = onSelect, onType = if (enabled) onType else null)
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp)) {

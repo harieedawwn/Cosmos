@@ -1,7 +1,5 @@
 package app.absentmotion.ui.editor.panels
 
-import app.absentmotion.ui.editor.deskVerticalScroll
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,8 +31,8 @@ internal val ModelParams = listOf(
 internal fun ModelPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) {
     var active by remember { mutableStateOf(ModelParams[0].first) }
     SideEffect { state.keyTarget = KeyTarget(PropRef.shape(active.id), active.default) }
-    Column(modifier.deskVerticalScroll()) {
-        if (!deskLayout) MixPiecesRow(state, layer)
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        if (!false) MixPiecesRow(state, layer)
         for ((plain, label) in ModelParams) {
             val param = plain.copy(label = stringResource(label))
             EffectNumbers(state, param, layer.propText(param.id) ?: param.default, true, active.id == param.id, { active = plain }) { text, gesture ->
@@ -42,7 +40,7 @@ internal fun ModelPanel(state: EditorState, layer: Layer, modifier: Modifier = M
                 state.editSelected(if (gesture) "model-${param.id}" else null) { it.withProp(param.id, "float", text) }
             }
         }
-        if (deskLayout) MixPiecesRow(state, layer)
+        if (false) MixPiecesRow(state, layer)
         SwitchRow(stringResource(R.string.model_real_materials), layer.node["look"] == MODEL_REAL_LOOK) { on ->
             state.editSelected { l -> l.copy(node = l.node.copy(attrs = if (on) l.node.attrs + ("look" to MODEL_REAL_LOOK) else l.node.attrs - "look")) }
         }

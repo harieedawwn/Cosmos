@@ -2,7 +2,6 @@ package app.absentmotion.ui.editor
 
 import androidx.compose.foundation.layout.widthIn
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.platform.Toast
 import app.absentmotion.platform.BackHandler
 import androidx.compose.foundation.Canvas
@@ -203,7 +202,7 @@ fun PresetScreen(state: EditorState) {
     val applyChosen: () -> Unit = {
         if (current != null) applyChosenPreset(state, context, current, targets)
     }
-    val desk = deskLayout
+    val desk = false
     val canSave = targets.isEmpty() && canSavePreset(base)
     val savePill: @Composable () -> Unit = {
         Row(
@@ -237,12 +236,12 @@ fun PresetScreen(state: EditorState) {
                     .then(if (current == null) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(onClick = applyChosen)).padding(horizontal = 16.dp),
                 Alignment.Center,
             ) { Text(stringResource(R.string.apply), color = if (current == null) Am.OnDarkDim else Am.OnAccent, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
-            DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, "Esc")) { state.presetsOpen = false }
+            BarButton(ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(36.dp)) { state.presetsOpen = false }
         } else {
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).padding(start = 4.dp).clickable { state.presetsOpen = false }, Alignment.Center) {
-                DeskTip(stringResource(R.string.preset_back)) { Icon(ChromeIcons.Back, stringResource(R.string.preset_back), Modifier.size(24.dp), tint = Am.OnDark) }
+                Icon(ChromeIcons.Back, stringResource(R.string.preset_back), Modifier.size(24.dp), tint = Am.OnDark)
                 HoldName(stringResource(R.string.preset_back))
             }
             Text(stringResource(R.string.try_a_preset), Modifier.weight(1f).padding(horizontal = 4.dp), color = Am.OnDark, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -277,7 +276,7 @@ fun PresetScreen(state: EditorState) {
         }
         val listContent: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         val presetList = rememberLazyListState()
-        LazyColumn(Modifier.padding(horizontal = 16.dp).fillMaxWidth().then(if (wide) Modifier.fillMaxSize() else if (desk) Modifier.heightIn(min = 120.dp, max = 204.dp).deskScrollbar(presetList) else Modifier.weight(1f)), presetList) {
+        LazyColumn(Modifier.padding(horizontal = 16.dp).fillMaxWidth().then(if (wide) Modifier.fillMaxSize() else if (desk) Modifier.heightIn(min = 120.dp, max = 204.dp) else Modifier.weight(1f)), presetList) {
             if (loaded?.isEmpty() == true) item {
                 Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.no_presets_saved_yet), color = Am.OnDark, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -299,7 +298,7 @@ fun PresetScreen(state: EditorState) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Box(Modifier.size(48.dp).clickable { menuFor = preset.id }, Alignment.Center) {
-                        DeskTip(stringResource(R.string.preset_more)) { Icon(PanelIcons.More, stringResource(R.string.preset_more), Modifier.size(24.dp), tint = Am.OnDark) }
+                        Icon(PanelIcons.More, stringResource(R.string.preset_more), Modifier.size(24.dp), tint = Am.OnDark)
                 HoldName(stringResource(R.string.preset_more))
                         Presence(menuFor == preset.id) {
                             MenuPopup(DropOrRise, { menuFor = null }) {

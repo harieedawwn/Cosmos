@@ -176,7 +176,7 @@ internal fun ToolsCustomizeButton(onCustomize: () -> Unit, modifier: Modifier = 
     val trigger: @Composable () -> Unit = {
         Box(
             modifier.size(if (PlatformFeatures.desktop) 36.dp else 50.dp)
-                .then(if (PlatformFeatures.desktop) Modifier.clip(RoundedCornerShape(10.dp)).deskPress(10.dp) else Modifier)
+                .then(if (PlatformFeatures.desktop) Modifier.clip(RoundedCornerShape(10.dp)) else Modifier)
                 .clickable(role = Role.Button, onClick = onCustomize),
             contentAlignment = Alignment.Center,
         ) {
@@ -243,7 +243,7 @@ private fun AddMoreTools(onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(Am.HomeAccent.copy(alpha = 0.1f)).border(1.5.dp, Am.HomeAccent.copy(alpha = 0.55f), shape)
-            .deskPress(12.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(HomeIcons.Plus, null, Modifier.size(22.dp), tint = Am.HomeAccent)
@@ -304,7 +304,7 @@ private fun ToolCard(
 ) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 104.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
-            .deskPress(12.dp).clickable(onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

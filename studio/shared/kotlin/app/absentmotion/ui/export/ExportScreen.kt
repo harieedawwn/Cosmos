@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.annotation.StringRes
 import androidx.compose.runtime.mutableIntStateOf
-import app.absentmotion.ui.home.DeskModals
-import app.absentmotion.ui.home.deskPress
 import app.absentmotion.ui.home.checkerboard
 import app.absentmotion.export.frameTitle
 import app.absentmotion.export.verificationLine
@@ -40,7 +38,6 @@ import androidx.compose.ui.layout.ContentScale
 import app.absentmotion.platform.BitmapFactory
 import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.editor.PanelIcons
-import app.absentmotion.ui.editor.deskVerticalScroll
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ai.AiSmooth
@@ -955,7 +952,7 @@ private fun <T> Segments(options: List<Choice<T>>, selected: T, label: @Composab
             val fill = animatedColor(if (on) Navy else Am.Card)
             val text = animatedColor(if (on) Am.OnNavyAccent else Navy)
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(fill).deskPress(4.dp).clickable { c.tap(on, ask, onReason) { onPick(c.value) } },
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(fill).clickable { c.tap(on, ask, onReason) { onPick(c.value) } },
                 contentAlignment = Alignment.Center,
             ) {
                 Row(Modifier.alpha(if (c.enabled || c.risky) 1f else Dimmed), verticalAlignment = Alignment.CenterVertically) {
@@ -1107,7 +1104,7 @@ private fun Chips(label: String, value: String? = null, reason: UiText? = null, 
 private fun Chip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val fill = animatedColor(if (selected) Navy else Am.SheetBg)
     val text = animatedColor(if (selected) Am.OnNavyAccent else Navy)
-    Box(Modifier.height(if (DESK) 30.dp else 34.dp).alpha(if (enabled) 1f else Dimmed).clip(RoundedCornerShape(17.dp)).background(fill).deskPress(17.dp).clickable(onClick = onClick).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.height(if (DESK) 30.dp else 34.dp).alpha(if (enabled) 1f else Dimmed).clip(RoundedCornerShape(17.dp)).background(fill).clickable(onClick = onClick).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
         Text(label, color = text, fontSize = if (DESK) 13.sp else 15.sp, maxLines = 1, style = Mixed)
     }
 }
@@ -1179,11 +1176,6 @@ private fun DeskExport(
     val single = kinds.size == 1
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    DisposableEffect(Unit) {
-        DeskModals.open++
-        DeskModals.fade = 1f
-        onDispose { DeskModals.open--; if (DeskModals.open == 0) DeskModals.fade = 0f }
-    }
     val idle = phase is Phase.Idle
     val closable = phase !is Phase.Running
     val closableNow by rememberUpdatedState(closable)
@@ -1192,7 +1184,7 @@ private fun DeskExport(
     val onChange: (ExportSettings) -> Unit = { settings[kind] = it }
     val onReason = explain
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = DeskModals.ScrimAlpha)).pointerInput(Unit) { detectTapGestures { if (closableNow && app.absentmotion.ui.theme.Scrims.closes) closeNow() } }
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { if (closableNow && app.absentmotion.ui.theme.Scrims.closes) closeNow() } }
             .focusRequester(focus).focusable()
             .onKeyEvent {
                 if (it.type != KeyEventType.KeyDown || it.key != Key.Enter && it.key != Key.NumPadEnter) false
@@ -1209,7 +1201,7 @@ private fun DeskExport(
                     Text(title, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(scene.title, Modifier.weight(1f).padding(start = 12.dp), color = NoteGrey, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onCustomize != null && idle) CustomizeButton(Modifier, onCustomize)
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).deskPress(10.dp).clickable(enabled = closable, onClick = onClose), Alignment.Center) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = closable, onClick = onClose), Alignment.Center) {
                         Icon(ExportIcons.Close, stringResource(R.string.cancel), Modifier.size(22.dp), tint = Navy)
                         HoldName(stringResource(R.string.cancel))
                     }
@@ -1230,7 +1222,7 @@ private fun DeskExport(
                     Box(Modifier.width(1.dp).fillMaxHeight().background(Line))
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         when (phase) {
-                            Phase.Idle -> Column(Modifier.fillMaxSize().imePadding().deskVerticalScroll(color = Navy).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Phase.Idle -> Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 FileNameField(exportName, kind)
                                 Column(verticalArrangement = Arrangement.spacedBy(FieldGap)) {
                                     if (!single) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1239,9 +1231,7 @@ private fun DeskExport(
                                                 pair.forEach { k ->
                                                     val silent = k == ExportKind.Audio && !hasAudio
                                                     Box(Modifier.weight(1f)) {
-                                                        app.absentmotion.ui.editor.DeskTip(if (silent) stringResource(R.string.export_no_sound_short) else "") {
-                                                            KindChip(k.icon(), if (k == ExportKind.FrameAs) frameTitle(settings.getValue(k).image) else stringResource(k.title()), kind == k, !silent, Modifier.fillMaxWidth()) { if (silent) explain(NoSound) else onKind(k) }
-                                                        }
+                                                        KindChip(k.icon(), if (k == ExportKind.FrameAs) frameTitle(settings.getValue(k).image) else stringResource(k.title()), kind == k, !silent, Modifier.fillMaxWidth()) { if (silent) explain(NoSound) else onKind(k) }
                                                     }
                                                 }
                                                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -1334,7 +1324,7 @@ private fun DeskExport(
                     DeskStat(stringResource(R.string.export_estimated_time), timeValue, null, Modifier.weight(1f, fill = false))
                 }
                 val templateControl: @Composable (Modifier) -> Unit = { m ->
-                    Row(m.clip(RoundedCornerShape(8.dp)).deskPress(8.dp).clickable { onTemplate(!asTemplate) }.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(m.clip(RoundedCornerShape(8.dp)).clickable { onTemplate(!asTemplate) }.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.also_keep_a_copy_as_a), Modifier.weight(1f, fill = false), color = Navy, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             autoSize = app.absentmotion.ui.theme.OneLineFirst(10f, 13f, 10f))
                         Box(Modifier.size(32.dp).clickable(onClick = onTemplateInfo), Alignment.Center) {
@@ -1382,7 +1372,7 @@ private fun DeskStat(label: String, value: String, warn: String?, modifier: Modi
 private fun DeskButton(label: String, primary: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
     Box(
         Modifier.height(40.dp).widthIn(min = 120.dp).alpha(if (enabled) 1f else 0.5f).clip(RoundedCornerShape(10.dp)).background(if (primary) Am.Accent else Am.Card)
-            .deskPress(10.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp),
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp),
         Alignment.Center,
     ) { Text(label, color = if (primary) Am.OnAccent else Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
@@ -1392,7 +1382,7 @@ private fun KindChip(icon: ImageVector?, label: String, selected: Boolean, enabl
     val fill = animatedColor(if (selected) Navy else Am.Card)
     val ink = animatedColor(if (selected) Am.OnNavy else Navy)
     Row(
-        modifier.height(36.dp).alpha(if (enabled) 1f else Dimmed).clip(RoundedCornerShape(18.dp)).background(fill).deskPress(18.dp).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        modifier.height(36.dp).alpha(if (enabled) 1f else Dimmed).clip(RoundedCornerShape(18.dp)).background(fill).clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = ink) else Text(stringResource(R.string.gif), color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -1459,7 +1449,7 @@ private fun SaveInField(settings: app.absentmotion.library.AppSettings) {
     val fallback = app.absentmotion.ui.home.defaultBundles()
     Field(stringResource(R.string.bundle_save_in)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = if (DESK) 38.dp else 46.dp).clip(RoundedCornerShape(4.dp)).background(Am.Card).deskPress(4.dp).clickable { pick() }.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = if (DESK) 38.dp else 46.dp).clip(RoundedCornerShape(4.dp)).background(Am.Card).clickable { pick() }.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(app.absentmotion.ui.home.HomeIcons.Folder, null, Modifier.size(20.dp), tint = Navy)
@@ -1502,7 +1492,7 @@ private fun PlaceholderField(scene: Scene, engine: EngineThread, share: PresetSh
         val picture = choice as? app.absentmotion.library.PresetPlaceholder.Picture
         PlaceholderRow(stringResource(R.string.preset_placeholder_random), picture != null, {
             Box(
-                Modifier.heightIn(min = 40.dp).alpha(if (picture != null) 1f else 0f).clip(RoundedCornerShape(4.dp)).deskPress(4.dp)
+                Modifier.heightIn(min = 40.dp).alpha(if (picture != null) 1f else 0f).clip(RoundedCornerShape(4.dp))
                     .clickable(enabled = picture != null) { picture?.let { share.onChoice(it.copy(index = (it.index + kotlin.random.Random.nextInt(1, app.absentmotion.library.PresetPictures.size)) % app.absentmotion.library.PresetPictures.size)) } }
                     .padding(horizontal = 12.dp),
                 Alignment.Center,
@@ -1518,7 +1508,7 @@ private fun PlaceholderField(scene: Scene, engine: EngineThread, share: PresetSh
 @Composable
 private fun PlaceholderRow(label: String, selected: Boolean, trailing: @Composable () -> Unit = {}, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (DESK) 40.dp else 48.dp).clip(RoundedCornerShape(4.dp)).background(Am.Card).deskPress(4.dp)
+        Modifier.fillMaxWidth().heightIn(min = if (DESK) 40.dp else 48.dp).clip(RoundedCornerShape(4.dp)).background(Am.Card)
             .clickable(onClick = onClick).padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

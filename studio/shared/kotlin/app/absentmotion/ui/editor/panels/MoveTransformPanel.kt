@@ -1,9 +1,7 @@
 package app.absentmotion.ui.editor.panels
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.theme.pressShape
-import app.absentmotion.ui.editor.deskSp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -151,7 +149,7 @@ internal fun MoveTransformPanel(
             0 -> PositionTab(state, layer, onFlip, moveTurn, movePad, onMovePad)
             1 -> when {
                 turn == null -> RotationTab(state, layer)
-                deskLayout || state.settings.rotateFree -> TurnTab(state, layer, turn)
+                false || state.settings.rotateFree -> TurnTab(state, layer, turn)
                 else -> AxesTab(state, layer, turn)
             }
             2 -> if (layer.kind == "camera") CameraSizeTab(state, layer) else SizeTab(state, layer)
@@ -201,7 +199,7 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
         },
     ) {
         TrackpadCorners()
-        val hintBox = (if (deskLayout) Modifier.fillMaxWidth().height(app.absentmotion.ui.editor.PanelHeight) else Modifier.matchParentSize())
+        val hintBox = (if (false) Modifier.fillMaxWidth().height(app.absentmotion.ui.editor.PanelHeight) else Modifier.matchParentSize())
             .then(if (moveTurn != null) Modifier.padding(top = 200.px) else Modifier)
         Box(hintBox, Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -221,7 +219,7 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
                 }
                 TrackpadHint(stringResource(hintId), Modifier)
                 val showFlip = onFlip != null && (if (moveTurn == null) !depth else (movePad.group == MovePadGroup.Position && movePad.x && movePad.y))
-                if (showFlip) FlipHint(stringResource(if (deskLayout) R.string.transform_double_click_pivot else R.string.transform_double_tap_pivot))
+                if (showFlip) FlipHint(stringResource(if (false) R.string.transform_double_click_pivot else R.string.transform_double_tap_pivot))
             }
         }
         if (moveTurn == null) {
@@ -291,7 +289,7 @@ private fun MovePadGuide(guide: MovePadAxisGuide) {
 @Composable
 private fun ValueCell(text: String, color: Color, modifier: Modifier, label: String? = null, onSelect: (() -> Unit)? = null, enabled: Boolean = true, onType: () -> Unit) {
     Box(modifier.fillMaxHeight().then(if (enabled) Modifier.typeOnDoubleTap(onSelect = onSelect, onType = onType) else Modifier).semantics(mergeDescendants = true) { if (label != null) contentDescription = "$label, $text" }, contentAlignment = Alignment.Center) {
-        Text(text, color = color, fontSize = deskSp(10.5f), maxLines = 1, softWrap = false)
+        Text(text, color = color, fontSize = (10.5f).sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -786,7 +784,7 @@ private fun PivotTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?) {
         TrackpadCorners()
         Column(Modifier.align(Alignment.Center).padding(bottom = 150.px), horizontalAlignment = Alignment.CenterHorizontally) {
             TrackpadHint(stringResource(R.string.drag_here_to_move_the_pivot), Modifier)
-            if (onFlip != null) FlipHint(stringResource(if (deskLayout) R.string.transform_double_click_layer else R.string.transform_double_tap_layer))
+            if (onFlip != null) FlipHint(stringResource(if (false) R.string.transform_double_click_layer else R.string.transform_double_tap_layer))
         }
         Column(Modifier.align(Alignment.TopCenter).padding(top = 17.px)) {
             Row(Modifier.width(354.px).height(70.px).clip(PanelShape).background(Am.Field)) {

@@ -40,7 +40,6 @@ import app.absentmotion.model.Layer
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.shownName
 import app.absentmotion.platform.sheetDialogProperties
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.Action
 import app.absentmotion.ui.editor.PhoneScreen
 import app.absentmotion.ui.editor.SheetShape
@@ -73,7 +72,7 @@ internal fun BoneDynamicsSheet(state: EditorState, layer: Layer, ref: PropRef, b
         PhoneScreen(onDismiss = fade::close, sheet = true) {
             Box(
                 Modifier.fillMaxSize().windowFade(fade).scrimClose(fade::close).systemBarsPadding(),
-                if (deskLayout) Alignment.Center else Alignment.BottomCenter,
+                if (false) Alignment.Center else Alignment.BottomCenter,
             ) {
                 Column(Modifier.fillMaxWidth().clip(SheetShape).background(Am.Panel).clickable(interactionSource = null, indication = null) {}.padding(16.dp)) {
                     Text(title, color = Am.OnDark, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)

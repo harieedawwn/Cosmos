@@ -45,7 +45,6 @@ import app.absentmotion.platform.Hint
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.AppDialog
 import app.absentmotion.ui.HoldName
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.theme.Am
 
 private val TileShape = RoundedCornerShape(6.dp)
@@ -103,7 +102,7 @@ internal fun PasteStylePopup(state: EditorState, position: PopupPositionProvider
     val context = LocalContext.current
     Popup(position, onDismiss, PopupProperties(focusable = true)) {
         app.absentmotion.ui.editor.panels.NativeOverlayLayer {
-            Box(Modifier.deskCursor().width(if (deskLayout) 244.dp else 250.dp).clip(TileShape).background(Am.Field)) {
+            Box(Modifier.width(if (false) 244.dp else 250.dp).clip(TileShape).background(Am.Field)) {
                 PasteStylePanel(
                     snapshot = snapshot,
                     selected = StyleClipboard.selection,
@@ -202,7 +201,7 @@ private fun StyleToggleTile(
         }
     }
     Box(modifier) {
-        if (deskLayout) Hint(label, tile) else tile()
+        if (false) Hint(label, tile) else tile()
     }
 }
 

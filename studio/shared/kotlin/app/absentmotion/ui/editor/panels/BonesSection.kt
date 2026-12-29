@@ -58,7 +58,6 @@ import app.absentmotion.model.withoutJoint
 import app.absentmotion.model.withoutPose
 import app.absentmotion.ui.HoldName
 import app.absentmotion.ui.editor.ChromeIcons
-import app.absentmotion.ui.editor.DeskTip
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.launch
 
@@ -184,7 +183,7 @@ private fun JointRow(state: EditorState, layer: Layer, index: Int, instance: Xml
         ValueBox("${formatFixed(j.turn, 1)}°", false, chosen && field != "stretch" && (j.parent != null || field == "turn"), Modifier.weight(1f).fillMaxHeight(), 5.5f, true, { pick("turn") }) { turnKeypad() }
         val reset = "$label, ${stringResource(R.string.bones_reset_one)}"
         Box(Modifier.size(48.dp).clickable { state.resetJoint(index, j.number) }, contentAlignment = Alignment.Center) {
-            DeskTip(reset) { Icon(ChromeIcons.Undo, reset, Modifier.size(20.dp), tint = Am.OnDark) }
+            Icon(ChromeIcons.Undo, reset, Modifier.size(20.dp), tint = Am.OnDark)
             HoldName(stringResource(R.string.audiofx_reset))
         }
         val delete = "$label, ${stringResource(R.string.bones_delete)}"
@@ -192,7 +191,7 @@ private fun JointRow(state: EditorState, layer: Layer, index: Int, instance: Xml
             if (chosen) onJoint(j.parent)
             state.editBones(index) { _, e -> e.withoutJoint(j.number) }
         }, contentAlignment = Alignment.Center) {
-            DeskTip(delete) { Icon(ChromeIcons.Trash, delete, Modifier.size(20.dp), tint = Am.OnDark) }
+            Icon(ChromeIcons.Trash, delete, Modifier.size(20.dp), tint = Am.OnDark)
             HoldName(stringResource(R.string.bones_delete))
         }
     }

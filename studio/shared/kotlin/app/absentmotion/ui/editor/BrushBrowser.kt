@@ -52,7 +52,6 @@ import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.platform.rememberLauncherForActivityResult
 import app.absentmotion.ui.home.DialogPill
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -156,7 +155,7 @@ internal fun BrushBrowser(engine: EngineThread, mode: FreehandMode, onClose: () 
                     }
                 }
             }
-            LazyVerticalGrid(if (app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true || deskLayout) GridCells.Adaptive(180.dp) else GridCells.Fixed(2), Modifier.weight(1f)) {
+            LazyVerticalGrid(if (app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true || false) GridCells.Adaptive(180.dp) else GridCells.Fixed(2), Modifier.weight(1f)) {
                 items(entries, key = { it.key }) { entry ->
                     val chosen = when (entry) {
                         is BrushEntry.BuiltIn -> mode.custom == null && !mode.smart && mode.preset == entry.preset
@@ -173,7 +172,6 @@ internal fun BrushBrowser(engine: EngineThread, mode: FreehandMode, onClose: () 
                         is BrushEntry.Installed -> entry.brush.name
                     }
                     Box(Modifier.fillMaxWidth().height(104.dp).border(if (chosen) 2.dp else .5.dp, if (chosen) Am.Accent else Am.Line)
-                        .rightClick { (entry as? BrushEntry.Installed)?.let { deleting = it.brush } }
                         .combinedClickable(onLongClick = { (entry as? BrushEntry.Installed)?.let { deleting = it.brush } }) {
                             when (entry) {
                                 is BrushEntry.BuiltIn -> { mode.choose(entry.preset); onClose() }

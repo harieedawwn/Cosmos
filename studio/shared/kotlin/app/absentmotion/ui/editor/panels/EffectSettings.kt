@@ -3,10 +3,7 @@ package app.absentmotion.ui.editor.panels
 import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.fitCollider
 import app.absentmotion.model.shownName
-import app.absentmotion.ui.editor.deskSp
 import app.absentmotion.globalState
-import app.absentmotion.ui.adaptive.deskLayout
-import app.absentmotion.ui.editor.deskVerticalScroll
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -139,7 +136,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         app.absentmotion.ui.home.AccentPill(stringResource(R.string.sprite_open_controller), Modifier.fillMaxWidth(), enabled) { state.playing = false; state.panel = app.absentmotion.editor.EditorPanel.SpriteController }
     }
     val mix = definition.mixesPieces(instance, layer.t)
-    if (mix && !deskLayout) MixPiecesRow(state, layer, enabled)
+    if (mix && !false) MixPiecesRow(state, layer, enabled)
     fun raw(param: EffectParam): String =
         instance.effectProperty(param.id)?.valueAt(layer.t) ?: param.missingDefault
     fun set(param: EffectParam, text: String, gesture: Boolean = false) {
@@ -174,7 +171,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             }
         }
     }
-    if (mix && deskLayout) MixPiecesRow(state, layer, enabled)
+    if (mix && false) MixPiecesRow(state, layer, enabled)
 }
 
 @Composable
@@ -438,7 +435,7 @@ internal fun EffectNumbers(state: EditorState, param: EffectParam, raw: String, 
         Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp).fillMaxHeight(), Arrangement.spacedBy(2.dp)) {
             values.forEachIndexed { i, value ->
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (i == 0) "X:" else "Y:", Modifier.padding(end = 5.dp), color = Am.Caption, fontSize = deskSp(10f))
+                    Text(if (i == 0) "X:" else "Y:", Modifier.padding(end = 5.dp), color = Am.Caption, fontSize = (10f).sp)
                     ValueBox(formatFixed(value * factor, decimals), i == component, active && i == component, Modifier.width(55.dp).fillMaxHeight(), 5.5f, enabled, { type(i) }) { type(i) }
                 }
             }
@@ -459,7 +456,7 @@ private fun EffectWheel(state: EditorState, param: EffectParam, raw: String, ena
         state.keypad = KeypadRequest(listOf(KeypadField(param.label, values[0], "\u00BA", 0f, 360f), KeypadField(param.label, values[1] * 100f, "%", 0f, 100f),
             KeypadField(param.label, values[2] * 100f, "%", -100f, 100f)), index) { next -> store(next[0], next[1] / 100f, next[2] / 100f, false) }
     }
-    val disc = if (deskLayout) 88.dp else 96.dp
+    val disc = if (false) 88.dp else 96.dp
     val half = with(LocalDensity.current) { disc.toPx() } / 2f
     Row(Modifier.fillMaxWidth().height(disc + 8.dp).padding(3.dp).alpha(if (enabled) 1f else 0.35f), verticalAlignment = Alignment.CenterVertically) {
         PropertyLabel(param.label, active, enabled, Modifier.width(75.dp).height(45.dp).keyframeMark(keyed), select)
@@ -671,7 +668,7 @@ private fun LayerPickRow(candidates: List<Layer>, none: String, param: EffectPar
             }
             Presence(open) {
                 MenuPopup(DropOrRise, { open = false }) {
-                    Column(Modifier.heightIn(max = 360.dp).deskVerticalScroll()) {
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                         MenuRow(none) { set(""); open = false }
                         candidates.forEach { target ->
                             MenuRow(target.shownName()) { set(target.id.toString()); open = false }
@@ -716,7 +713,7 @@ private fun EffectChoice(param: EffectParam, raw: String, enabled: Boolean, effe
             }
             if (!sheet) Presence(open) {
                 MenuPopup(DropOrRise, { open = false }) {
-                    Column(Modifier.heightIn(max = 360.dp).deskVerticalScroll()) {
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                         param.options.forEachIndexed { i, option -> MenuRow(option) { pick(i); open = false } }
                     }
                 }
@@ -793,7 +790,7 @@ private fun EffectPalette(param: EffectParam, raw: String, enabled: Boolean, tar
                 PaletteButton(stringResource(R.string.effect_palette_presets), enabled) { menu = true }
                 Presence(menu) {
                     MenuPopup(DropOrRise, { menu = false }) {
-                        Column(Modifier.heightIn(max = 320.dp).deskVerticalScroll()) {
+                        Column(Modifier.heightIn(max = 320.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                             Palettes.presets.forEach { p -> PalettePresetRow(p, p == preset) { set(Palettes.format(p.colors)); menu = false } }
                         }
                     }
@@ -1008,9 +1005,9 @@ private fun EffectColor(state: EditorState, layerId: Long, effectIndex: Int, key
                 Icon(PanelIcons.Palette, stringResource(R.string.palettes), Modifier.size(if (rail) 22.dp else 20.dp), tint = Am.OnDark)
             }
             var typing by remember(param.id) { mutableStateOf(false) }
-            val keys = app.absentmotion.ui.adaptive.DeskLayout.keys
+            val keys = false
             val hexWidth = Modifier.width(if (rail) 88.dp else 82.dp)
-            val hexSize = if (rail) 12.sp else deskSp(10f)
+            val hexSize = if (rail) 12.sp else (10f).sp
             if (typing) HexField(raw.uppercase(), color, androidx.compose.ui.text.TextStyle(color = Am.OnDark, fontSize = hexSize), hexWidth, { set(formatColor(it), false) }) { typing = false }
             else Text(raw.uppercase(), hexWidth.typeOnDoubleTap(enabled, onSelect = select) {
                 select()
@@ -1030,7 +1027,7 @@ private fun EffectColor(state: EditorState, layerId: Long, effectIndex: Int, key
             } }
             val palettes = rememberPaletteLibrary()
             val chip = @Composable { PaletteChip(palettes.chosen, Am.OnDark, Modifier.fillMaxWidth().height(36.dp).padding(3.dp)) { expanded = false; library = true } }
-            val own = @Composable { Column(Modifier.heightIn(max = 160.dp).deskVerticalScroll()) { Swatches(palettes.swatches(state.settings.savedColours)) } }
+            val own = @Composable { Column(Modifier.heightIn(max = 160.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) { Swatches(palettes.swatches(state.settings.savedColours)) } }
             MenuRow(eyedropper, icon = PanelIcons.Eyedropper, trailing = PanelIcons.Check.takeIf { picking }) {
                 expanded = false
                 if (picking) { stopPicking(); state.endGesture() } else state.eyedropper = apply

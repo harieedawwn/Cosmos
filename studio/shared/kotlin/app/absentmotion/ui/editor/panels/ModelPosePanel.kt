@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor.panels
+import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,9 +47,7 @@ import app.absentmotion.model.PropRef
 import app.absentmotion.model.Pt
 import app.absentmotion.model.posed
 import app.absentmotion.model.withoutPose
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.PanelIcons
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.home.AccentPill
 import app.absentmotion.ui.theme.Am
 
@@ -86,8 +85,8 @@ internal fun PosePanel(state: EditorState, layer: Layer, modifier: Modifier = Mo
     val points = jointPoints(joints, bones, chosen) { chosen = it }
     SideEffect { state.layerPoints = points }
     DisposableEffect(Unit) { onDispose { state.layerPoints = null } }
-    Column(modifier.deskVerticalScroll().padding(horizontal = if (deskLayout) 8.dp else 6.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (deskLayout) {
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = if (false) 8.dp else 6.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (false) {
             Text(stringResource(R.string.model_bones), color = Am.Caption, fontSize = 12.sp)
             val depth = remember(bones) { IntArray(bones.size).also { d -> bones.forEachIndexed { i, b -> if (b.parent in 0 until i) d[i] = d[b.parent] + 1 } } }
             bones.forEachIndexed { i, b ->

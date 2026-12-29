@@ -346,7 +346,7 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
     fun timecode(ms: Int) = templateTimecode(ms, template.fps)
 
     Box(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding().pointerInput(Unit) {}, Alignment.TopCenter) {
-    BoxWithConstraints(Modifier.then(if (app.absentmotion.ui.adaptive.deskLayout) Modifier.widthIn(max = 1280.dp) else Modifier).fillMaxSize()) {
+    BoxWithConstraints(Modifier.then(if (false) Modifier.widthIn(max = 1280.dp) else Modifier).fillMaxSize()) {
     val wide = maxWidth >= WideFrom && maxWidth > maxHeight
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(16.dp))
@@ -457,10 +457,10 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
 private fun TopBar(title: String, icon: ImageVector, description: String, action: String, onBack: () -> Unit, onAction: () -> Unit) {
     val desk = app.absentmotion.platform.PlatformFeatures.desktop
     Box(Modifier.fillMaxWidth().height(48.dp)) {
-        Box(Modifier.size(48.dp).deskPress(8.dp).clickable(onClick = onBack), Alignment.Center) { Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark); HoldName(description) }
+        Box(Modifier.size(48.dp).clickable(onClick = onBack), Alignment.Center) { Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark); HoldName(description) }
         Text(title, Modifier.align(Alignment.Center).padding(horizontal = 92.dp), color = Am.OnDark, fontWeight = FontWeight.Bold, maxLines = 1,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(11.sp, if (desk) 18.sp else 22.sp, 0.5.sp))
-        Box(Modifier.align(Alignment.CenterEnd).height(48.dp).deskPress(8.dp).clickable(onClick = onAction).padding(horizontal = 16.dp), Alignment.Center) {
+        Box(Modifier.align(Alignment.CenterEnd).height(48.dp).clickable(onClick = onAction).padding(horizontal = 16.dp), Alignment.Center) {
             Text(action, color = Am.Accent, fontSize = if (desk) 15.sp else 18.sp, fontWeight = if (desk) FontWeight.Medium else null, maxLines = 1)
         }
     }
@@ -509,7 +509,7 @@ private fun Track(progress: Float, lit: Pair<Float, Float>?, modifier: Modifier,
 @Composable
 private fun SlotCell(picture: ImageBitmap?, selected: Boolean, mode: MediaFillMode, onTap: () -> Unit, onScale: () -> Unit) {
     Box(
-        Modifier.size(96.dp).clip(Rounded).background(Color.Black).then(if (selected) Modifier.border(2.dp, Am.Accent, Rounded) else Modifier).handCursor().clickable(onClickLabel = stringResource(if (selected) R.string.template_replace else R.string.template_tap_to_pick), onClick = onTap),
+        Modifier.size(96.dp).clip(Rounded).background(Color.Black).then(if (selected) Modifier.border(2.dp, Am.Accent, Rounded) else Modifier).clickable(onClickLabel = stringResource(if (selected) R.string.template_replace else R.string.template_tap_to_pick), onClick = onTap),
     ) {
         picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         if (selected) Box(Modifier.align(Alignment.Center).size(40.dp).clip(CircleShape).background(Color(0x99000000)), Alignment.Center) {

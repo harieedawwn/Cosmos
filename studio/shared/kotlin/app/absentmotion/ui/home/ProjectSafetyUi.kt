@@ -248,15 +248,6 @@ fun VersionHistory(
 
 @Composable
 private fun SquareDialog(style: HistoryStyle, wanted: Float, onDismiss: () -> Unit, content: @Composable ColumnScope.(Float) -> Unit) {
-    if (app.absentmotion.platform.PlatformFeatures.desktop && wanted > VersionPanel.CONFIRM_WIDTH) {
-        app.absentmotion.ui.editor.DeskDialog(null, onDismiss = onDismiss) {
-            BoxWithConstraints(Modifier.fillMaxSize().background(style.surface)) {
-                val width = maxWidth.value
-                Column(Modifier.fillMaxSize()) { content(width) }
-            }
-        }
-        return
-    }
     val dismiss by rememberUpdatedState(onDismiss)
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { dismiss() } }, contentAlignment = Alignment.Center) {
@@ -297,7 +288,7 @@ private fun SquareButton(label: String, fill: Color?, ink: Color, edge: Color?, 
     val shape = if (desktop) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else androidx.compose.ui.graphics.RectangleShape
     Box(
         modifier.heightIn(min = 48.dp).then(if (desktop) Modifier.clip(shape) else Modifier).then(if (fill != null) Modifier.background(fill) else Modifier).then(if (edge != null) Modifier.border(1.dp, edge, shape) else Modifier)
-            .deskPress(if (desktop) 10.dp else 0.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, color = ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)

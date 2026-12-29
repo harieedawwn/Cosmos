@@ -43,7 +43,6 @@ import app.absentmotion.audio.SoundShelf
 import app.absentmotion.audio.cover
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.home.HomeIcons
-import app.absentmotion.ui.home.deskPress
 import app.absentmotion.ui.theme.Am
 
 @Composable
@@ -57,7 +56,7 @@ internal fun SoundShelfGrid(
     onOpen: (SoundShelf) -> Unit,
 ) {
     LazyVerticalGrid(
-        GridCells.Adaptive(96.dp), modifier.deskScrollbar(state), state = state,
+        GridCells.Adaptive(96.dp), modifier, state = state,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -76,7 +75,7 @@ private fun SoundShelfTile(shelf: SoundShelf, group: SoundGroup, selected: Boole
         if (!folder) value = shelf.cover(context, group)
     }
     val shape = RoundedCornerShape(5.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).deskPress(5.dp).clickable(onClick = onOpen)) {
+    Column(Modifier.fillMaxWidth().clip(shape).clickable(onClick = onOpen)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(shape), Alignment.Center) {
             val image = cover
             if (image != null) {

@@ -4,7 +4,6 @@ import app.absentmotion.ui.editor.panels.textScale
 import androidx.compose.ui.unit.em
 import app.absentmotion.editor.openEasing
 import app.absentmotion.ui.theme.pressShape
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.model.finiteFloat
 import app.absentmotion.platform.BackHandler
 import androidx.annotation.StringRes
@@ -176,7 +175,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
         ElementProperties(state, { properties = false }, modifier)
         return
     }
-    Column(modifier.background(Am.Panel).deskVerticalScroll().padding(start = 62.px, top = 42.px, end = 62.px)) {
+    Column(modifier.background(Am.Panel).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = 62.px, top = 42.px, end = 62.px)) {
         Row(Modifier.fillMaxWidth().height(107.px)) {
             SmallTool(PanelIcons.Speed, stringResource(R.string.a11y_speed), Modifier.width(183.px), ToolShape, enabled = still?.speedable == true) { state.panel = EditorPanel.Speed }
             Spacer(Modifier.width(17.px))
@@ -232,7 +231,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
         val controlsMenu: @Composable () -> Unit = {
             Presence(controls) { TransformControlsMenu(state) { basic -> controls = false; if (basic != null) state.panel = EditorPanel.MoveTransform } }
         }
-        val hold = if (deskLayout) { { controls = true } } else null
+        val hold = if (false) { { controls = true } } else null
         if (side) (rows.flatten() + more).let { tiles -> sideColumns(tiles.size, LocalSideHeight.current).let { TileRows(tiles.chunked(it), it, hold, controlsMenu) } }
         else if (more.isEmpty()) TileRows(rows, null, hold, controlsMenu)
         else key(state.selectedId) {
@@ -324,7 +323,7 @@ private val SideToolsRow = 63.dp
 private fun TileRows(rows: List<List<Tile>>, columns: Int?, hold: (() -> Unit)?, holdMenu: @Composable () -> Unit) {
     rows.forEachIndexed { i, row ->
         if (i > 0) Spacer(Modifier.height(17.px))
-        Row(Modifier.fillMaxWidth().height(if (deskLayout) 68.dp else 160.px), Arrangement.spacedBy(17.px)) {
+        Row(Modifier.fillMaxWidth().height(if (false) 68.dp else 160.px), Arrangement.spacedBy(17.px)) {
             for (tile in row) ToolButton(tile.tool, Modifier.weight(1f), tile.enabled, tile.active, hold.takeIf { tile.tool === MoveTransform }, holdMenu.takeIf { tile.tool === MoveTransform }, tile.onClick)
             if (columns != null) repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -465,11 +464,11 @@ private val PoseTool = Tool(R.string.model_pose, PanelIcons.Bone, 19.4f)
 @Composable
 private fun SmallTool(icon: ImageVector, description: String, modifier: Modifier, shape: RoundedCornerShape, enabled: Boolean = true, iconSize: Dp = 24.dp, onClick: () -> Unit = {}) {
     val press = remember { MutableInteractionSource() }
-    val hovered = if (deskLayout) press.collectIsHoveredAsState().value else false
+    val hovered = if (false) press.collectIsHoveredAsState().value else false
     Box(
         modifier.fillMaxHeight().pressScale(press, TilePress).then(if (enabled) Modifier else Modifier.dimmed()).clip(shape)
-            .background(if (deskLayout && hovered) Am.Field else Am.Button)
-            .then(if (deskLayout && enabled) Modifier.hoverable(press).pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .background(if (false && hovered) Am.Field else Am.Button)
+            .then(if (false && enabled) Modifier.hoverable(press).pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .then(if (enabled) Modifier.clickable(press, LocalIndication.current, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
@@ -481,30 +480,21 @@ private fun SmallTool(icon: ImageVector, description: String, modifier: Modifier
 @Composable
 internal fun ToolButton(tool: Tool, modifier: Modifier, enabled: Boolean = true, active: Boolean = false, onLongClick: (() -> Unit)? = null, menu: (@Composable () -> Unit)? = null, onClick: () -> Unit = {}) {
     val press = remember { MutableInteractionSource() }
-    val hovered = if (deskLayout) press.collectIsHoveredAsState().value else false
+    val hovered = if (false) press.collectIsHoveredAsState().value else false
     Box(
         modifier.fillMaxHeight().pressScale(press, TilePress).then(if (enabled) Modifier else Modifier.dimmed()).clip(ToolShape)
-            .background(if (deskLayout && hovered) Am.Field else Am.Button)
-            .then(if (deskLayout && enabled) Modifier.hoverable(press).pointerHoverIcon(PointerIcon.Hand) else Modifier)
-            .then(if (deskLayout && onLongClick != null) Modifier.pointerInput(onLongClick) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        if (event.type == PointerEventType.Press && (event.buttons.isSecondaryPressed || mac && event.keyboardModifiers.isCtrlPressed)) { onLongClick(); event.changes.forEach { it.consume() } }
-                    }
-                }
-            } else Modifier)
+            .background(Am.Button)
             .then(if (enabled) Modifier.combinedClickable(press, LocalIndication.current, onLongClick = onLongClick, onClick = onClick) else Modifier),
     ) {
         menu?.invoke()
         PanelIcon(tool.icon, if (active) Am.Accent else Am.OnDark, Modifier.align(Alignment.TopCenter).offset(y = (tool.iconY - 12f).dp))
         val scale = textScale
         Text(
-            tool.text ?: stringResource(tool.label), Modifier.align(Alignment.TopCenter).offset(y = 32.dp).fillMaxWidth().height(if (deskLayout) 30.dp else if (scale > 1f) 26.dp else 24.dp).padding(horizontal = if (scale > 1f) 2.dp else 4.dp)
+            tool.text ?: stringResource(tool.label), Modifier.align(Alignment.TopCenter).offset(y = 32.dp).fillMaxWidth().height(if (false) 30.dp else if (scale > 1f) 26.dp else 24.dp).padding(horizontal = if (scale > 1f) 2.dp else 4.dp)
                 .wrapContentHeight(Alignment.CenterVertically),
-            color = ToolLabel, fontSize = if (deskLayout) 12.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-            lineHeight = if (scale > 1f) 1.15.em else if (deskLayout) 14.sp else 11.5.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            autoSize = app.absentmotion.ui.theme.WholeWords(7f / scale, if (deskLayout) 12f else 10f),
+            color = ToolLabel, fontSize = if (false) 12.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+            lineHeight = if (scale > 1f) 1.15.em else if (false) 14.sp else 11.5.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            autoSize = app.absentmotion.ui.theme.WholeWords(7f / scale, if (false) 12f else 10f),
         )
     }
 }
@@ -524,7 +514,7 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
         return
     }
     val move = panel == EditorPanel.MoveTransform
-    val desk = deskLayout
+    val desk = false
     var fillMedia by remember(selected.id, panel) { mutableStateOf(false) }
     val basic = state.settings.basicTransform
     val canPivot = (!desk || basic) && selected.kind != "camera"
@@ -590,7 +580,7 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
         }
     }
     val pad: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
-        if (panel == EditorPanel.BorderShadow && !LocalRail.current) BorderShadowTabs(Modifier.align(if (deskLayout) Alignment.TopEnd else Alignment.CenterEnd).width(168.px).then(if (deskLayout) Modifier.height(PanelHeight) else Modifier.fillMaxHeight()).background(Am.Panel))
+        if (panel == EditorPanel.BorderShadow && !LocalRail.current) BorderShadowTabs(Modifier.align(if (false) Alignment.TopEnd else Alignment.CenterEnd).width(168.px).then(if (false) Modifier.height(PanelHeight) else Modifier.fillMaxHeight()).background(Am.Panel))
         when (panel) {
             EditorPanel.MoveTransform -> Swap(shown, Modifier.fillMaxSize(), rise = 0.dp) { MoveTransformPanel(state, layer, shown, turn, Modifier.fillMaxSize(), if (canPivot) { { state.transformTab = if (shown == PIVOT_TAB) 0 else PIVOT_TAB } } else null, moveTurn, movePad) { movePad = it } }
             EditorPanel.ColorFill -> ColorFillPanel(state, layer, fillMedia, { fillMedia = it }, Modifier.fillMaxSize())
@@ -620,16 +610,8 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
             val icon = if (pivotShown) icons[PIVOT_TAB] else icons[i]
             val usable = transformTabUsable(state, selected, i)
             val activeTab = shown == i || pivotShown
-            val tip = if (!deskLayout) "" else when (i) {
-                0 -> if (pivotShown) deskShortcut(R.string.a11y_tab_pivot, deskKeys("PivotTool", "P")) else deskShortcut(R.string.edit_panel_transform, deskKeys("TransformTool", "T"))
-                ROTATE_TAB -> deskShortcut(R.string.a11y_tab_rotate, deskKeys("RotateTool", "R"))
-                SIZE_TAB -> deskShortcut(R.string.panel_size, deskKeys("SizeTool", "S"))
-                TILT_TAB -> deskShortcut(R.string.a11y_tab_tilt, deskKeys("TiltTool", "L"))
-                SKEW_TAB -> deskShortcut(R.string.a11y_tab_skew, deskKeys("SkewTool", "G"))
-                else -> deskShortcut(R.string.a11y_tab_pivot, deskKeys("PivotTool", "P"))
-            }
             val press = remember { MutableInteractionSource() }
-            Box(cell) { DeskTip(tip, Modifier.fillMaxSize()) { Box(
+            Box(cell) { Box(
                 Modifier.fillMaxSize().then(if (usable) Modifier.clickable(press, null, role = androidx.compose.ui.semantics.Role.Tab) { if (!pivotShown) state.transformTab = i } else Modifier.dimmed())
                     .semantics(mergeDescendants = true) { this.selected = activeTab }.padding(start = 10.px, end = 11.px, top = 5.px, bottom = 5.px),
             ) {
@@ -641,12 +623,12 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
                     PanelIcon(icon, tint, size = 17.dp)
                     Text(
                         stringResource(names[if (pivotShown) PIVOT_TAB else i]), Modifier.fillMaxWidth().padding(horizontal = 2.dp), color = animatedColor(tint), maxLines = 1, softWrap = false,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = if (deskLayout) 14.sp else 9.sp,
-                        fontSize = if (deskLayout) 12.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                        autoSize = if (deskLayout) app.absentmotion.ui.theme.WholeWords(7f / textScale, 12f) else androidx.compose.foundation.text.TextAutoSize.StepBased(6.sp, 9.sp, 0.5.sp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = if (false) 14.sp else 9.sp,
+                        fontSize = if (false) 12.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                        autoSize = if (false) app.absentmotion.ui.theme.WholeWords(7f / textScale, 12f) else androidx.compose.foundation.text.TextAutoSize.StepBased(6.sp, 9.sp, 0.5.sp),
                     )
                 }
-            } } }
+            } }
         }
     }
     val sideHeight = LocalSideHeight.current
@@ -709,7 +691,7 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
     } else Row(modifier.background(Am.Panel)) {
         Column(Modifier.width(168.px).heightIn(max = PanelHeight).fillMaxHeight()) { buttons(Modifier.weight(1f).fillMaxWidth()) }
         Box(Modifier.weight(1f).fillMaxHeight().background(if (move) Am.PanelInset else Am.Panel), content = pad)
-        if (move) Column(Modifier.width(168.px).then(if (deskLayout) Modifier.height(PanelHeight) else Modifier.fillMaxHeight())) { tabs(Modifier.weight(1f).fillMaxWidth()) }
+        if (move) Column(Modifier.width(168.px).then(if (false) Modifier.height(PanelHeight) else Modifier.fillMaxHeight())) { tabs(Modifier.weight(1f).fillMaxWidth()) }
     }
 }
 

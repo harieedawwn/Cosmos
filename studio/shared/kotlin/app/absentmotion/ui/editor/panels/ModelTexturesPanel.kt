@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor.panels
+import androidx.compose.foundation.verticalScroll
 
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -61,10 +62,8 @@ import app.absentmotion.model.withMaterialPicture
 import app.absentmotion.model.withMaterialTint
 import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.HoldName
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.ChromeIcons
 import app.absentmotion.ui.editor.LocalEditorScope
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.home.AccentPill
 import app.absentmotion.ui.home.HomeIcons
 import app.absentmotion.ui.theme.Am
@@ -129,7 +128,7 @@ internal fun TexturesPanel(state: EditorState, layer: Layer, modifier: Modifier 
     val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) add(uris) { names -> missingPictureMatches(materials.filter { it.missing(layer) }.map { it.index to it.picture.orEmpty() }, names) }
     }
-    Column(modifier.deskVerticalScroll().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Text(pluralStringResource(R.plurals.model_materials, materials.size, "${materials.size}"), Modifier.weight(1f), color = Am.Caption, fontSize = 12.sp, maxLines = 1)
             if (materials.isNotEmpty()) Text(
@@ -151,7 +150,7 @@ internal fun TexturesPanel(state: EditorState, layer: Layer, modifier: Modifier 
             if (missing.isEmpty()) stringResource(R.string.model_add_missing) else stringResource(R.string.model_add_missing_count, "${missing.size}"),
             Modifier.fillMaxWidth().height(40.dp), enabled = missing.isNotEmpty() && folder != null,
         ) { pickMany.launch(arrayOf("image/*")) }
-        if (deskLayout && materials.isNotEmpty()) Text(stringResource(R.string.model_textures_note), color = Am.Caption, fontSize = 11.sp, lineHeight = 16.sp)
+        if (false && materials.isNotEmpty()) Text(stringResource(R.string.model_textures_note), color = Am.Caption, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 

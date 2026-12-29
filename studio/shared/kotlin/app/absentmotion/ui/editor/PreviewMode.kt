@@ -66,18 +66,18 @@ internal fun PreviewModePanel(state: EditorState, modifier: Modifier = Modifier)
         val solo = selected || state.soloMode != 0
         ModeCell(cell, solo, { state.soloMode = (state.soloMode + 1) % 3 }, stringResource(R.string.a11y_solo)) { SoloIcon(state.soloMode, solo) }
         ModeCell(cell, cameraToggle, { if (state.spaceView != null) state.toggleSpaceView() else state.cameraMode = !state.cameraMode }, stringResource(R.string.camerapanel_tab_camera_view)) { CameraIcon(state.cameraMode, cameraToggle) }
-        val fit = app.absentmotion.ui.theme.WholeWords(7f / app.absentmotion.ui.editor.panels.textScale, deskSp(10f).value)
+        val fit = app.absentmotion.ui.theme.WholeWords(7f / app.absentmotion.ui.editor.panels.textScale, (10f).sp.value)
         val quality = state.settings.previewQuality
         ModeCell(cell, true, { state.settings.previewQuality = PreviewQuality.entries[(quality.ordinal + 1) % PreviewQuality.entries.size] }) {
-            Text(stringResource(quality.label), color = if (quality == PreviewQuality.Full) Color.White else Am.Accent, fontSize = deskSp(10f), maxLines = 1, autoSize = fit)
+            Text(stringResource(quality.label), color = if (quality == PreviewQuality.Full) Color.White else Am.Accent, fontSize = (10f).sp, maxLines = 1, autoSize = fit)
         }
         val proxies = state.settings.useProxies
         ModeCell(cell, true, { state.settings.useProxies = !proxies }, stringResource(R.string.preview_use_proxies)) {
-            Text(stringResource(if (proxies) R.string.preview_proxy else R.string.preview_original), color = if (proxies) Am.Accent else Color.White, fontSize = deskSp(10f), maxLines = 1, autoSize = fit)
+            Text(stringResource(if (proxies) R.string.preview_proxy else R.string.preview_original), color = if (proxies) Am.Accent else Color.White, fontSize = (10f).sp, maxLines = 1, autoSize = fit)
         }
         val fullBlur = state.settings.fullMotionBlur
         ModeCell(cell, true, { state.settings.fullMotionBlur = !fullBlur }) {
-            Text(stringResource(if (fullBlur) R.string.preview_full_blur else R.string.preview_fast_blur), color = if (fullBlur) Am.Accent else Color.White, fontSize = deskSp(10f),
+            Text(stringResource(if (fullBlur) R.string.preview_full_blur else R.string.preview_fast_blur), color = if (fullBlur) Am.Accent else Color.White, fontSize = (10f).sp,
                 lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, autoSize = fit)
         }
         PreRenderCell(state, cell)
@@ -108,7 +108,7 @@ private fun ZoomBlock(state: EditorState) {
             HoldName(zoomIn)
         }
         Box(Modifier.height(20.dp).fillMaxWidth(), Alignment.Center) {
-            Text("${(state.canvasZoom * 100).toInt()}%", color = Color.White, fontSize = deskSp(10f), textAlign = TextAlign.Center, maxLines = 1)
+            Text("${(state.canvasZoom * 100).toInt()}%", color = Color.White, fontSize = (10f).sp, textAlign = TextAlign.Center, maxLines = 1)
         }
         Box(Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = zoomOut }.clickable { state.zoomStep(false) }, Alignment.Center) {
             Canvas(Modifier.size(8.dp)) { units(8f) { drawLine(Color.White, Offset(7.2f, 4f), Offset(0.8f, 4f), 1.2f, StrokeCap.Round) } }

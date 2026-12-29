@@ -118,8 +118,6 @@ import app.absentmotion.tools.saveToGallery
 import app.absentmotion.ui.editor.ChromeIcons
 import app.absentmotion.ui.editor.DrawingIcons
 import app.absentmotion.ui.editor.panels.ThinSlider
-import app.absentmotion.ui.editor.rightClick
-import app.absentmotion.ui.editor.rightClickAt
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
 import kotlinx.coroutines.CancellationException
@@ -449,7 +447,7 @@ internal fun SplitPartsView(
                     Modifier.clip(RoundedCornerShape(50))
                         .background(Am.Card)
                         .border(1.dp, Am.HomeLine, RoundedCornerShape(50))
-                        .handCursor()
+                        
                         .clickable(role = Role.Button) { onSelect(null) }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
@@ -476,14 +474,8 @@ internal fun SplitPartsView(
                     .clip(RoundedCornerShape(12.dp))
                     .splitCheckerboard(8.dp, Am.homeIsLight)
                     .border(1.dp, Am.HomeLine, RoundedCornerShape(12.dp))
-                    .handCursor()
+                    
                     .semantics { contentDescription = label }
-                    .then(if (PlatformFeatures.desktop && onEdit != null) Modifier.rightClickAt { offset ->
-                        if (previewSize.width > 0 && previewSize.height > 0) {
-                            val picked = active.partAt(offset.x / previewSize.width, offset.y / previewSize.height)
-                            if (picked != null && picked < result.parts.size) previewMenu = picked to IntOffset(offset.x.roundToInt(), offset.y.roundToInt())
-                        }
-                    } else Modifier)
                     .pointerInput(active) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -774,7 +766,7 @@ internal fun SplitPartEditor(
 private fun EditorIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Am.Card).border(1.dp, Am.HomeLine, RoundedCornerShape(10.dp))
-            .alpha(if (enabled) 1f else 0.38f).handCursor().semantics { contentDescription = label }.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .alpha(if (enabled) 1f else 0.38f).semantics { contentDescription = label }.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         Alignment.Center,
     ) {
         Icon(icon, null, Modifier.size(20.dp), tint = Am.Navy)
@@ -787,7 +779,7 @@ private fun EditorModePill(label: String, selected: Boolean, modifier: Modifier 
         modifier.height(38.dp).clip(RoundedCornerShape(10.dp))
             .background(if (selected) Am.Accent else Am.Card)
             .border(1.dp, if (selected) Am.Accent else Am.HomeLine, RoundedCornerShape(10.dp))
-            .handCursor().clickable(role = Role.RadioButton, onClick = onClick),
+            .clickable(role = Role.RadioButton, onClick = onClick),
         Alignment.Center,
     ) {
         Text(label, color = if (selected) Am.OnAccent else Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -820,7 +812,7 @@ private fun PartTile(name: String, thumb: android.graphics.Bitmap?, selected: Bo
                 Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Am.Card)
                     .border(if (selected) 2.dp else 1.dp, if (selected) Am.Accent else Am.HomeLine, RoundedCornerShape(12.dp))
                     .semantics { contentDescription = name; this.selected = selected }
-                    .then(if (onEdit != null && PlatformFeatures.desktop) Modifier.rightClick { menu = true } else Modifier)
+                    .then(if (onEdit != null && PlatformFeatures.desktop) Modifier else Modifier)
                     .combinedClickable(
                         role = Role.Button,
                         onLongClick = if (onEdit != null && !PlatformFeatures.desktop) { { menu = true } } else null,

@@ -103,15 +103,12 @@ import app.absentmotion.ai.FixWork
 import app.absentmotion.ai.fixTarget
 import app.absentmotion.ai.mixed
 import app.absentmotion.ai.withoutFix
-import app.absentmotion.desk.DeskShortcuts
-import app.absentmotion.desk.Shortcut
 import app.absentmotion.editor.EditorState
 import app.absentmotion.i18n.AppText
 import app.absentmotion.i18n.failureText
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.previewWheel
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.effects.AiProgressDialog
 import app.absentmotion.ui.editor.panels.ThinSlider
 import app.absentmotion.ui.editor.panels.ThinSwitch
@@ -588,19 +585,15 @@ internal class CutoutFixer(private val context: Context, private val state: Edit
             return true
         }
         if (event.type != KeyEventType.KeyDown) return false
-        when (DeskShortcuts.find(DeskShortcuts.chord(event)) { it == Shortcut.Undo || it == Shortcut.Redo }) {
-            Shortcut.Undo -> undo()
-            Shortcut.Redo -> redo()
-            else -> when (event.key) {
-                Key.LeftBracket, Key.RightBracket -> {
-                    shown.sizeShare += if (event.key == Key.LeftBracket) -0.05f else 0.05f
-                    shown.keep()
-                }
-                Key.X -> shown.add = !shown.add
-                Key.DirectionLeft -> go(index - 1)
-                Key.DirectionRight -> go(index + 1)
-                else -> return false
+        when (event.key) {
+            Key.LeftBracket, Key.RightBracket -> {
+                shown.sizeShare += if (event.key == Key.LeftBracket) -0.05f else 0.05f
+                shown.keep()
             }
+            Key.X -> shown.add = !shown.add
+            Key.DirectionLeft -> go(index - 1)
+            Key.DirectionRight -> go(index + 1)
+            else -> return false
         }
         return true
     }
@@ -675,11 +668,11 @@ private fun FixCanvas(fixer: CutoutFixer, modifier: Modifier) {
     Box(modifier.clipToBounds().background(Am.PreviewBg).onSizeChanged { size = it }.onGloballyPositioned { origin = it.positionInWindow() }.testTag("cutout-fix"), Alignment.Center) {
         if (view != null) Canvas(
             Modifier.fillMaxSize().named(stringResource(R.string.cutout_fix))
-                .then(if (deskLayout) previewWheel { delta, at, _, _, _ -> view.zoomAt(at, exp(-delta.y * 0.12f), Offset.Zero, size.width.toFloat(), size.height.toFloat()) } else Modifier)
-                .then(if (deskLayout) Modifier.pointerHoverIcon(if (view.space) PointerIcon.Hand else PointerIcon.Crosshair) else Modifier)
+                .then(if (false) previewWheel { delta, at, _, _, _ -> view.zoomAt(at, exp(-delta.y * 0.12f), Offset.Zero, size.width.toFloat(), size.height.toFloat()) } else Modifier)
+                .then(if (false) Modifier.pointerHoverIcon(if (view.space) PointerIcon.Hand else PointerIcon.Crosshair) else Modifier)
                 .pointerInput(view) { fixGestures(view, fixer::changed, fixer::tapped) },
         ) { drawFix(view) }
-        if (view?.hint == true) Text(stringResource(if (deskLayout) R.string.cutout_fix_hint_desk else R.string.cutout_fix_hint), Modifier.align(Alignment.TopCenter).padding(10.dp)
+        if (view?.hint == true) Text(stringResource(if (false) R.string.cutout_fix_hint_desk else R.string.cutout_fix_hint), Modifier.align(Alignment.TopCenter).padding(10.dp)
             .clip(RoundedCornerShape(12.dp)).background(Am.Panel.copy(alpha = 0.92f)).padding(horizontal = 14.dp, vertical = 7.dp), color = Am.OnDark, fontSize = 13.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
         val failure = fixer.failure
         if (failure != null) Text(failure, Modifier.padding(24.dp), color = Am.Warning, fontSize = 14.sp, textAlign = TextAlign.Center)

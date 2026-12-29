@@ -81,7 +81,6 @@ import app.absentmotion.model.effects
 import app.absentmotion.model.trimEndAt
 import app.absentmotion.model.trimStartAt
 import app.absentmotion.ui.HoldName
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.panels.CopyEffectsDialog
 import app.absentmotion.ui.editor.panels.EasingPanel
 import app.absentmotion.ui.theme.Am
@@ -388,13 +387,9 @@ private fun SidePanels(state: EditorState, addLibrary: AddLibrary, textEdit: Boo
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun PhoneScreen(fillWidth: Dp = 0.dp, onDismiss: () -> Unit = {}, title: String? = null, sheet: Boolean = false, onConfirm: (() -> Unit)? = null, plain: Boolean = false, clear: Boolean = false, content: @Composable () -> Unit) {
-    if (deskLayout && (LocalDeskEditor.current || title != null)) {
-        if (sheet) DeskSheetHost(onDismiss, clear, content)
-        else DeskDialog(title, fillWidth.takeIf { it > 0.dp }, onDismiss, height = if (fillWidth == Dp.Infinity) Dp.Infinity else null, onConfirm = onConfirm, outside = fillWidth != Dp.Infinity, content = content)
-        return
-    }
     if (!LocalWide.current && !(LocalTablet.current && !plain)) {
         content()
         return

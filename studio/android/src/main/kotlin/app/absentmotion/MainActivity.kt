@@ -173,29 +173,6 @@ class MainActivity : ComponentActivity() {
     private var elementNav: ((String) -> Unit)? = null
     private var effectLanguage = ""
     internal var memoryLow: () -> Boolean = { false }
-    private var deskNewTick by mutableIntStateOf(0)
-    private var deskSheet by mutableStateOf<DeskSheet?>(null)
-    private val deskMenu = object : app.absentmotion.desk.DeskMenuHost {
-        override val context: Context get() = this@MainActivity
-        override val editor: EditorState? get() = this@MainActivity.editor
-        override val canStartProject: Boolean get() = editor == null && editingTemplate == null && exportingFromList == null && deskSheet == null && app.absentmotion.ui.home.DeskModals.open == 0
-        override val canImportLink: Boolean get() = canStartProject && !opening && !openingProject && projectLinkInput == null
-        override val linkedFolders: List<Pair<String, () -> Unit>> get() = app.absentmotion.platform.LinkedMediaTrees.saved(this@MainActivity).map { raw ->
-            val tree = Uri.parse(raw)
-            (app.absentmotion.platform.LinkedMediaTrees.folderName(tree) ?: raw) to { app.absentmotion.platform.LinkedMediaTrees.unlinkFor(tree) }
-        }
-        override fun newProject() { deskNewTick++ }
-        override fun openSettings() { deskSheet = DeskSheet.Settings }
-        override fun importMedia() = MediaPicks.openFiles()
-        override fun importProjects() = projectPicker.launch(HomeProjectFileTypes)
-        override fun importLink() { projectLinkInput = "" }
-        override fun closeProject() = closeEditor()
-        override fun openAbout() { deskSheet = DeskSheet.About }
-        override fun openCrashLogs() { deskSheet = DeskSheet.CrashLogs }
-    }
-    private val deskBurger: @androidx.compose.runtime.Composable () -> Unit = {
-        app.absentmotion.desk.DeskBurger(Am.TopBar.luminance() > 0.5f) { app.absentmotion.desk.deskMenus(deskMenu) }
-    }
     internal var afterImport: () -> Unit = {}
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.inAppLanguage())
@@ -208,8 +185,6 @@ class MainActivity : ComponentActivity() {
         app.absentmotion.i18n.keepLegacyLanguage(this)
         app.absentmotion.i18n.AppText.install(this)
         app.absentmotion.platform.MobileData.install(this)
-        app.absentmotion.desk.ShortcutPlatform.prefs = getSharedPreferences("desk", MODE_PRIVATE)
-        app.absentmotion.desk.DeskShortcuts.reload()
         app.absentmotion.media.MediaBackend.ffampReaders = app.absentmotion.ffamp.FfampMedia
         android.util.Log.i("AMMedia", "Media reader: ${if (app.absentmotion.media.MediaReader.ffamp(this)) "FFamp" else "Standard"}")
         effectLanguage = app.absentmotion.i18n.currentLanguage(this).tag
@@ -218,8 +193,6 @@ class MainActivity : ComponentActivity() {
         store = ProjectStore(this)
         settings = AppSettings(this)
         followScreenSize(resources.configuration)
-        if (BuildConfig.DEBUG) app.absentmotion.platform.DeskDetect.forced = intent.getBooleanExtra("desklayout", false)
-        app.absentmotion.platform.DeskDetect.refresh(this)
         templates = TemplateStore(this)
         recovery = Recovery(File(filesDir, "recovery"))
         CrashLogs.install(this)
@@ -312,23 +285,7 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().then(if (returning) Modifier.enterFade() else Modifier)) {
                         val config = LocalConfiguration.current
                         CompositionLocalProvider(LocalWide provides tabletEditor(config.smallestScreenWidthDp, config.screenWidthDp), LocalTablet provides isTablet(config.smallestScreenWidthDp)) {
-                            if (app.absentmotion.ui.adaptive.deskLayout) Column(Modifier.fillMaxSize().background(Am.HomeBg).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                                DeskMenuRow(Am.HomeBg) { app.absentmotion.desk.DeskBurger(Am.HomeBg.luminance() > 0.5f) { app.absentmotion.desk.deskMenus(deskMenu) } }
-                                Box(Modifier.fillMaxWidth().weight(1f)) {
-                                    app.absentmotion.desk.DeskTyping.Track {
-                                        app.absentmotion.ui.home.DeskHome(
-                                            store, settings, onOpen = ::open, onExport = ::exportFromList,
-                                            imported = if (projectLinkInput == null) imported else emptyList(), onImportShown = { imported = emptyList() },
-                                            onImportFiles = { importUris(it) }, onHomeImport = ::importHomeFiles,
-                                            onTemplate = ::openTemplate, onTemplateProject = ::projectFromTemplate,
-                                            onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onSettings = deskMenu::openSettings, changes = projectsChanged,
-                                            newTick = deskNewTick, onCollect = ::collectMedia, engine = { engine },
-                                            onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
-                                            dropEnabled = projectLinkInput == null && editingTemplate == null && exportingFromList == null && !opening && deskSheet == null,
-                                        )
-                                    }
-                                }
-                            } else HomeScreen(
+                            HomeScreen(
                                 store, settings, onOpen = ::open, onExport = ::exportFromList,
                                 imported = if (projectLinkInput == null) imported else emptyList(), onImportShown = { imported = emptyList() },
                                 onImportFile = { importUris(listOf(it)) }, onHomeImport = ::importHomeFiles,
@@ -352,7 +309,7 @@ class MainActivity : ComponentActivity() {
                         else {
                             val screen = LocalConfiguration.current
                             CompositionLocalProvider(LocalWide provides tabletEditor(screen.smallestScreenWidthDp, screen.screenWidthDp), LocalTablet provides isTablet(screen.smallestScreenWidthDp), app.absentmotion.ui.editor.panels.LocalVibration provides settings.vibration, LocalDensity provides dense) {
-                                key(open) { Ltr { app.absentmotion.desk.DeskTyping.Track { CompositionLocalProvider(app.absentmotion.ui.home.LocalImportLink provides { if (!opening && !openingProject) projectLinkInput = "" }, app.absentmotion.desk.LocalDeskMenu provides deskBurger) { EditorScreen(open, onExit = ::closeEditor) } } } }
+                                key(open) { Ltr { CompositionLocalProvider(app.absentmotion.ui.home.LocalImportLink provides { if (!opening && !openingProject) projectLinkInput = "" }) { EditorScreen(open, onExit = ::closeEditor) } } }
                             }
                         }
                         if (open.exportOpen) ExportScreen(open.exportScene, open.exportFrame, engine, settings, fromProjectList = false, group = open.inGroup) { open.exportOpen = false }
@@ -389,8 +346,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 app.absentmotion.ui.home.MobileDataDialog()
-                LaunchedEffect(editor) { if (editor != null) deskSheet = null }
-                deskSheet?.let { sheet -> DeskSheetHost(sheet) { deskSheet = null } }
                 engineProblem?.takeIf { problemShown }?.let { UnsupportedPhone(it) { problemShown = false } }
                 openFailed?.let { id -> OpenFailedDialog({ openFailed = null; historyFor = Triple(id, "", false) }) { openFailed = null } }
                 importFailed?.let { reason ->
@@ -440,15 +395,6 @@ class MainActivity : ComponentActivity() {
         if (opening || openingProject) return
         openingProject = true
         openJob = lifecycleScope.launch { try { if (engineWorks()) editingTemplate = id } finally { openingProject = false } }
-    }
-
-    @androidx.compose.runtime.Composable
-    private fun DeskSheetHost(sheet: DeskSheet, onClose: () -> Unit) {
-        when (sheet) {
-            DeskSheet.Settings -> CompositionLocalProvider(LocalTablet provides isTablet(LocalConfiguration.current.smallestScreenWidthDp)) { app.absentmotion.ui.home.SettingsPage(settings, onRestored = { projectsChanged++ }, onClose = onClose) }
-            DeskSheet.About -> app.absentmotion.ui.home.AboutScreen(settings, onClose)
-            DeskSheet.CrashLogs -> app.absentmotion.ui.home.CrashLogsScreen(onClose)
-        }
     }
 
     private fun ownSharedHooks() {
@@ -960,33 +906,7 @@ class MainActivity : ComponentActivity() {
         if (effectLanguage.isNotEmpty() && language != effectLanguage) engine.relabelEffects(this)
         effectLanguage = language
         followScreenSize(newConfig)
-        app.absentmotion.platform.DeskDetect.refresh(this)
     }
-
-    @android.annotation.SuppressLint("RestrictedApi")
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        val state = editor
-        val side = event.keyCode == android.view.KeyEvent.KEYCODE_BACK || event.keyCode == android.view.KeyEvent.KEYCODE_FORWARD
-        val slide = app.absentmotion.ui.editor.DeskTimelineControls.slide
-        if (state != null && side && slide != null && event.isFromSource(android.view.InputDevice.SOURCE_MOUSE)) {
-            if (event.action == android.view.KeyEvent.ACTION_DOWN) slide(event.keyCode == android.view.KeyEvent.KEYCODE_FORWARD)
-            return true
-        }
-        if (state != null && (event.action == android.view.KeyEvent.ACTION_DOWN || event.action == android.view.KeyEvent.ACTION_UP) && app.absentmotion.platform.DeskKeys.handle(state, androidx.compose.ui.input.key.KeyEvent(event), ::closeEditor)) return true
-        if (app.absentmotion.platform.DeskKeys.global(androidx.compose.ui.input.key.KeyEvent(event), deskMenu)) return true
-        if (state != null && event.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE && (app.absentmotion.ui.adaptive.deskLayout || app.absentmotion.platform.Peripherals.keyboard)) {
-            val taken = super.dispatchKeyEvent(event)
-            if (event.action == android.view.KeyEvent.ACTION_DOWN) escapeTaken = taken
-            else if (event.action == android.view.KeyEvent.ACTION_UP && !taken && !escapeTaken && !event.isCanceled && onBackPressedDispatcher.hasEnabledCallbacks()) {
-                app.absentmotion.ui.adaptive.DeskLayout.escaping = true
-                try { onBackPressedDispatcher.onBackPressed() } finally { app.absentmotion.ui.adaptive.DeskLayout.escaping = false }
-            }
-            return true
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
-    private var escapeTaken = false
 
     private val devices = object : android.hardware.input.InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) = peripheralsChanged()
@@ -996,7 +916,6 @@ class MainActivity : ComponentActivity() {
 
     private fun peripheralsChanged() {
         app.absentmotion.platform.Peripherals.refresh(this)
-        app.absentmotion.platform.DeskDetect.refresh(this)
     }
 
     private fun followScreenSize(config: Configuration) {
@@ -1009,10 +928,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (BuildConfig.DEBUG && intent.hasExtra("desklayout")) {
-            app.absentmotion.platform.DeskDetect.forced = intent.getBooleanExtra("desklayout", false)
-            app.absentmotion.platform.DeskDetect.refresh(this)
-        }
         importShared()
         receiveAlightLink(intent)
         TestHooks.newIntent(this, intent)
@@ -1117,8 +1032,6 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { recheckVideoThumbnails(applicationContext) }
     }
 
-    private enum class DeskSheet { Settings, About, CrashLogs }
-
     private companion object {
         const val AlightPackage = "com.alightcreative.motion"
         const val OPEN_PROJECT = "openProject"
@@ -1129,19 +1042,5 @@ class MainActivity : ComponentActivity() {
         const val TRIM_RUNNING_LOW = 10
         const val MEMORY_CHECK_MS = 5_000L
         const val MEMORY_REST_MS = 60_000L
-    }
-}
-
-@androidx.compose.runtime.Composable
-private fun DeskMenuRow(color: Color, menu: @androidx.compose.runtime.Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(44.dp).background(color)) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            menu()
-            Text("Cosmos", Modifier.padding(start = 8.dp), color = if (color.luminance() > 0.5f) Am.Navy else Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-        }
-        if (app.absentmotion.ui.home.DeskModals.open > 0) Box(
-            Modifier.matchParentSize().background(Color.Black.copy(alpha = app.absentmotion.ui.home.DeskModals.ScrimAlpha * app.absentmotion.ui.home.DeskModals.fade))
-                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
-        )
     }
 }

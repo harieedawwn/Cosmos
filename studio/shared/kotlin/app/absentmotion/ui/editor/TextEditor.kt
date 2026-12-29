@@ -165,7 +165,7 @@ internal fun TextEditor(state: EditorState, ui: TextEditUi = remember { TextEdit
                         val alignments = listOf("left", "center", "right", "justify")
                         state.editSelected { it.withTextAlign(alignments[(alignments.indexOf(it.textAlign) + 1) % alignments.size]) }
                     }, contentAlignment = Alignment.Center) {
-                        DeskTip(stringResource(R.string.text_alignment)) { Icon(alignIcon, stringResource(R.string.text_alignment), Modifier.size(24.dp), tint = Am.OnDark) }
+                        Icon(alignIcon, stringResource(R.string.text_alignment), Modifier.size(24.dp), tint = Am.OnDark)
                         HoldName(stringResource(R.string.text_alignment))
                     }
                     Row(Modifier.padding(1.5.dp).weight(1f).fillMaxHeight().background(TextControl).clickable { popup = if (popup == "font") "" else "font" },
@@ -295,7 +295,7 @@ private fun FontStrip(library: FontLibrary, current: String, modifier: Modifier,
                         .border(if (active) 1.dp else 0.dp, if (active) Am.Accent else Color.Transparent, RoundedCornerShape(5.dp))
                         .clickable { onPick(name) }.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         FontPreview(library, name, "Abc", Modifier.fillMaxWidth().height(35.dp))
-                        Text(FontName.parse(name).label, color = if (active) Am.Accent else Am.OnDark, fontSize = deskSp(9f), lineHeight = 10.sp, maxLines = 2,
+                        Text(FontName.parse(name).label, color = if (active) Am.Accent else Am.OnDark, fontSize = (9f).sp, lineHeight = 10.sp, maxLines = 2,
                             overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }

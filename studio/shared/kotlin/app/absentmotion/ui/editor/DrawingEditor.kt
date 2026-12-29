@@ -103,7 +103,6 @@ import app.absentmotion.model.touchedBy
 import app.absentmotion.model.withoutStrokes
 import app.absentmotion.platform.Hint
 import app.absentmotion.platform.readPreviewPixel
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.panels.drawLoupe
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
@@ -140,7 +139,7 @@ internal fun DrawingEditor(state: EditorState) {
     val slide = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { slide.animateTo(1f, app.absentmotion.ui.theme.Motion.enter()) }
     val scope = rememberCoroutineScope()
-    val desk = deskLayout
+    val desk = false
     val close: () -> Unit = { if (desk) scope.launch { slide.animateTo(0f, app.absentmotion.ui.theme.Motion.exit()); state.leaveDrawing() } else state.leaveDrawing() }
     BackHandler(onBack = close)
     DrawingSession(state, mode)
@@ -161,7 +160,6 @@ internal fun DrawingEditor(state: EditorState) {
                 is TrackMode -> TrackOverlay(state, mode, Modifier.fillMaxSize())
                 is FaceMode -> if (mode.objects) ObjectOverlay(state, mode, Modifier.fillMaxSize()) else FaceOverlay(state, mode, Modifier.fillMaxSize())
             }
-            if (mode is FreehandMode && deskLayout) ZoomGroup(state, Modifier.align(Alignment.BottomEnd).padding(12.dp))
             if (mode is FreehandMode && mode.eyedropper) Text(stringResource(R.string.draw_eyedropper_hint), Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
                 .clip(RoundedCornerShape(14.dp)).background(Am.Panel.copy(alpha = 0.92f)).padding(horizontal = 14.dp, vertical = 6.dp), color = Am.OnDark, fontSize = 13.sp, maxLines = 1)
             if (brush != null && big && !wide) {
@@ -332,7 +330,7 @@ private fun FrameStepButton(state: EditorState, icon: ImageVector, description: 
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (app.absentmotion.ui.adaptive.deskLayout) app.absentmotion.platform.Hint(description) { Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark) }
+        if (false) app.absentmotion.platform.Hint(description) { Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark) }
         else Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark)
     }
 }
@@ -426,7 +424,7 @@ private fun FreehandOverlay(state: EditorState, mode: FreehandMode, modifier: Mo
     Canvas(
         modifier.onSizeChanged { size = it }.onGloballyPositioned { origin = it.positionInWindow() }
             .canvasNavigation(state, live::frame) { fingers -> if (fingers == 2 && state.canUndo) state.undo() else if (fingers == 3 && state.canRedo) state.redo() }
-            .then(if (deskLayout) Modifier.pointerHoverIcon(if (DrawingKeys.space) PointerIcon.Hand else PointerIcon.Crosshair) else Modifier)
+            .then(if (false) Modifier.pointerHoverIcon(if (DrawingKeys.space) PointerIcon.Hand else PointerIcon.Crosshair) else Modifier)
             .pointerInput(live) { with(live) { hovering() } }
             .pointerInput(state, mode) { with(live) { drawing() } },
     ) { with(live) { paint() } }
@@ -467,7 +465,7 @@ internal class FreehandLive(
                 mode.colourOpen = false
                 return@awaitEachGesture
             }
-            if (deskLayout && keys.isAltPressed || mode.eyedropper) {
+            if (false && keys.isAltPressed || mode.eyedropper) {
                 fun sample(at: Offset) {
                     if (area().width <= 0 || area().height <= 0) return
                     readPreviewPixel(state.previewSurface, at.x / area().width, at.y / area().height) { c -> if (c != null) mode.recolour((c and 0xFFFFFF) or (mode.color and 0xFF000000.toInt())) }
@@ -745,7 +743,7 @@ internal fun TopButton(icon: ImageVector, label: String, on: Boolean = false, en
             HoldName(label)
         }
     }
-    if (deskLayout) Hint(label) { content() } else content()
+    if (false) Hint(label) { content() } else content()
 }
 
 @Composable
@@ -777,7 +775,7 @@ private fun LayersPopup(state: EditorState, mode: FreehandMode, onDismiss: () ->
                 val usable = layer.maskable
                 Row(Modifier.fillMaxWidth().height(40.dp).then(if (usable && !current) Modifier.clickable { onDismiss(); state.drawOnLayer(layer.id) } else Modifier), verticalAlignment = Alignment.CenterVertically) {
                     Text(layer.label, Modifier.weight(1f).padding(start = 14.dp).alpha(if (usable) 1f else DimAlpha), color = if (current) Am.Accent else Am.OnDark,
-                        fontSize = if (deskLayout) 14.sp else 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        fontSize = if (false) 14.sp else 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     BarButton(app.absentmotion.ui.home.HomeIcons.ChevronUp, stringResource(R.string.timeline_bring_forward), Modifier.size(40.dp), enabled = index < layers.lastIndex, iconSize = androidx.compose.ui.unit.DpSize(20.dp, 20.dp)) {
                         state.edit { it.reorder(layer.id, index + 1) }
                     }
@@ -816,7 +814,7 @@ private fun ToolCells(mode: FreehandMode, modifier: Modifier) {
         Box(modifier.clickable { mode.pick(tool); mode.settingsOpen = false }, Alignment.Center) {
             val label = if (masking && tool == DrawTool.Eraser) R.string.restore else tool.labelRes()
             Icon(icon, stringResource(label), Modifier.size(26.dp), tint = app.absentmotion.ui.theme.animatedColor(if (mode.tool == tool) Am.Accent else Am.OnDark))
-            HoldName(if (deskLayout) deskShortcut(label, tool.key) else stringResource(label))
+            HoldName(stringResource(label))
         }
     }
 }
@@ -993,7 +991,7 @@ private fun BrushLookRows(mode: FreehandMode) {
 @Composable
 private fun BrushSettings(state: EditorState, mode: FreehandMode, modifier: Modifier) {
     val settings = mode.settings
-    Column(modifier.deskVerticalScroll().padding(horizontal = 8.dp).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 8.dp).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (mode.tool == DrawTool.Eraser) {
             Choices(stringResource(R.string.draw_erase), listOf(stringResource(R.string.draw_erase_pixels) to false, stringResource(R.string.draw_erase_strokes) to true), mode.wholeStrokes, true) { mode.wholeStrokes = it }
             if (mode.target == StrokeTarget.Mask && !mode.wholeStrokes) {
@@ -1025,19 +1023,6 @@ private fun PercentRow(label: String, value: Float, onChange: (Float) -> Unit) {
         TypedValue(KeypadField(label, (value * 100).roundToInt().toFloat(), "%", 0f, 100f), Modifier.size(40.dp, 22.dp).clip(RoundedCornerShape(4.dp)).background(Am.Field), onDone = { onChange(it.roundToInt() / 100f) }) {
             Text("${(value * 100).roundToInt()}%", color = Am.Accent, fontSize = 12.sp, maxLines = 1)
         }
-    }
-}
-
-@Composable
-private fun ZoomGroup(state: EditorState, modifier: Modifier) {
-    Row(modifier.clip(RoundedCornerShape(6.dp)).background(Am.Panel.copy(alpha = 0.92f)), verticalAlignment = Alignment.CenterVertically) {
-        DeskIcon(ChromeIcons.Minus, deskShortcut(R.string.a11y_zoom_out, DeskAlt + "-"), size = 32.dp) { state.zoomStep(false) }
-        Hint(deskShortcut(R.string.desk_fit, DeskAlt + "0")) {
-            Box(Modifier.height(32.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(6.dp)).clickable { state.resetCanvasView() }.padding(horizontal = 6.dp), Alignment.Center) {
-                Text("${(state.canvasZoom * 100).toInt()}%", color = Am.OnDark, fontSize = 12.sp, maxLines = 1)
-            }
-        }
-        DeskIcon(ChromeIcons.Plus, deskShortcut(R.string.a11y_zoom_in, DeskAlt + "="), size = 32.dp) { state.zoomStep(true) }
     }
 }
 

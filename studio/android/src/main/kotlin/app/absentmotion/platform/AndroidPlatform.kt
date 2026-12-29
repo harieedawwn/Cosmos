@@ -392,7 +392,7 @@ object PlatformFeatures {
     const val graphicsChoice = true
 }
 
-fun textFieldFocused(): Boolean = app.absentmotion.desk.DeskTyping.active > 0
+fun textFieldFocused(): Boolean = false
 
 private val weakMemory: Boolean by lazy {
     val totalMb = runCatching { java.io.File("/proc/meminfo").useLines { lines -> lines.first { it.startsWith("MemTotal:") }.filter(Char::isDigit).toLong() shr 10 } }.getOrDefault(0L)
@@ -419,42 +419,10 @@ fun dragPastEdgeNow(horizontal: Boolean = true, vertical: Boolean = true) {}
 fun dragPastEdge(horizontal: Boolean = true, vertical: Boolean = true): androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
 
 @androidx.compose.runtime.Composable
-fun Hint(text: String, content: @androidx.compose.runtime.Composable () -> Unit) = Hint(text, androidx.compose.ui.Modifier, content)
+fun Hint(text: String, content: @androidx.compose.runtime.Composable () -> Unit) = content()
 
 @androidx.compose.runtime.Composable
-fun Hint(text: String, modifier: androidx.compose.ui.Modifier, content: @androidx.compose.runtime.Composable () -> Unit) {
-    if (!app.absentmotion.ui.adaptive.deskLayout) return content()
-    var at by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val hovering = at != null
-    androidx.compose.runtime.LaunchedEffect(hovering) {
-        shown = false
-        if (hovering) { kotlinx.coroutines.delay(450); shown = true }
-    }
-    androidx.compose.foundation.layout.Box(modifier.pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                val change = event.changes.firstOrNull() ?: continue
-                when (event.type) {
-                    androidx.compose.ui.input.pointer.PointerEventType.Enter, androidx.compose.ui.input.pointer.PointerEventType.Move ->
-                        if (change.type == androidx.compose.ui.input.pointer.PointerType.Mouse && !change.pressed) { if (!shown) at = change.position } else at = null
-                    androidx.compose.ui.input.pointer.PointerEventType.Exit, androidx.compose.ui.input.pointer.PointerEventType.Press -> at = null
-                }
-            }
-        }
-    }) {
-        content()
-        val spot = at
-        if (shown && spot != null) {
-            val below = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
-            androidx.compose.ui.window.Popup(offset = androidx.compose.ui.unit.IntOffset(spot.x.roundToInt(), spot.y.roundToInt() + below), properties = NameLabelWindow) {
-                androidx.compose.material3.Text(text, color = app.absentmotion.ui.theme.Am.OnDark, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    modifier = androidx.compose.ui.Modifier.background(app.absentmotion.ui.theme.Am.Field, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
-            }
-        }
-    }
-}
+fun Hint(text: String, modifier: androidx.compose.ui.Modifier, content: @androidx.compose.runtime.Composable () -> Unit) = content()
 
 fun linkFolderLabel(): String = app.absentmotion.i18n.AppText.get(R.string.media_drive_add_folder)
 

@@ -1,12 +1,10 @@
 package app.absentmotion.ui.editor
 
-import app.absentmotion.desk.wheel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import app.absentmotion.ui.AppDialog
 import kotlinx.coroutines.flow.collectLatest
 import app.absentmotion.media.videoUris
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.platform.Log
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.audio.soundUri
@@ -96,13 +94,12 @@ internal val LocalEditorScope = staticCompositionLocalOf<CoroutineScope> { error
 fun EditorScreen(state: EditorState, onExit: () -> Unit) {
     val scope = rememberCoroutineScope()
     EditorSession(state, scope)
-    CompositionLocalProvider(LocalEditorScope provides scope, LocalDeskEditor provides deskLayout) {
+    CompositionLocalProvider(LocalEditorScope provides scope, LocalDeskEditor provides false) {
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    awaitPointerEvent(PointerEventPass.Initial)
                     app.absentmotion.editor.PreviewCache.interaction()
-                    if (event.type == androidx.compose.ui.input.pointer.PointerEventType.Scroll && deskLayout && app.absentmotion.desk.DeskShortcuts.wheel(state, event, onExit)) event.changes.forEach { it.consume() }
                 }
             }
         }) {
@@ -124,7 +121,6 @@ fun EditorScreen(state: EditorState, onExit: () -> Unit) {
             if (state.cameraOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { EditorCamera(state, scope) }
             if (state.captionsOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { CaptionsSheet(state) { state.captionsOpen = false } }
             if (state.recordOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { RecordSheet(state, { state.recordOpen = false }) }
-            if (deskLayout) SourcePickBar(state, Modifier.align(Alignment.BottomCenter).padding(16.dp).widthIn(max = 560.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)))
         }
     }
 }
@@ -139,7 +135,7 @@ internal fun EditorSession(state: EditorState, scope: CoroutineScope) {
             app.absentmotion.media.VideoProxies.inUse(state, withContext(kotlinx.coroutines.Dispatchers.Default) { project.videoUris() })
         }
     }
-    DisposableEffect(state) { state.copyScope = scope; onDispose { state.copyScope = null; app.absentmotion.media.VideoProxies.inUse(state, emptySet()); app.absentmotion.editor.MultiSelect.clear(); app.absentmotion.ui.editor.DeskDrop.clear() } }
+    DisposableEffect(state) { state.copyScope = scope; onDispose { state.copyScope = null; app.absentmotion.media.VideoProxies.inUse(state, emptySet()); app.absentmotion.editor.MultiSelect.clear() } }
 }
 
 @Composable
@@ -160,7 +156,7 @@ internal fun EditorUpkeep(state: EditorState) {
 @Composable
 private fun EditorBody(state: EditorState, onExit: () -> Unit) {
     val wide = LocalWide.current
-    BackHandler { if (state.previewPanelOpen) state.previewPanelOpen = false else if (!state.stepBack() && !app.absentmotion.platform.PlatformFeatures.desktop && !app.absentmotion.ui.adaptive.DeskLayout.escaping) onExit() }
+    BackHandler { if (state.previewPanelOpen) state.previewPanelOpen = false else if (!state.stepBack()) onExit() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, state) {
         val observer = LifecycleEventObserver { _, event ->
@@ -173,7 +169,6 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    if (deskLayout) return EditorMain(state, onExit)
     val screen = when {
         !wide && state.panel == EditorPanel.EditText && state.selectedId?.let { state.scene.layer(it) }?.kind == "text" -> "text"
         state.drawing != null && state.drawing !is app.absentmotion.editor.PointMode -> "drawing"
@@ -219,25 +214,15 @@ private fun EditorMain(state: EditorState, onExit: () -> Unit) {
     }
     MissingMediaCheck(state)
     Box(Modifier.fillMaxSize()) {
-        if (deskLayout) {
-            if (app.absentmotion.platform.PlatformFeatures.desktop) DeskWorkspace(state, onExit, addLibrary)
-            else Column(Modifier.fillMaxSize().background(Am.TopBar).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) {
-                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DeskTopBar(state, onExit, app.absentmotion.desk.LocalDeskMenu.current)
-                }
-                Box(Modifier.fillMaxWidth().weight(1f)) { DeskWorkspace(state, onExit, addLibrary) }
-            }
-        } else {
-            if (wide) WideEditorBody(state, onExit, addLibrary) else PhoneEditorBody(state, onExit, addLibrary)
-            SlideOver(state.effectBrowserOpen) { PhoneScreen(onDismiss = { state.effectBrowserOpen = false }, fillWidth = if (!deskLayout && app.absentmotion.ui.adaptive.adaptiveWindowIsWide()) 0.dp else if (wide && LocalConfiguration.current.screenWidthDp >= 900) Dp.Infinity else 720.dp) { app.absentmotion.ui.editor.effects.EffectBrowser(state) } }
-            SlideOver(state.presetsOpen) { PhoneScreen { PresetScreen(state) } }
-            SlideOver(state.mediaBrowserOpen) { MediaBrowser(state, addLibrary) }
-            SlideOver(state.toolOpen != 0) { PhoneScreen(fillWidth = 720.dp) { EditorTools(state, LocalEditorScope.current) } }
-            SplitHost(state)
-            SmoothSlowmoHost(state)
-            SlideOver(state.cutoutFix != null) { CutoutFixHost(state) }
-            if (state.quickEffectsOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { app.absentmotion.ui.editor.effects.QuickEffectsPalette(state) { state.quickEffectsOpen = false } }
-        }
+        if (wide) WideEditorBody(state, onExit, addLibrary) else PhoneEditorBody(state, onExit, addLibrary)
+        SlideOver(state.effectBrowserOpen) { PhoneScreen(onDismiss = { state.effectBrowserOpen = false }, fillWidth = if (app.absentmotion.ui.adaptive.adaptiveWindowIsWide()) 0.dp else if (wide && LocalConfiguration.current.screenWidthDp >= 900) Dp.Infinity else 720.dp) { app.absentmotion.ui.editor.effects.EffectBrowser(state) } }
+        SlideOver(state.presetsOpen) { PhoneScreen { PresetScreen(state) } }
+        SlideOver(state.mediaBrowserOpen) { MediaBrowser(state, addLibrary) }
+        SlideOver(state.toolOpen != 0) { PhoneScreen(fillWidth = 720.dp) { EditorTools(state, LocalEditorScope.current) } }
+        SplitHost(state)
+        SmoothSlowmoHost(state)
+        SlideOver(state.cutoutFix != null) { CutoutFixHost(state) }
+        if (state.quickEffectsOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { app.absentmotion.ui.editor.effects.QuickEffectsPalette(state) { state.quickEffectsOpen = false } }
         if (state.beatMarkersOpen) state.selectedLayer?.takeIf { it.soundUri != null }?.let { BeatMarkerSheet(state, it) { state.beatMarkersOpen = false } }
         if (state.reframeOpen) state.selectedLayer?.takeIf { it.canTrack }?.let { ReframeSheet(state, it) { state.reframeOpen = false } }
         if (state.midiMarkersOpen) MidiMarkersDialog(state) { state.midiMarkersOpen = false }
@@ -428,7 +413,7 @@ private val TypingLower = 110.dp
 private val ListPanels = setOf(EditorPanel.Camera, EditorPanel.Light, EditorPanel.Model, EditorPanel.Pose, EditorPanel.Textures, EditorPanel.AdjustText, EditorPanel.Edge)
 
 @Composable
-internal fun EditorState.showsTools() = panel == EditorPanel.Tools || panel == EditorPanel.EditText && !LocalWide.current && !deskLayout
+internal fun EditorState.showsTools() = panel == EditorPanel.Tools || panel == EditorPanel.EditText && !LocalWide.current && !false
 
 @Composable
 internal fun LowerPanels(state: EditorState, addLibrary: AddLibrary, top: Boolean = false, transitionHere: Boolean = true) {

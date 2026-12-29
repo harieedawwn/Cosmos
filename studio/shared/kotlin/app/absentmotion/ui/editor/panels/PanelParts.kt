@@ -1,7 +1,5 @@
 package app.absentmotion.ui.editor.panels
 
-import app.absentmotion.ui.editor.deskSp
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.splineBasedDecay
@@ -86,7 +84,7 @@ internal val Float.px: Dp get() = (this / 2.8125f).dp
 
 @Composable
 internal fun PhoneFit(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    if (deskLayout) {
+    if (false) {
         Box(modifier) { content() }
         return
     }
@@ -117,7 +115,7 @@ internal fun formatPlain(value: Float): String =
 @Composable
 internal fun PanelIcon(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, description: String? = null) {
     if (description.isNullOrEmpty()) Icon(icon, description, modifier.size(size), tint = animatedColor(tint))
-    else app.absentmotion.ui.editor.DeskTip(description) { Icon(icon, description, modifier.size(size), tint = animatedColor(tint)) }
+    else Icon(icon, description, modifier.size(size), tint = animatedColor(tint))
 }
 
 @Composable
@@ -142,7 +140,7 @@ internal fun NumberBox(
 @Composable
 internal fun Caption(text: String, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, Modifier.wrapContentHeight(unbounded = true), color = PanelCaption, fontSize = deskSp(6f), maxLines = 1, softWrap = false, autoSize = if (deskLayout) app.absentmotion.ui.theme.WholeWords(7f / textScale, 12f) else null)
+        Text(text, Modifier.wrapContentHeight(unbounded = true), color = PanelCaption, fontSize = (6f).sp, maxLines = 1, softWrap = false, autoSize = if (false) app.absentmotion.ui.theme.WholeWords(7f / textScale, 12f) else null)
     }
 }
 
@@ -401,7 +399,7 @@ internal fun DoubleTapToType(
         typed = next
         if (next.text != last) { last = next.text; onValue(next.text) }
     }
-    val keys = if (!app.absentmotion.ui.adaptive.DeskLayout.keys) Modifier else Modifier.onPreviewKeyEvent { event ->
+    val keys = if (!false) Modifier else Modifier.onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || event.key != Key.Escape || !focused) return@onPreviewKeyEvent false
         send(TextFieldValue(before[0]))
         focusManager.clearFocus()
@@ -409,7 +407,7 @@ internal fun DoubleTapToType(
     }
     Box(modifier, propagateMinConstraints = true) {
         field(Modifier.focusRequester(requester).onFocusChanged {
-            if (app.absentmotion.ui.adaptive.DeskLayout.keys && it.isFocused && !focused) { before[0] = value; typed = TextFieldValue(value, TextRange(0, value.length)) }
+            if (false && it.isFocused && !focused) { before[0] = value; typed = TextFieldValue(value, TextRange(0, value.length)) }
             focused = it.isFocused
         }.then(keys), shown) { next -> if (!settling || next.text != shown.text) send(next) }
         if (doubleTap && !focused) Box(Modifier.matchParentSize().clearAndSetSemantics {}.focusProperties { canFocus = false }.typeOnDoubleTap(enabled) {

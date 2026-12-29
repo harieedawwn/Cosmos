@@ -20,7 +20,6 @@ import app.absentmotion.model.effectProperty
 import app.absentmotion.model.valueAt
 import app.absentmotion.model.withEffect
 import app.absentmotion.model.withEffectProperty
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.ui.semantics.semantics
 import app.absentmotion.ui.theme.pressShape
 import android.graphics.Rect
@@ -455,7 +454,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
 
     var wheelEnd by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val glide = rememberZoomGlide(state) { Triple(scale, dx, dy) }
-    val wheelView = if (!app.absentmotion.ui.adaptive.DeskLayout.pointer || model.fixedView) Modifier else app.absentmotion.platform.previewWheel { delta, at, zoom, alt, shift ->
+    val wheelView = if (!false || model.fixedView) Modifier else app.absentmotion.platform.previewWheel { delta, at, zoom, alt, shift ->
         if (state.spaceView != null) {
             state.turnSpace { it.zoom(kotlin.math.exp(-delta.y * 0.1f)) }
         } else if (alt && !zoom && state.selectedId != null && !state.playing) {
@@ -473,7 +472,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         }
     }
     val panScale by rememberUpdatedState(scale)
-    val middlePan = if (!app.absentmotion.ui.adaptive.DeskLayout.pointer || model.fixedView) Modifier else Modifier.pointerInput(state) {
+    val middlePan = if (!false || model.fixedView) Modifier else Modifier.pointerInput(state) {
         awaitPointerEventScope {
             var last: Offset? = null
             while (true) {
@@ -552,7 +551,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
     awaitEachGesture {
         val down = awaitFirstDown()
         tapGeneration++
-        if (deskLayout && state.livePanel != EditorPanel.EditText && app.absentmotion.platform.textFieldFocused()) clearFocus()
+        if (false && state.livePanel != EditorPanel.EditText && app.absentmotion.platform.textFieldFocused()) clearFocus()
         val canvasGesture = (state.selectedId == null && MultiSelect.ids.isEmpty()) || state.panZoomMode || state.livePanel == EditorPanel.Crop
         val multi = MultiSelect.ids.takeIf { it.isNotEmpty() && state.selectedId == null && !canvasGesture && !state.playing && state.drawing == null }
         val multiFrom = multi?.let { state.scene }
@@ -632,7 +631,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
             val shift = (by / scale).let { Pt(it.x, it.y) }.let { planeView?.unmapVector(it) ?: it }
             return state.scene.withWorldLocation(layer, state.sampleMs) { x, y -> x + shift.x to y + shift.y }
         }
-        val panOnly = canvasGesture && deskLayout
+        val panOnly = canvasGesture && false
         val onIt = eye != null && (handle in 0..9 && !(stuck && panOnly) || pointGrab >= 0 || cropGrab >= 0 || multiCorner >= 0 ||
             handle >= 10 && gradientHandleDistance(startLayer!!, startQuad!!, down.position) < 24.dp.toPx() ||
             !panOnly && !state.playing && state.livePanel != EditorPanel.Crop && listOfNotNull(startQuad.takeUnless { startLayer?.kind == "camera" }, body?.let(::boxed), multiQuad)
@@ -670,7 +669,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                 } else if (moved && looking) {
                     gesture = HIDDEN
                     val by = pan + held
-                    val slide = fingers > 1 || deskLayout && event.keyboardModifiers.isShiftPressed
+                    val slide = fingers > 1 || false && event.keyboardModifiers.isShiftPressed
                     state.turnSpace { if (slide) it.pan(by.x, by.y, scale).zoom(zoom) else it.orbit(by.x, by.y) }
                     held = Offset.Zero
                 } else if (moved && multi != null && multiFrom != null) {
@@ -720,10 +719,10 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                     val factor = when (startLayer.textAlign) { "center" -> 2f; "right" -> -1f; else -> 1f }
                     val width = (startLayer.wrapWidth + localX * factor).roundToInt().coerceAtLeast(50)
                     state.editSelected("text-wrap") { startLayer.withResizedTextWrap(width) }
-                } else if (moved && startLayer != null && handle >= 0 && startQuad != null && (!stuck || deskLayout && event.keyboardModifiers.isAltPressed)) {
+                } else if (moved && startLayer != null && handle >= 0 && startQuad != null && (!stuck || false && event.keyboardModifiers.isAltPressed)) {
                     val from = startPivot ?: ((startQuad[0] + startQuad[2]) / 2f)
                     val pivot = flat(from) ?: continue
-                    if (deskLayout && event.keyboardModifiers.isAltPressed) {
+                    if (false && event.keyboardModifiers.isAltPressed) {
                         val turn = handleTurn((flat(down.position) ?: continue) - pivot, (flat(position) ?: continue) - pivot)
                         state.editSelected(key = "preview-handle") { it.withRotation(startLayer.rotation + turn) }
                         continue
@@ -769,8 +768,8 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                     spaceTravel += pan + held
                     held = Offset.Zero
                     val mods = event.keyboardModifiers
-                    val by = stepTo(down.position + spaceTravel)?.let { if (deskLayout && mods.isShiftPressed) lockedAxis(it) else it } ?: continue
-                    if (snapAxes != null && !(deskLayout && mods.isAltPressed)) {
+                    val by = stepTo(down.position + spaceTravel)?.let { if (false && mods.isShiftPressed) lockedAxis(it) else it } ?: continue
+                    if (snapAxes != null && !(false && mods.isAltPressed)) {
                         if (eye.facing != 0) by[0] = snapAxes.first.map(by[0])
                         if (eye.facing != 1) by[1] = snapAxes.second.map(by[1])
                         val guides = (if (eye.facing != 0) snapAxes.first.guidesAt(by[0]) else emptyList()) + (if (eye.facing != 1) snapAxes.second.guidesAt(by[1]) else emptyList())
@@ -778,7 +777,7 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                         state.snapGuides = guides
                     } else state.snapGuides = emptyList()
                     state.editSelected(key = "preview-gesture") { state.scene.steppedInSpace(startLayer, state.sampleMs, by) }
-                } else if (moved && canvasGesture && (fingers > 1 || deskLayout)) {
+                } else if (moved && canvasGesture && (fingers > 1 || false)) {
                     val move = (pan + held) / scale
                     held = Offset.Zero
                     val next = (state.canvasZoom * zoom).coerceIn(0.01f, 64f)
@@ -812,8 +811,8 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
                         state.snapGuides = emptyList()
                     }
                     val mods = event.keyboardModifiers
-                    val axisLock = deskLayout && mods.isShiftPressed && fingers == 1 && zoom == 1f
-                    val unsnapped = deskLayout && mods.isAltPressed
+                    val axisLock = false && mods.isShiftPressed && fingers == 1 && zoom == 1f
+                    val unsnapped = false && mods.isAltPressed
                     val axes = snapAxes?.takeIf { snapping }
                     if (axes != null || zoom == 1f || about == null) {
                         snapTravel += Offset(move.x, move.y)
@@ -987,7 +986,7 @@ private fun SwipeHint(label: String, modifier: Modifier) {
     Box(modifier.size(175.dp, 110.dp).clip(shape).background(Color(0xB3222222)).border(0.7.dp, Am.PreviewBg.copy(alpha = 0.8f), shape), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) { drawSwipeArrows() }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.drag_to_adjust), color = Color.White, fontSize = deskSp(11f), lineHeight = 14.sp, maxLines = 1)
+            Text(stringResource(R.string.drag_to_adjust), color = Color.White, fontSize = (11f).sp, lineHeight = 14.sp, maxLines = 1)
             Text(label, color = Am.Accent, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
@@ -1272,7 +1271,7 @@ internal fun Modifier.canvasNavigation(state: EditorState, frame: () -> Triple<F
     val view by rememberUpdatedState(frame)
     val tap by rememberUpdatedState(onTap)
     val glide = rememberZoomGlide(state, frame)
-    (if (deskLayout) app.absentmotion.platform.previewWheel { delta, at, zoom, alt, _ ->
+    (if (false) app.absentmotion.platform.previewWheel { delta, at, zoom, alt, _ ->
         if (zoom || alt) glide(at, -delta.y * 0.1f)
         else { state.canvasPan -= delta * (40f / view().first); state.zoomShown++ }
     } else Modifier).pointerInput(state) { canvasGestures(state, { view() }, if (onTap == null) null else { fingers -> tap?.invoke(fingers) }) }

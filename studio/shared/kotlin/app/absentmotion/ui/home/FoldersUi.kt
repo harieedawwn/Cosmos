@@ -93,7 +93,6 @@ import app.absentmotion.library.ProjectInfo
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.Toast
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.enterFade
@@ -165,8 +164,7 @@ internal fun FolderDialogs(folders: Folders, asks: FolderAsks, onMoved: () -> Un
         }
         val title = stringResource(R.string.home_delete_folder_title)
         val body = stringResource(R.string.home_delete_folder_body)
-        if (deskLayout) DeskConfirm(title, folder.name, body, stringResource(R.string.delete), danger = true, onCancel = close, onConfirm = delete)
-        else AppDialog(
+        AppDialog(
             onDismissRequest = close,
             title = { Text(title, color = Am.Navy) },
             text = { Text(body, color = Am.Navy) },

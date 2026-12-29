@@ -143,7 +143,7 @@ private fun ObjectTile(label: String, icon: ImageVector, modifier: Modifier, ena
         Icon(icon, null, Modifier.align(Alignment.TopCenter).padding(top = 14.dp).size(24.dp), tint = Am.OnDark)
         Text(
             label, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp).padding(start = 3.dp, end = 3.dp, bottom = 4.dp).wrapContentHeight(Alignment.CenterVertically),
-            color = Am.OnDark, fontSize = deskSp(11f), lineHeight = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = Am.OnDark, fontSize = (11f).sp, lineHeight = 13.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }

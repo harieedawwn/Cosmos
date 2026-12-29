@@ -2,8 +2,6 @@ package app.absentmotion.ui.editor.panels
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.absentmotion.ui.theme.pressShape
-import app.absentmotion.ui.editor.deskSp
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.model.path
 import app.absentmotion.model.finiteFloat
 import androidx.compose.animation.AnimatedVisibility
@@ -275,7 +273,7 @@ private fun ColourRow(argb: Int, active: Boolean, select: () -> Unit, open: () -
         PropertyLabel(stringResource(R.string.color), active, true, Modifier.width(if (rail) 96.dp else 75.dp).fillMaxHeight(), select)
         Spacer(Modifier.weight(1f))
         Text("${(argb shr 16) and 255} ${(argb shr 8) and 255} ${argb and 255}", Modifier.clickable { select(); open() },
-            color = Am.Caption, fontSize = if (rail) 13.sp else deskSp(9f), maxLines = 1, softWrap = false)
+            color = Am.Caption, fontSize = if (rail) 13.sp else (9f).sp, maxLines = 1, softWrap = false)
         ColourSwatch(argb, if (rail) 28.dp else 69.px, Modifier.padding(start = 10.dp, end = if (rail) 2.dp else 29.px)) { select(); open() }
     }
 }
@@ -285,7 +283,7 @@ private fun StrokeTab(state: EditorState, layer: Layer) {
     val s = layer.stroke
     val on = s.present && s.enabled
     if (LocalRail.current) {
-        Column(Modifier.fillMaxSize().deskVerticalScroll().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TitleRow(stringResource(R.string.border_stroke), on, s.color, { strokeField = 1; if (on) editColour(StrokeColour, StyleColors.Black) }) {
                 state.editSelected { l -> l.withStrokeEnabled(it) }
             }
@@ -486,7 +484,7 @@ private fun EndPicker(state: EditorState, layer: Layer) {
                         .clickable { state.editSelected { it.withStrokeAttr(if (which == 0) "start" else "end", style) } },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (style == "none") Text(name, color = if (style == current) Am.Accent else Am.OnDark, fontSize = deskSp(11f))
+                    if (style == "none") Text(name, color = if (style == current) Am.Accent else Am.OnDark, fontSize = (11f).sp)
                     else { EndGlyph(style, if (style == current) Am.Accent else Am.OnDark); HoldName(name) }
                 }
             }
@@ -503,7 +501,7 @@ private fun BorderTab(state: EditorState, layer: Layer) {
     val scroll = rememberScrollState()
     val reorder = rememberReorder(state, scroll, top = 18.px, pitch = 122.px)
     val reorderLabel = stringResource(R.string.effects_reorder)
-    Column(Modifier.fillMaxSize().deskVerticalScroll(scroll).padding(start = 18.px, end = 18.px, top = 18.px)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 18.px, end = 18.px, top = 18.px)) {
         val opened = openBorder.takeIf { it in borders.indices } ?: -1
         key(reorder.generation) {
             borders.forEach { b ->
@@ -585,7 +583,7 @@ private fun ShadowTab(state: EditorState, layer: Layer) {
     val on = s.present && s.enabled
     Column(Modifier.fillMaxSize()) {
         TitleRow(stringResource(R.string.shadow_title), on, null, {}) { checked -> state.editSelected { it.withShadowEnabled(checked) } }
-        Column(Modifier.fillMaxSize().deskVerticalScroll().then(if (on) Modifier else Modifier.dimmed())) {
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).then(if (on) Modifier else Modifier.dimmed())) {
             fun select(i: Int) = { shadowField = i }
             ColourRow(s.color, shadowField == 0, select(0)) { if (on) editColour(ShadowColour, StyleColors.Black) }
             EffectNumbers(state, sizeParam("4"), "${s.size}", on, shadowField == 1, select(1)) { text, g -> state.setRow(ShadowRefs[1], text, g) }

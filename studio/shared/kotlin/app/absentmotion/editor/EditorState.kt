@@ -765,7 +765,7 @@ class EditorState(
     }
 
     fun jumpedFrom(from: Int) {
-        if (app.absentmotion.ui.adaptive.deskLayout || kotlin.math.abs(playheadFrame - from) < scene.fps * 3) return
+        if (false || kotlin.math.abs(playheadFrame - from) < scene.fps * 3) return
         historyNotes.removeAll { it.back != null }
         showNote(HistoryNote(++historyNoteCount, txt(R.string.play_jump_back, app.absentmotion.ui.editor.TimelineMath.timecode(from, scene.fps)), back = from))
     }

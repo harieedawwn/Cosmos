@@ -2,7 +2,6 @@ package app.absentmotion.ui.editor
 
 import app.absentmotion.model.shownName
 import app.absentmotion.ui.editor.panels.buttonLabel
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -60,8 +59,6 @@ import app.absentmotion.editor.stepBack
 import app.absentmotion.model.addEffect
 import app.absentmotion.model.effects
 import app.absentmotion.platform.PlatformFeatures
-import app.absentmotion.ui.home.handCursor
-import app.absentmotion.ui.home.hoverFill
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.pressScale
 import app.absentmotion.ui.theme.Presence
@@ -242,7 +239,7 @@ internal fun RowScope.GroupCrumbs(state: EditorState, fontSize: TextUnit, act: (
 
 @Composable
 private fun Modifier.crumbHover(radius: androidx.compose.ui.unit.Dp): Modifier =
-    if (deskLayout) clip(RoundedCornerShape(radius)).hoverFill(radius).handCursor() else this
+    if (false) clip(RoundedCornerShape(radius)) else this
 
 internal fun typedName(typed: String, shown: String, clearable: Boolean = false): String? =
     if (clearable && typed.isBlank() && shown.isNotBlank()) "" else typed.trim().takeIf { typed != shown && it.isNotEmpty() && it != shown }

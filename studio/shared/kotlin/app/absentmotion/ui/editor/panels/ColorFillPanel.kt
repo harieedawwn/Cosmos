@@ -1,7 +1,5 @@
 package app.absentmotion.ui.editor.panels
 
-import app.absentmotion.ui.editor.deskSp
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.editor.unsupportedPick
 import app.absentmotion.ui.editor.svgPicture
 import app.absentmotion.platform.LocalContext
@@ -287,7 +285,7 @@ private fun PaletteView(state: EditorState, argb: Int, onColor: ((Int, key: Stri
                 HoldName(stringResource(R.string.palette_add))
             }
         }
-        Box(Modifier.offset(47.px, 81.px).size(591.px, 270.px).deskVerticalScroll()) {
+        Box(Modifier.offset(47.px, 81.px).size(591.px, 270.px).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             Box(Modifier.size(591.px, (rows * 84 + 8).px)) {
                 swatches.forEachIndexed { i, swatch ->
                     Box(
@@ -351,7 +349,7 @@ private fun MiniPicker(hsva: Hsva, onChange: ((Hsva) -> Hsva) -> Unit, onEnd: ()
         Canvas(Modifier.fillMaxSize()) { drawPicker(hsva, colour) }
         Box(Modifier.offset((RING_X - DISC_RADIUS).px, (RING_Y - DISC_RADIUS).px).size((DISC_RADIUS * 2).px), contentAlignment = Alignment.Center) {
             Text(
-                colourText(argb, "\n"), color = textOn(argb), fontSize = deskSp(11f), lineHeight = 13.sp,
+                colourText(argb, "\n"), color = textOn(argb), fontSize = (11f).sp, lineHeight = 13.sp,
                 textAlign = TextAlign.Center,
             )
         }

@@ -111,11 +111,8 @@ import app.absentmotion.model.withTransition
 import app.absentmotion.platform.sheetDialogProperties
 import app.absentmotion.ui.HoldName
 import app.absentmotion.ui.adaptive.LocalAdaptiveSpace
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.panels.ThinSlider
 import app.absentmotion.ui.editor.panels.TypedValue
-import app.absentmotion.ui.home.handCursor
-import app.absentmotion.ui.home.hoverFill
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Presence
 import app.absentmotion.ui.theme.TilePress
@@ -148,7 +145,7 @@ internal fun TransitionButton(state: EditorState, modifier: Modifier, compact: B
         var drag by remember { mutableFloatStateOf(0f) }
         val hide = stringResource(R.string.transition_hide)
         val press = remember { MutableInteractionSource() }
-        val desk = deskLayout
+        val desk = false
         Box(modifier.size(if (desk) 36.dp else if (compact) 46.dp else 73.dp)
             .semantics { customActions = listOf(CustomAccessibilityAction(hide) { state.transitionButtonDismissed = true; true }) }
             .pointerInput(state) {
@@ -179,8 +176,8 @@ internal fun AnimateButton(state: EditorState, modifier: Modifier) {
     Presence(shown) {
         val press = remember { MutableInteractionSource() }
         Box(
-            (if (deskLayout) modifier.presence(scaleFrom = 0.6f).size(30.dp) else modifier.offset { IntOffset(-clear.value.roundToPx(), 0) }.padding(12.dp).presence(scaleFrom = 0.6f).size(48.dp)).pressScale(press)
-                .shadow(if (deskLayout) 0.dp else 4.dp, CircleShape).background(Am.Panel, CircleShape).border(if (deskLayout) 1.2.dp else 1.8.dp, Am.Accent, CircleShape)
+            (if (false) modifier.presence(scaleFrom = 0.6f).size(30.dp) else modifier.offset { IntOffset(-clear.value.roundToPx(), 0) }.padding(12.dp).presence(scaleFrom = 0.6f).size(48.dp)).pressScale(press)
+                .shadow(if (false) 0.dp else 4.dp, CircleShape).background(Am.Panel, CircleShape).border(if (false) 1.2.dp else 1.8.dp, Am.Accent, CircleShape)
                 .clickable(press, null) {
                     state.selectedId?.let {
                         state.playing = false
@@ -189,7 +186,7 @@ internal fun AnimateButton(state: EditorState, modifier: Modifier) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(PanelIcons.Animate, stringResource(R.string.a11y_animate), Modifier.size(if (deskLayout) 18.dp else 24.dp), tint = Am.Accent)
+            Icon(PanelIcons.Animate, stringResource(R.string.a11y_animate), Modifier.size(if (false) 18.dp else 24.dp), tint = Am.Accent)
             HoldName(stringResource(R.string.a11y_animate))
         }
     }
@@ -375,8 +372,8 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
         Modifier.height(32.dp)
             .pressScale(press, TilePress)
             .clip(ChipShape)
-            .hoverFill(15.dp, Am.PressEditor)
-            .handCursor()
+            
+            
             .semantics {
                 this.selected = selected
                 contentDescription = label
@@ -401,12 +398,12 @@ internal fun MotionSheet(title: String, onClose: () -> Unit, content: @Composabl
     val fade = app.absentmotion.ui.theme.rememberWindowFade(onClose)
     Dialog(fade::close, sheetDialogProperties()) {
         PhoneScreen(onDismiss = fade::close, sheet = true) {
-            Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(fade::close).systemBarsPadding(), if (deskLayout) Alignment.Center else Alignment.BottomCenter) {
+            Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(fade::close).systemBarsPadding(), if (false) Alignment.Center else Alignment.BottomCenter) {
                 Column(
                     Modifier.fillMaxWidth()
                         .clip(SheetShape)
                         .background(Am.Panel)
-                        .then(if (deskLayout) Modifier.border(1.dp, Am.Line, SheetShape) else Modifier)
+                        .then(if (false) Modifier.border(1.dp, Am.Line, SheetShape) else Modifier)
                         .clickable(interactionSource = null, indication = null) {}
                         .padding(horizontal = 16.dp),
                 ) {
@@ -433,10 +430,10 @@ internal fun <T> TileGrid(
 ) {
     val space = LocalAdaptiveSpace.current
     val columns = if (space?.wide == true) ((space.width - 24.dp) / 108.dp).toInt().coerceIn(4, 8)
-    else if (deskLayout) 6 else 4
+    else if (false) 6 else 4
     LazyVerticalGrid(
         GridCells.Fixed(columns),
-        modifier.fillMaxWidth().height(gridHeight).deskScrollbar(state),
+        modifier.fillMaxWidth().height(gridHeight),
         state = state,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -454,7 +451,7 @@ internal fun Tile(label: String, chosen: Boolean, modifier: Modifier, onClick: (
     Column(
         modifier
             .pressScale(press, TilePress)
-            .handCursor()
+            
             .semantics {
                 selected = chosen
                 contentDescription = label
@@ -466,7 +463,7 @@ internal fun Tile(label: String, chosen: Boolean, modifier: Modifier, onClick: (
             Modifier.fillMaxWidth().aspectRatio(1f)
                 .clip(TileShape)
                 .background(Am.Well)
-                .hoverFill(12.dp, Am.PressEditor)
+                
                 .border(2.dp, previewBorder, TileShape),
         ) {
             if (draw == null) Canvas(Modifier.fillMaxSize()) {

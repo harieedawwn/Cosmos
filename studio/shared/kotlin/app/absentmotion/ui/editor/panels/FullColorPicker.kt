@@ -1,7 +1,6 @@
 package app.absentmotion.ui.editor.panels
 
 import androidx.compose.ui.res.stringResource
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.R
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.readPreviewPixel
@@ -77,7 +76,6 @@ import app.absentmotion.editor.KeypadField
 import app.absentmotion.editor.KeypadRequest
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.editor.PanelIcons
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.editor.ValueKeypad
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Swap
@@ -138,7 +136,7 @@ internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, req
 
     Box(modifier.fillMaxSize().background(ScreenBg).pointerInput(Unit) {}) {
         PhoneFit(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.captionBar))) { Column(Modifier.fillMaxSize()) {
-            val compactBar = deskLayout || app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true
+            val compactBar = false || app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true
             Row(Modifier.fillMaxWidth().height(if (compactBar) 56.dp else 127.px)) {
                 TopTab(PanelIcons.ColorWheel, stringResource(R.string.a11y_color_wheel), tab == 0, if (compactBar) Modifier.width(72.dp) else Modifier.weight(469f)) { tab = 0 }
                 TopTab(PanelIcons.RgbSliders, stringResource(R.string.a11y_color_sliders), tab == 1, if (compactBar) Modifier.width(72.dp) else Modifier.weight(470f)) { tab = 1 }
@@ -150,7 +148,7 @@ internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, req
             }
             val wide = app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true
             val wheel: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = if (deskLayout) 12.dp else 0.dp), Alignment.Center) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = if (false) 12.dp else 0.dp), Alignment.Center) {
                 val base = LocalDensity.current
                 val fit = minOf(1f, maxHeight / WHEEL.px, maxWidth / WHEEL.px).coerceAtLeast(.4f)
                 if (tab == 0) CompositionLocalProvider(LocalDensity provides Density(base.density * fit, base.fontScale)) { Wheel(hsva, request.start, argb, ::setHsva, end, ::enterHex, { setArgb(it, false) }, ::keepColour, sample?.let { { it(argb) } }) }
@@ -188,10 +186,10 @@ internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, req
             }
             }
             val palette: @Composable () -> Unit = {
-            val gridGap = if (deskLayout) 16.dp else 0.dp
+            val gridGap = if (false) 16.dp else 0.dp
             Box(Modifier.fillMaxWidth().height(315.px + gridGap).background(GridBg)) {
                 PaletteChip(palettes.chosen, Am.OnDark, Modifier.offset(12.px, 16.px + gridGap / 2).size(190.px, 150.px), stacked = true) { library = true }
-                Column(Modifier.offset(211.px, 5.px + gridGap / 2).size(658.px, 304.px).deskVerticalScroll().padding(5.px, 11.px), Arrangement.spacedBy(11.px)) {
+                Column(Modifier.offset(211.px, 5.px + gridGap / 2).size(658.px, 304.px).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(5.px, 11.px), Arrangement.spacedBy(11.px)) {
                     palettes.swatches(saved).chunked(7).forEach { row ->
                         Row(Modifier.height(84.px), Arrangement.spacedBy(10.px)) {
                             row.forEach { swatch ->
@@ -285,7 +283,7 @@ private fun ColourCard(start: Int, now: Int, width: Dp, height: Dp, onSave: () -
 @Composable
 private fun HexText(argb: Int, onKeypad: () -> Unit, onColour: (Int) -> Unit) {
     var typing by remember { mutableStateOf(false) }
-    val keys = app.absentmotion.ui.adaptive.DeskLayout.keys
+    val keys = false
     Box(Modifier.fillMaxWidth().height(57.px).typeOnDoubleTap { if (keys) typing = true else onKeypad() }, Alignment.Center) {
         if (typing) HexField(colourText(argb).substringBefore(' '), argb, TextStyle(color = Am.OnDark, fontSize = 15.sp), Modifier.width(120.dp), onColour) { typing = false }
         else Text(colourText(argb), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, softWrap = false)

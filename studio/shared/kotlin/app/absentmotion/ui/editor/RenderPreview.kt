@@ -143,7 +143,7 @@ internal fun PreRenderCell(state: EditorState, modifier: Modifier) {
         }
     }
     Box(
-        modifier.fillMaxWidth().testTag(RENDER_PREVIEW_TAG).semantics { contentDescription = label; if (described != null) stateDescription = described }.rightClick(removeCopy).combinedClickable(
+        modifier.fillMaxWidth().testTag(RENDER_PREVIEW_TAG).semantics { contentDescription = label; if (described != null) stateDescription = described }.combinedClickable(
             onLongClick = removeCopy,
             onClick = {
                 when (status) {

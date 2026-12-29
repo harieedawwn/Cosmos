@@ -142,7 +142,7 @@ internal fun DrawerTitle() = Text(
 internal fun DrawerCog(onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(PanelColor).deskPress(28.dp)
+            Modifier.size(56.dp).clip(RoundedCornerShape(50)).background(PanelColor)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { Icon(ChromeIcons.Gear, stringResource(R.string.camera_open_settings), Modifier.size(26.dp), tint = Am.HomeInk) }
@@ -223,7 +223,7 @@ private fun AppCard() {
 private fun Pill(label: String, fill: Color, ink: Color, modifier: Modifier = Modifier, pad: androidx.compose.ui.unit.Dp = 14.dp, busy: Boolean = false, onClick: (() -> Unit)? = null) {
     Box(
         Modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(19.dp)).background(fill).then(modifier)
-            .then(if (onClick != null) Modifier.deskPress(19.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = pad, vertical = 6.dp),
         Alignment.Center,
     ) {
@@ -257,24 +257,14 @@ internal fun CustomizationBehaviorRows(settings: AppSettings) {
         Divider(16.dp)
         SwitchRow(stringResource(R.string.settings_allow_landscape), settings.allowLandscape, enabled = true) { settings.allowLandscape = it }
     }
-    if (!DESK && (app.absentmotion.ui.adaptive.DeskLayout.detected || !settings.computerLayout)) {
-        Divider(16.dp)
-        SwitchRow(stringResource(R.string.settings_computer_layout), settings.computerLayout, enabled = true) { settings.computerLayout = it }
-    }
-    if (!app.absentmotion.ui.adaptive.deskLayout) {
-        Divider(16.dp)
-        var quick by remember { mutableStateOf(false) }
-        ActionRow(stringResource(R.string.settings_quick_customize)) { quick = true }
-        if (quick) CustomizeQuickSheet(settings) { quick = false }
-    }
+    Divider(16.dp)
+    var quick by remember { mutableStateOf(false) }
+    ActionRow(stringResource(R.string.settings_quick_customize)) { quick = true }
+    if (quick) CustomizeQuickSheet(settings) { quick = false }
     Divider(16.dp)
     var tools by remember { mutableStateOf(false) }
     ActionRow(stringResource(R.string.tools_customize)) { tools = true }
     if (tools) CustomizeToolsSheet(settings) { tools = false }
-    if (!DESK && (app.absentmotion.ui.editor.LocalTablet.current || settings.computerLayoutAlways)) {
-        Divider(16.dp)
-        SwitchRow(stringResource(R.string.settings_computer_always), settings.computerLayoutAlways, enabled = true) { settings.computerLayoutAlways = it }
-    }
     if (!DESK) {
         Divider(16.dp)
         ExportCustomizeRow(settings)
@@ -385,7 +375,7 @@ internal fun EditorEmojiRow(settings: AppSettings) {
                     )
                     Text(
                         stringResource(R.string.settings_emoji_change),
-                        Modifier.clip(RoundedCornerShape(6.dp)).deskPress(6.dp).clickable(enabled = !importing) { picker.launch() }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = !importing) { picker.launch() }.padding(horizontal = 8.dp, vertical = 4.dp),
                         color = Am.HomeAccent,
                         fontSize = if (DESK) 13.sp else 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -786,7 +776,7 @@ private fun Modifier.beside(label: String, size: androidx.compose.ui.unit.TextUn
 internal fun ActionRow(label: String, value: String? = null, chevron: Boolean = true, busy: Boolean = false, onClick: () -> Unit) {
     val bubble = LocalSettingsBubble.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (bubble) 52.dp else 44.dp).deskPress().clickable(onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = if (bubble) 52.dp else 44.dp).clickable(onClick = onClick)
             .padding(start = if (bubble) 18.dp else 15.dp, end = if (chevron) 12.dp else if (bubble) 18.dp else 15.dp, top = if (bubble) 8.dp else 4.dp, bottom = if (bubble) 8.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -804,7 +794,7 @@ internal fun ActionRow(label: String, value: String? = null, chevron: Boolean = 
 internal fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val bubble = LocalSettingsBubble.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (bubble) 52.dp else 44.dp).alpha(if (enabled) 1f else 0.35f).deskPress()
+        Modifier.fillMaxWidth().heightIn(min = if (bubble) 52.dp else 44.dp).alpha(if (enabled) 1f else 0.35f)
             .toggleable(value = checked, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
             .padding(horizontal = if (bubble) 18.dp else 15.dp, vertical = if (bubble) 8.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -827,7 +817,7 @@ private fun DurationRow(settings: AppSettings) {
         Text(stringResource(R.string.new_layer_length), Modifier.weight(1f), color = Am.HomeInk, fontSize = if (bubble) 15.sp else if (DESK) 14.sp else 12.sp, fontWeight = if (bubble) FontWeight.Medium else if (DESK) FontWeight.Normal else FontWeight.Bold)
         Box(Modifier.size(90.dp, if (DESK) 34.dp else 37.dp)) {
             Row(
-                Modifier.fillMaxSize().clip(shape).background(Am.Card).deskPress(10.dp).clickable { open = true }.padding(start = 10.dp, end = 4.dp),
+                Modifier.fillMaxSize().clip(shape).background(Am.Card).clickable { open = true }.padding(start = 10.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("${settings.defaultLayerDuration}s", Modifier.weight(1f), color = Am.Navy, fontSize = 16.sp)
@@ -856,7 +846,7 @@ private fun PickerBox(label: String, open: Boolean, onOpen: () -> Unit, onDismis
     val height = if (DESK) 34.dp else 37.dp
     Box(if (wide) Modifier.fillMaxWidth().height(height) else Modifier.size(if (DESK) 190.dp else 150.dp, height)) {
         Row(
-            Modifier.fillMaxSize().clip(shape).background(Am.Card).deskPress(10.dp).clickable(onClick = onOpen).padding(start = 10.dp, end = 4.dp),
+            Modifier.fillMaxSize().clip(shape).background(Am.Card).clickable(onClick = onOpen).padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, Modifier.weight(1f), color = Am.Navy, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -907,7 +897,7 @@ internal fun fontLabel(font: app.absentmotion.fonts.FontName): String = if (font
 @Composable
 private fun ThemeItem(label: String, chosen: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().heightIn(min = 40.dp).background(if (chosen) ChosenRow else Color.Transparent).deskPress().clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).background(if (chosen) ChosenRow else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) { Text(label, color = Am.OnNavy, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
@@ -915,7 +905,7 @@ private fun ThemeItem(label: String, chosen: Boolean, onClick: () -> Unit) {
 @Composable
 private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).deskPress().selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected, null, colors = RadioButtonDefaults.colors(selectedColor = Am.HomeAccent, unselectedColor = Am.HomeMid))
@@ -930,7 +920,7 @@ private fun Choices(labels: List<Int>, chosen: Int, onPick: (Int) -> Unit) {
         for ((index, label) in labels.withIndex()) {
             val selected = index == chosen
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (selected) Am.Navy else Color.Transparent).then(if (selected) Modifier else Modifier.deskPress(6.dp)).clickable { onPick(index) },
+                Modifier.weight(1f).fillMaxHeight().clip(shape).background(if (selected) Am.Navy else Color.Transparent).then(if (selected) Modifier else Modifier).clickable { onPick(index) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(stringResource(label).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), Modifier.padding(horizontal = 2.dp), color = if (selected) Am.OnNavyAccent else Am.Navy,

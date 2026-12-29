@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor
+import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,7 @@ internal fun SoundTracksDialog(pick: SoundTrackPick) {
         title = { Text(stringResource(R.string.menu_extract_audio)) },
         text = {
             Column(if (percent != null) Modifier.keepScreenOn() else Modifier) {
-                Column(Modifier.weight(1f, fill = false).heightIn(max = 280.dp).deskVerticalScroll()) {
+                Column(Modifier.weight(1f, fill = false).heightIn(max = 280.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     TrackRow(stringResource(R.string.midi_all_tracks), pick.all, percent == null, pick::tickAll)
                     for (track in pick.tracks) TrackRow(track.details(context), track.index in pick.ticked, percent == null) { pick.tick(track.index) }
                 }

@@ -62,18 +62,7 @@ class AppSettings(internal val context: Context) {
         val rows = prefs.getInt("timelineRows", 0).coerceIn(0, 2)
         val names = prefs.getBoolean("audioClipNames", true)
         androidx.compose.runtime.snapshots.Snapshot.global { TimelineRows.level = rows; TimelineRows.audioNames = names }
-        val computer = prefs.getBoolean("computerLayout", true)
-        val always = prefs.getBoolean("computerLayoutAlways", false)
-        androidx.compose.runtime.snapshots.Snapshot.global { app.absentmotion.ui.adaptive.DeskLayout.allowed = computer; app.absentmotion.ui.adaptive.DeskLayout.always = always }
     }
-
-    var computerLayout: Boolean
-        get() = app.absentmotion.ui.adaptive.DeskLayout.allowed
-        set(value) { app.absentmotion.ui.adaptive.DeskLayout.allowed = value; prefs.edit().putBoolean("computerLayout", value).apply() }
-
-    var computerLayoutAlways: Boolean
-        get() = app.absentmotion.ui.adaptive.DeskLayout.always
-        set(value) { app.absentmotion.ui.adaptive.DeskLayout.always = value; prefs.edit().putBoolean("computerLayoutAlways", value).apply() }
 
     var uiFont: String?
         get() = uiFontState

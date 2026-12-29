@@ -1,6 +1,6 @@
 package app.absentmotion.ui.editor
 
-internal object DeskRuler {
+internal object TimelineRuler {
     class Steps(val major: Int, val minor: Int)
 
     private const val LABEL_GAP_DP = 80f

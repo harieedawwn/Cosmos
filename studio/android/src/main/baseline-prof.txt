@@ -404,12 +404,6 @@ HSPLapp/absentmotion/ui/editor/ComposableSingletons*;->**(**)**
 Lapp/absentmotion/ui/editor/ComposableSingletons*;
 HSPLapp/absentmotion/ui/editor/CropOverlayKt*;->**(**)**
 Lapp/absentmotion/ui/editor/CropOverlayKt*;
-HSPLapp/absentmotion/ui/editor/DeskChromeKt*;->**(**)**
-Lapp/absentmotion/ui/editor/DeskChromeKt*;
-HSPLapp/absentmotion/ui/editor/DeskScrollbarKt*;->**(**)**
-Lapp/absentmotion/ui/editor/DeskScrollbarKt*;
-HSPLapp/absentmotion/ui/editor/DeskTimelineControls*;->**(**)**
-Lapp/absentmotion/ui/editor/DeskTimelineControls*;
 HSPLapp/absentmotion/ui/editor/Drag*;->**(**)**
 Lapp/absentmotion/ui/editor/Drag*;
 HSPLapp/absentmotion/ui/editor/DrawingEditorKt*;->**(**)**

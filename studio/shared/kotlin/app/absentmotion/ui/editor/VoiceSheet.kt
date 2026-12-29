@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import app.absentmotion.ui.theme.scrimClose
 import app.absentmotion.ui.theme.windowFade
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,7 +107,7 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
     val fade = app.absentmotion.ui.theme.rememberWindowFade(::dismiss)
     Dialog(fade::close, sheetDialogProperties()) {
         PhoneScreen(onDismiss = fade::close, sheet = true) {
-            Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(fade::close).systemBarsPadding().imePadding(), if (deskLayout) Alignment.Center else Alignment.BottomCenter) {
+            Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(fade::close).systemBarsPadding().imePadding(), if (false) Alignment.Center else Alignment.BottomCenter) {
                 Column(Modifier.fillMaxWidth().clip(SheetShape).background(Am.Panel).clickable(interactionSource = null, indication = null) {}.padding(horizontal = 16.dp)) {
                     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.text_to_speech), Modifier.weight(1f), color = Am.OnDark, fontSize = 17.sp, fontWeight = FontWeight.Bold)

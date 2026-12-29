@@ -4,7 +4,6 @@ import app.absentmotion.editor.canPasteStyle
 import app.absentmotion.editor.pasteStyleOnChosen
 import app.absentmotion.model.withEdgeMotions
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.shownName
@@ -232,7 +231,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
 internal val RulerHeight = 42.dp
-internal val TrackHeight get() = (if (deskLayout) 30.dp else 28.dp) * app.absentmotion.library.TimelineRows.factor
+internal val TrackHeight get() = (if (false) 30.dp else 28.dp) * app.absentmotion.library.TimelineRows.factor
 
 
 private val PlayheadWidth = 1.5.dp
@@ -281,10 +280,10 @@ internal val ThinClip = 4.dp
 private val PictureClip = 24.dp
 
 private val BarInset = 2.5.dp
-private val BarRadius get() = if (deskLayout) 4.dp else 2.dp
+private val BarRadius get() = if (false) 4.dp else 2.dp
 private val BarShadowHeight = 2.dp
 private val LabelInset = 14.dp
-private val MaxLabel get() = if (deskLayout) 240.dp else 120.dp
+private val MaxLabel get() = if (false) 240.dp else 120.dp
 
 private val ProxyLineHeight = 2.dp
 private val ProxyLineInset = 1.dp
@@ -308,7 +307,7 @@ private val LiftShadowStep = 1.5.dp
 private const val LIFT_MS = 100
 private const val SLIDE_MS = 120
 private const val DROP_MS = 150
-private val PushZone get() = if (deskLayout) 28.dp else 56.dp
+private val PushZone get() = if (false) 28.dp else 56.dp
 private const val PUSH_SLOWEST_ROWS = 1f
 private const val PUSH_FASTEST_ROWS = 12f
 private const val PUSH_MAX_STEP_S = 0.1f
@@ -341,7 +340,7 @@ private val SnapColor get() = Am.Accent
 internal class TimelineStyles(font: androidx.compose.ui.text.font.FontFamily?) {
     val ruler = TextStyle(color = Am.OnDarkDim, fontSize = 12.sp, fontFamily = font)
     val timecode = TextStyle(color = Am.OnDark, fontSize = 14.sp, fontFamily = font)
-    val label = TextStyle(color = Am.OnBar, fontSize = if (deskLayout) 12.sp else 11.sp, fontWeight = if (deskLayout) androidx.compose.ui.text.font.FontWeight.SemiBold else null, fontFamily = font, textDirection = androidx.compose.ui.text.style.TextDirection.Content)
+    val label = TextStyle(color = Am.OnBar, fontSize = if (false) 12.sp else 11.sp, fontWeight = if (false) androidx.compose.ui.text.font.FontWeight.SemiBold else null, fontFamily = font, textDirection = androidx.compose.ui.text.style.TextDirection.Content)
     val mediaLabel = label.copy(color = Color.White, fontWeight = null)
     val audioLabel = label.copy(color = Am.OnAudioBar)
     val header = TextStyle(color = Am.OnDark, fontSize = 13.sp, fontFamily = font)
@@ -399,7 +398,7 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
     }
     view.wide = wide
     view.rail = LocalRail.current
-    val measurer = rememberTextMeasurer(cacheSize = if (deskLayout) 128 else 64)
+    val measurer = rememberTextMeasurer(cacheSize = if (false) 128 else 64)
     val font = androidx.compose.material3.LocalTextStyle.current.fontFamily
     val styles = remember(Am.palette, font) { TimelineStyles(font) }
     val eye = rememberVectorPainter(TimelineIcons.Eye)
@@ -408,43 +407,20 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
     val outline = remember { Path() }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val facts = timelineFacts(view)
-    LaunchedEffect(view, state.selectedId, state.revealCount) { if (deskLayout) view.revealRow() else view.revealSelected() }
-    if (deskLayout) LaunchedEffect(view, view.layers.isEmpty()) { view.refit() }
-    if (deskLayout) LaunchedEffect(view) {
+    LaunchedEffect(view, state.selectedId, state.revealCount) { if (false) view.revealRow() else view.revealSelected() }
+    if (false) LaunchedEffect(view, view.layers.isEmpty()) { view.refit() }
+    if (false) LaunchedEffect(view) {
         snapshotFlow { state.frame to state.playing }.collect { (_, playing) -> if (playing) view.pagePlayback() else view.revealPlayhead() }
     }
-    if (deskLayout) app.absentmotion.platform.BackHandler(view.desktopDragging || (state.drawing !is app.absentmotion.editor.PointMode && (state.selectedId != null || MultiSelect.active))) {
+    if (false) app.absentmotion.platform.BackHandler(view.desktopDragging || (state.drawing !is app.absentmotion.editor.PointMode && (state.selectedId != null || MultiSelect.active))) {
         if (!view.cancelDesktopDrag()) state.clearSelection()
     }
-    if (deskLayout) app.absentmotion.platform.BackHandler(view.menuAt != null) { view.menuAt = null }
-    if (deskLayout) app.absentmotion.platform.BackHandler(view.renameId != null) { view.renameId = null }
-    if (deskLayout) DisposableEffect(view) {
-        val zoom: (Float) -> Unit = { view.zoomBy(it) }
-        val fit = { view.fit() }
-        val frameAt: (Offset) -> Int? = { point -> view.frameAtWindow(point) }
-        val slotAt: (Offset) -> Int? = { point -> view.slotAtWindow(point) }
-        val before = Triple(DeskTimelineControls.zoom, DeskTimelineControls.fit, DeskDrop.frameAt)
-        val slotBefore = DeskDrop.slotAt
-        DeskTimelineControls.zoom = zoom
-        DeskTimelineControls.fit = fit
-        DeskDrop.frameAt = frameAt
-        DeskDrop.slotAt = slotAt
-        onDispose {
-            if (DeskTimelineControls.zoom === zoom) DeskTimelineControls.zoom = before.first
-            if (DeskTimelineControls.fit === fit) DeskTimelineControls.fit = before.second
-            if (DeskDrop.frameAt === frameAt) DeskDrop.frameAt = before.third
-            if (DeskDrop.slotAt === slotAt) DeskDrop.slotAt = slotBefore
-        }
-    }
-
-    DisposableEffect(view) {
-        onDispose { if (DeskTimelineControls.slide === view.slider) DeskTimelineControls.slide = null }
-    }
-
+    if (false) app.absentmotion.platform.BackHandler(view.menuAt != null) { view.menuAt = null }
+    if (false) app.absentmotion.platform.BackHandler(view.renameId != null) { view.renameId = null }
     TimelineSurface(
         view,
         modifier
-            .then(if (deskLayout) Modifier else app.absentmotion.platform.wheel { delta, at, zoom ->
+            .then(if (false) Modifier else app.absentmotion.platform.wheel { delta, at, zoom ->
                 if (zoom) return@wheel view.zoomBy(1.1f.pow(-delta.y))
                 view.startWheelScrub(); state.playing = false
                 val horizontal = kotlin.math.abs(delta.x) > kotlin.math.abs(delta.y) || at.y < view.rulerH
@@ -452,10 +428,10 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
                 view.finishWheelScrub()
             })
             .onSizeChanged { view.resizeViewport(it) }
-            .then(if (deskLayout) Modifier.onGloballyPositioned { view.coordinates = it } else Modifier)
+            .then(if (false) Modifier.onGloballyPositioned { view.coordinates = it } else Modifier)
             .pointerInput(view) { sideButtons(view) }
             .pointerInput(view) {
-                if (deskLayout) desktopTimelineGestures(view, focus)
+                if (false) desktopTimelineGestures(view, focus)
                 else timelineGestures(view) { if (state.settings.vibration) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
             }
             .drawWithCache {
@@ -466,7 +442,7 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
                     if (!PlatformFeatures.desktop) compositingStrategy = CompositingStrategy.Offscreen
                     record(size = IntSize(width, view.size.height)) { draw(time = page, part = part) }
                 }
-                val strip = kept(if (deskLayout) view.size.width else 2 * view.size.width, RowPart.Moving)
+                val strip = kept(if (false) view.size.width else 2 * view.size.width, RowPart.Moving)
                 val heads = kept(view.size.width, RowPart.Fixed)
                 onDrawBehind {
                     draw(view.keyNote(locale)) { time ->
@@ -482,7 +458,7 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
         TimingStrip(view)
         LockMenu(view)
         MarkSheet(view)
-        if (deskLayout) {
+        if (false) {
             DesktopTimelineMenu(view)
             DesktopTimelineRename(view)
         }
@@ -533,7 +509,7 @@ private fun TimingStrip(view: TimelineView) {
 
 @Composable
 private fun TimelineSurface(view: TimelineView, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
-    val cursor = if (!deskLayout) Modifier else if (view.resizeHover) Modifier.resizeCursor() else Modifier.pointerHoverIcon(if (view.handHover) PointerIcon.Hand else PointerIcon.Default)
+    val cursor = if (!false) Modifier else if (view.resizeHover) Modifier.resizeCursor() else Modifier.pointerHoverIcon(if (view.handHover) PointerIcon.Hand else PointerIcon.Default)
     Box(modifier.then(cursor), content = content)
 }
 
@@ -815,7 +791,7 @@ private fun HeaderPictures(view: TimelineView, drawLift: DrawScope.() -> Unit) {
                     val clips = view.layersAt(row)
                     val hidden = clips.all { it.hidden }
                     val lifted = tracks == null && layer.id == view.liftId
-                    if (deskLayout) {
+                    if (false) {
                         val eyeLabel = stringResource(if (hidden) R.string.a11y_show_layer else R.string.a11y_hide_layer)
                         Box(Modifier.offset { IntOffset(0, (view.rowTop(row) - view.rulerH).roundToInt()) }) {
                             app.absentmotion.platform.Hint(eyeLabel) { Box(Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand)) }
@@ -833,7 +809,7 @@ private fun HeaderPictures(view: TimelineView, drawLift: DrawScope.() -> Unit) {
                                 val top = (if (tracks == null) view.shownTop(row, layer.id) else view.rowTop(row)) - view.rulerH + (TrackHeight - ThumbSize).toPx() / 2
                                 IntOffset(ThumbLeft.roundToPx(), top.roundToInt())
                             }
-                            .then(if (lifted && !deskLayout) Modifier.graphicsLayer {
+                            .then(if (lifted && !false) Modifier.graphicsLayer {
                                 val grow = 1 + (CLIP_LIFT - 1) * view.liftAmount
                                 scaleX = grow
                                 scaleY = grow
@@ -850,7 +826,7 @@ private fun HeaderPictures(view: TimelineView, drawLift: DrawScope.() -> Unit) {
                 }
             }
         }
-        if (view.liftId != null && !deskLayout && view.tracks == null) Box(Modifier.fillMaxSize().zIndex(1f).drawBehind(drawLift))
+        if (view.liftId != null && !false && view.tracks == null) Box(Modifier.fillMaxSize().zIndex(1f).drawBehind(drawLift))
     }
 }
 
@@ -1026,8 +1002,8 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     val rulerH = RulerHeight.px
     val rowH: Float get() = TrackHeight.px
     var coordinates: LayoutCoordinates? = null
-    var headerDp by mutableFloatStateOf(DeskTimelineControls.headerDp)
-    val headerWidth: Float get() = if (deskLayout) headerDp * scale else HeaderWidth.px
+    var headerDp by mutableFloatStateOf(180f)
+    val headerWidth: Float get() = if (false) headerDp * scale else HeaderWidth.px
     private var viewStartMs by mutableFloatStateOf(0f)
     var desktopCancel by mutableStateOf(false)
     var rubber by mutableStateOf<Rect?>(null)
@@ -1050,7 +1026,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     private var initialFit = false
     fun resizeViewport(value: IntSize) {
         size = value
-        if (deskLayout && value.width > headerWidth && value.height > 0) {
+        if (false && value.width > headerWidth && value.height > 0) {
             if (!initialFit) { initialFit = true; fit() } else refit()
         }
     }
@@ -1192,7 +1168,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         val before = MultiSelect.ids + listOfNotNull(state.selectedId)
         state.deselectLayer()
         MultiSelect.ids = if (add && before.containsAll(ids)) before - ids else if (add) before + ids else ids
-        MultiSelect.active = !deskLayout || MultiSelect.ids.isNotEmpty()
+        MultiSelect.active = !false || MultiSelect.ids.isNotEmpty()
     }
 
     fun holdPick(id: Long) {
@@ -1242,13 +1218,13 @@ internal class TimelineView(val state: EditorState, density: Density, private va
 
     fun timeScale(): TimeScale {
         val pxPerMs = dpPerSecond * scale / 1000f
-        val origin = if (deskLayout) headerWidth + (nowMs - viewStartMs) * pxPerMs else (size.width - PlayheadWidth.px) / 2f
+        val origin = if (false) headerWidth + (nowMs - viewStartMs) * pxPerMs else (size.width - PlayheadWidth.px) / 2f
         return TimeScale(nowMs, origin, pxPerMs)
     }
 
     private val glideState = derivedStateOf {
         if (!state.playing && scrubMs == null || state.sourcePick != null || size.width == 0 || liftId != null || moveId != null || keyId != null || heldTracks != null) null
-        else if (deskLayout) TimeScale(viewStartMs, headerWidth, dpPerSecond * scale / 1000f)
+        else if (false) TimeScale(viewStartMs, headerWidth, dpPerSecond * scale / 1000f)
         else TimelineMath.glidePage(timeScale(), size.width)
     }
     private val glideSecond = derivedStateOf { (nowMs / 1000).toInt() }
@@ -1370,7 +1346,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     val slider: (Boolean) -> Unit = { slide(it) }
 
     fun slide(later: Boolean) {
-        if (deskLayout) return setViewStart(TimelineMath.slid(viewStartMs, visibleMs, panMax, later))
+        if (false) return setViewStart(TimelineMath.slid(viewStartMs, visibleMs, panMax, later))
         startWheelScrub()
         state.playing = false
         dragBy(Drag.Scrub, Offset(size.width / (if (later) -4f else 4f), 0f), Offset.Zero)
@@ -1563,13 +1539,13 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         MultiSelect.active = ids.isNotEmpty()
     }
 
-    fun resizeHeader(x: Float) { headerDp = (x / scale).coerceIn(120f, 320f); DeskTimelineControls.headerDp = headerDp; refit() }
+    fun resizeHeader(x: Float) { headerDp = (x / scale).coerceIn(120f, 320f); refit() }
     fun nearHeaderEdge(x: Float) = x <= headerWidth && x >= headerWidth - 5.dp.px
 
-    private val covered: Boolean get() = !wide && !deskLayout && state.selectedId != null
+    private val covered: Boolean get() = !wide && !false && state.selectedId != null
 
     private val multiBar: Float get() = when {
-        deskLayout || rail -> 0f
+        false || rail -> 0f
         state.sourcePick != null -> SourcePickBarHeight.px
         MultiSelect.active -> MultiBarHeight.px
         else -> 0f
@@ -1641,17 +1617,17 @@ internal class TimelineView(val state: EditorState, density: Density, private va
 
     private var stepsFps = 0
     private var stepsZoom = 0f
-    private var stepsCache: DeskRuler.Steps? = null
+    private var stepsCache: TimelineRuler.Steps? = null
     private var labelFps = 0
     private var labelMajor = 0
     private val rulerLabels = HashMap<Int, String>()
 
-    fun rulerSteps(): DeskRuler.Steps {
+    fun rulerSteps(): TimelineRuler.Steps {
         val cached = stepsCache
         if (cached != null && stepsFps == fps && stepsZoom == dpPerSecond) return cached
         stepsFps = fps
         stepsZoom = dpPerSecond
-        return DeskRuler.steps(fps, dpPerSecond / fps).also { stepsCache = it }
+        return TimelineRuler.steps(fps, dpPerSecond / fps).also { stepsCache = it }
     }
 
     fun rulerLabel(frame: Int, major: Int): String {
@@ -1660,7 +1636,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
             labelFps = fps
             labelMajor = major
         }
-        return rulerLabels.getOrPut(frame) { DeskRuler.label(frame, fps, major) }
+        return rulerLabels.getOrPut(frame) { TimelineRuler.label(frame, fps, major) }
     }
 
     private var scrollBeforeSelect: Float? = null
@@ -1700,15 +1676,15 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         if (at.y >= rulerH) return null
         val time = timeScale()
         val reach = 16.dp.px
-        return state.scene.bookmarks.minByOrNull { abs(time.x(it.toFloat()) - at.x) }?.takeIf { abs(time.x(it.toFloat()) - at.x) <= reach && (!deskLayout || at.x >= headerWidth) }
+        return state.scene.bookmarks.minByOrNull { abs(time.x(it.toFloat()) - at.x) }?.takeIf { abs(time.x(it.toFloat()) - at.x) <= reach && (!false || at.x >= headerWidth) }
     }
 
     fun hitAt(at: Offset): Hit {
         if (at.y < rulerH) {
-            if (deskLayout && at.x < headerWidth) return Hit.Corner
+            if (false && at.x < headerWidth) return Hit.Corner
             val origin = timeScale().originX
-            if (deskLayout && origin < headerWidth) return Hit.Ruler
-            val centre = (origin + PlayheadWidth.px / 2).let { if (deskLayout) maxOf(it, headerWidth + PillInset.px + PillWidth.px / 2) else it }
+            if (false && origin < headerWidth) return Hit.Ruler
+            val centre = (origin + PlayheadWidth.px / 2).let { if (false) maxOf(it, headerWidth + PillInset.px + PillWidth.px / 2) else it }
             return if (at.y >= ReadoutTop.px && abs(at.x - centre) <= ReadoutHalfWidth.px) Hit.Readout else Hit.Ruler
         }
         val row = rowAt(at.y)
@@ -1725,22 +1701,21 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         val left = time.x(layer.startTime.toFloat())
         val right = time.x(layer.endTime + 1f)
         val selected = layer.id == state.selectedId
-        val gripped = selected || !deskLayout && layer.id in MultiSelect.ids
-        val key = if ((selected || deskLayout) && at.x in left..right) keyNear(layer, at.x, time) else null
+        val gripped = selected || !false && layer.id in MultiSelect.ids
+        val key = if ((selected || false) && at.x in left..right) keyNear(layer, at.x, time) else null
         val zone = edgeZone(left, right)
-        val keyX = if (deskLayout && key != null) time.x(state.scene.frameStart(key).toFloat()) else null
-        val startReach = if (keyX != null && abs(keyX - left) <= zone) min(zone, GripStub.px) else zone
-        val endReach = if (keyX != null && abs(keyX - right) <= zone) min(zone, GripStub.px) else zone
+        val startReach = zone
+        val endReach = zone
         return when {
             at.x < EyeZone.px -> Hit.Eye(layer.id)
             lockReveal > 0f && at.x < ThumbLeft.px -> Hit.Lock(layer.id)
             at.x < headerWidth -> Hit.Header(layer.id)
-            deskLayout && at.x - left in -zone..startReach -> Hit.Grip(layer.id, start = true)
-            deskLayout && right - at.x in -zone..endReach -> Hit.Grip(layer.id, start = false)
+            false && at.x - left in -zone..startReach -> Hit.Grip(layer.id, start = true)
+            false && right - at.x in -zone..endReach -> Hit.Grip(layer.id, start = false)
             key != null -> Hit.Key(layer.id, key)
-            !deskLayout && gripped && at.x in left - GripZone.px..left -> Hit.Grip(layer.id, start = true)
-            !deskLayout && gripped && at.x in right..right + GripZone.px -> Hit.Grip(layer.id, start = false)
-            !deskLayout && !inTrack && !gripped && at.x >= size.width - HandleZone.px -> Hit.Handle(layer.id)
+            !false && gripped && at.x in left - GripZone.px..left -> Hit.Grip(layer.id, start = true)
+            !false && gripped && at.x in right..right + GripZone.px -> Hit.Grip(layer.id, start = false)
+            !false && !inTrack && !gripped && at.x >= size.width - HandleZone.px -> Hit.Handle(layer.id)
             at.x in left..right -> Hit.Bar(layer.id)
             inTrack -> Hit.Empty
             else -> Hit.Row(layer.id)
@@ -1751,8 +1726,8 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         val time = timeScale()
         fun gap(layer: Layer) = max(time.x(layer.startTime.toFloat()) - x, x - time.x(layer.endTime + 1f))
         val clips = layersAt(row)
-        if (!deskLayout) clips.firstOrNull { it.id == state.selectedId && gap(it) <= GripZone.px }?.let { return it }
-        return clips.filter { gap(it) <= if (deskLayout) 6.dp.px else if (it.id in MultiSelect.ids) GripZone.px else 0f }.minByOrNull(::gap)
+        if (!false) clips.firstOrNull { it.id == state.selectedId && gap(it) <= GripZone.px }?.let { return it }
+        return clips.filter { gap(it) <= if (false) 6.dp.px else if (it.id in MultiSelect.ids) GripZone.px else 0f }.minByOrNull(::gap)
     }
 
     fun openLockMenu(id: Long, whole: Boolean = false) {
@@ -1777,7 +1752,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
             is Hit.Key -> select(hit.id)
             Hit.Readout -> state.toggleBookmark()
             Hit.Empty, Hit.Ruler, is Hit.Row -> state.clearSelection()
-            is Hit.Grip -> if (!deskLayout) state.scene.layer(hit.id)?.let { state.jumpAlong(it, later = !hit.start) }
+            is Hit.Grip -> if (!false) state.scene.layer(hit.id)?.let { state.jumpAlong(it, later = !hit.start) }
             Hit.Corner, is Hit.Handle -> Unit
         }
     }
@@ -1808,7 +1783,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
 
     private fun snapNear(ms: Float): Int? = if (snapOff()) null else TimelineMath.snapFrame(ms, snapTargets, fps, SnapZone.px / timeScale().pxPerMs)
 
-    private fun snapOff() = (deskLayout && snapDisabled) || !state.settings.timelineSnap
+    private fun snapOff() = (false && snapDisabled) || !state.settings.timelineSnap
 
     private fun showSnap(snap: Int?, landed: Int) {
         val shown = snap?.takeIf { it == landed }
@@ -1919,7 +1894,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
             abs(moved.x) > abs(moved.y) -> {
                 state.playing = false
                 scrubRawMs = null
-                snapTargets = TimelineMath.scrubSnapTargets(state.scene, deskLayout, state.settings.scrubSnap)
+                snapTargets = TimelineMath.scrubSnapTargets(state.scene, false, state.settings.scrubSnap)
                 Drag.Scrub
             }
             else -> Drag.Scroll
@@ -1961,7 +1936,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         if (drag == Drag.Pan) endPan()
         if (drag == Drag.TrimStart || drag == Drag.TrimEnd) {
             val key = if (drag == Drag.TrimStart) "trim-start" else "trim-end"
-            if (deskLayout && !lifted) state.cancelGesture(key) else dropTrim(key)
+            if (false && !lifted) state.cancelGesture(key) else dropTrim(key)
         }
         trimBase = null
         trimGroup = emptyList()
@@ -1987,7 +1962,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     }
 
     fun zoomBy(factor: Float, anchor: Float = timeScale().originX) {
-        if (deskLayout) {
+        if (false) {
             val at = anchor.coerceIn(headerWidth, max(size.width.toFloat(), headerWidth))
             val before = timeScale().time(at)
             val far = if (dpPerSecond >= fitZoom) 1f else (ln(dpPerSecond / minZoom) / ln(fitZoom / minZoom)).coerceIn(0f, 1f)
@@ -1997,7 +1972,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         } else state.timelineZoom = (dpPerSecond * factor).coerceIn(min(MIN_ZOOM, fitZoom), MAX_ZOOM)
     }
 
-    private fun scrubBy(dx: Float, snap: Boolean = !deskLayout): Boolean {
+    private fun scrubBy(dx: Float, snap: Boolean = !false): Boolean {
         val time = timeScale()
         val maxMs = TimelineMath.frameTimeMs(state.scene.lastFrame + 1, fps)
         val wanted = (if (snap) scrubRawMs ?: time.nowMs else time.nowMs) - dx / time.pxPerMs
@@ -2025,7 +2000,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     fun startWheelScrub() {
         if (motion?.isActive != true) {
             scrubRawMs = null
-            snapTargets = TimelineMath.scrubSnapTargets(state.scene, deskLayout, state.settings.scrubSnap)
+            snapTargets = TimelineMath.scrubSnapTargets(state.scene, false, state.settings.scrubSnap)
         }
         stopMotion()
     }
@@ -2111,7 +2086,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
                 }
                 continue
             }
-            val moved = if (deskLayout) {
+            val moved = if (false) {
                 val x = at.x
                 val zone = 48.dp.px
                 val over = when {
@@ -2250,7 +2225,7 @@ internal class TimelineView(val state: EditorState, density: Density, private va
         liftFinger = at.y
         liftPush = pushing
         if (abs(at.y - liftStart) > liftSlop) liftArmed = true
-        if (deskLayout && !liftArmed) liftFinger = liftStart
+        if (false && !liftArmed) liftFinger = liftStart
         if (!liftMoves && abs(at.x - liftStartX) > liftSlop) showLockHint()
         if (liftMoves) {
             if (abs(at.x - liftStartX) > liftSlop) moveArmed = true
@@ -2355,19 +2330,14 @@ private val KeyHere = DpSize(12.1.dp, 18.5.dp)
 private val KeyGrab = 14.dp
 private val GripStub = 2.5.dp
 
-private val MacOs = app.absentmotion.desk.ShortcutPlatform.mac
+private val MacOs = false
 
 internal suspend fun PointerInputScope.sideButtons(view: TimelineView) = awaitPointerEventScope {
     while (true) {
         val event = awaitPointerEvent(PointerEventPass.Initial)
-        when (event.type) {
-            PointerEventType.Enter, PointerEventType.Move -> if (event.changes.any { it.type == PointerType.Mouse }) DeskTimelineControls.slide = view.slider
-            PointerEventType.Exit -> if (DeskTimelineControls.slide === view.slider) DeskTimelineControls.slide = null
-            PointerEventType.Press -> if (PlatformFeatures.timelineSideButtons && (event.buttons.isBackPressed || event.buttons.isForwardPressed)) {
-                view.slide(event.buttons.isForwardPressed)
-                event.changes.forEach { it.consume() }
-            }
-            else -> Unit
+        if (event.type == PointerEventType.Press && PlatformFeatures.timelineSideButtons && (event.buttons.isBackPressed || event.buttons.isForwardPressed)) {
+            view.slide(event.buttons.isForwardPressed)
+            event.changes.forEach { it.consume() }
         }
     }
 }
@@ -2667,7 +2637,7 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
     val state = view.state
     val fps = view.fps
     val step = TimelineMath.tickStep(fps, view.dpPerSecond)
-    val desktop = deskLayout
+    val desktop = false
     if (part == RowPart.All) {
         if (desktop) drawDeskRuler(view, time, measurer, styles)
         else {
@@ -2716,11 +2686,6 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
             drawRect(Am.Accent.copy(alpha = 0.14f), rect.topLeft, rect.size)
             drawRect(Am.Accent, rect.topLeft, rect.size, style = Stroke(1.dp.toPx()))
         }
-        if ((DeskDrop.item != null || DeskDrop.outside) && DeskDrop.at.isSpecified) view.frameAtWindow(DeskDrop.at)?.let { frame ->
-            val x = time.x(state.scene.frameStart(frame).toFloat())
-            drawLine(Am.Accent, Offset(x, view.rulerH), Offset(x, size.height), 2.dp.toPx())
-            view.dropLineAt(DeskDrop.at)?.let { y -> drawLine(Am.Accent, Offset(0f, y), Offset(size.width, y), 2.dp.toPx()) }
-        }
     }
     val marks = state.scene.bookmarks
     val onBookmark = marks.any { state.scene.frameAt(it) == state.frame }
@@ -2751,7 +2716,7 @@ private fun DrawScope.drawTracks(view: TimelineView, tracks: TimelineTracks, tim
         if (tracks.blocked(state.scene, target, moving, lifted)) drawRect(Am.Accent, Offset(0f, (if (target < home) top else top + rowH) - line), Size(size.width, 2 * line))
         else drawRect(Am.Accent.copy(alpha = 0.14f), Offset(0f, top), Size(size.width, rowH))
     }
-    if (still && !deskLayout && MultiSelect.active) for (row in rows) view.eachClip(row, time = time, width = size.width) { layer ->
+    if (still && !false && MultiSelect.active) for (row in rows) view.eachClip(row, time = time, width = size.width) { layer ->
         if (layer.id !in MultiSelect.ids || layer.id in lifted) return@eachClip
         val top = view.shownTop(row, layer.id)
         drawGrip(outline, time.x(layer.startTime.toFloat()), top + inset, top + rowH - inset, start = true, appear, view.limits[layer.id] == true)
@@ -2784,7 +2749,7 @@ private fun DrawScope.drawTracks(view: TimelineView, tracks: TimelineTracks, tim
         val locked = clips.all { it.timingLocked }
         val lock = locks[if (!locked) 0 else if (clips.all { it.locked }) 1 else 2]
         val shown = if (clips.all { it.hidden }) eyeOff else eye
-        if (deskLayout) drawDeskHeader(view.trackName(row), shown === eyeOff, locked, null, view.trackChosen(row), false, view.rowTop(row), view.headerWidth, shown, lock, measurer, styles)
+        if (false) drawDeskHeader(view.trackName(row), shown === eyeOff, locked, null, view.trackChosen(row), false, view.rowTop(row), view.headerWidth, shown, lock, measurer, styles)
         else drawHeader(view.rowTop(row), shown, lock, locked, null, MultiSelect.active && view.trackChosen(row))
     }
 }
@@ -2932,7 +2897,7 @@ private fun DrawScope.drawBookmark(x: Float, outline: Path, colour: Color) {
     val half = BookmarkLineWidth.toPx() / 2
     drawRect(colour, Offset(x - half, 0f), Size(2 * half, RulerHeight.toPx()))
     outline.rewind()
-    if (deskLayout) {
+    if (false) {
         val side = 7.dp.toPx()
         val bottom = 11.dp.toPx()
         outline.moveTo(x + half, 1.dp.toPx())
@@ -3005,17 +2970,17 @@ private fun DrawScope.drawRow(
     val chosen = selected || layer.id in MultiSelect.ids
 
     if (part == RowPart.Fixed) {
-        if (!deskLayout) drawRowEnds(layer, chosen, top, eye, lock)
+        if (!false) drawRowEnds(layer, chosen, top, eye, lock)
         return
     }
     if (!track && layer.kind == "camera" && layer.id == scene.defaultCameraId) drawRect(CameraBar.copy(alpha = 0.1f), Offset(0f, top), Size(size.width, TrackHeight.toPx()))
-    if (deskLayout && !track && chosen) drawRect(Color.Black, Offset(headerWidth, top), Size(size.width - headerWidth, TrackHeight.toPx()), alpha = SelectedRowShade)
+    if (false && !track && chosen) drawRect(Color.Black, Offset(headerWidth, top), Size(size.width - headerWidth, TrackHeight.toPx()), alpha = SelectedRowShade)
     if (layer.kind == "audio") drawAudioBar(outline, layer, left, right, barTop, barBottom, time.pxPerMs)
     else drawBar(outline, left, right, barTop, barBottom, stripe, picture, layer.startTime, time.pxPerMs, layer.kind == "text", layer.kind == "camera")
     layer.labelColour?.let { drawTagCorner(outline, left, barTop, (barBottom - barTop) / 2, Color(it.start)) }
     val mediaLabel = picture != null
     val labelStyle = if (mediaLabel || missing) styles.mediaLabel else if (layer.kind == "audio") styles.audioLabel else styles.label
-    val labelLeft = if (deskLayout) max(left, headerWidth) else left
+    val labelLeft = if (false) max(left, headerWidth) else left
     if (missing || layer.kind != "audio" || app.absentmotion.library.TimelineRows.audioNames) drawLabel(layer.shownName(), measurer, if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft, right, barTop, barBottom, labelStyle, mediaLabel)
     drawOtherKeys(otherKeys, scene, time, left, right, centre, outline)
     drawKeyframes(keyFrames, scene, selected, frame, time, left, right, centre, outline, appear, held, hoverKey)
@@ -3025,12 +2990,12 @@ private fun DrawScope.drawRow(
             val icon = lock.intrinsicSize * 0.7f
             translate(min(right, size.width) - icon.width - 4.dp.toPx(), centre - icon.height / 2) { with(lock) { draw(icon) } }
         }
-        if (deskLayout || chosen) drawDeskClipFrame(left, right, barTop, barBottom, headerWidth, chosen, hovered, limit)
-        if (selected && !deskLayout) {
+        if (false || chosen) drawDeskClipFrame(left, right, barTop, barBottom, headerWidth, chosen, hovered, limit)
+        if (selected && !false) {
             drawGrip(outline, left, barTop, barBottom, start = true, appear, limit == true)
             drawGrip(outline, right, barTop, barBottom, start = false, appear, limit == false)
         }
-    } else if (deskLayout) {
+    } else if (false) {
         drawDeskClipFrame(left, right, barTop, barBottom, headerWidth, chosen, hovered, limit)
         drawDeskHeader(layer.shownName(), layer.hidden, layer.locked || layer.timingLocked, layer.labelColour, chosen, hovered, top, headerWidth, eye, lock, measurer, styles, layer.node["clippingMask"] == "true")
     } else {
@@ -3056,7 +3021,7 @@ private fun DrawScope.drawDeskClipFrame(left: Float, right: Float, top: Float, b
     val stroke = (if (chosen) 2.dp else 1.dp).toPx()
     val inset = stroke / 2
     drawRoundRect(if (chosen) Am.SelectionBorder else Color.White.copy(alpha = 0.65f), Offset(from + inset, top + inset), Size(to - from - stroke, bottom - top - stroke), CornerRadius(BarRadius.toPx()), style = Stroke(stroke))
-    if (!chosen || !deskLayout) return
+    if (!chosen || !false) return
     val width = 3.dp.toPx()
     val height = (bottom - top) * 0.5f
     for (i in 0..1) {
@@ -3154,7 +3119,7 @@ private fun DrawScope.drawKeyframes(frames: List<Int>, scene: Scene, selected: B
             val x = time.x(scene.frameStart(keyFrame).toFloat())
             if (x < -KeyHere.width.toPx() || x > size.width + KeyHere.width.toPx()) continue
             val here = selected && (keyFrame == frame || keyFrame == grabbed)
-            val grow = (if (selected) 0.7f + 0.3f * appear else 1f) * if (deskLayout && keyFrame == hoverKey) 1.25f else 1f
+            val grow = (if (selected) 0.7f + 0.3f * appear else 1f) * if (false && keyFrame == hoverKey) 1.25f else 1f
             val half = (if (here) KeyHere else if (selected) KeyOther else KeyFaint).let { Offset(it.width.toPx() / 2 * grow, it.height.toPx() / 2 * grow) }
             outline.rewind()
             outline.moveTo(x, centre - half.y)
@@ -3307,7 +3272,7 @@ private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: T
     if (onBookmark) {
         val centre = originX + width / 2
         outline.rewind()
-        if (deskLayout) {
+        if (false) {
             val peak = 5.dp.toPx()
             val tip = 11.dp.toPx()
             outline.moveTo(centre - peak, 0f)
@@ -3328,7 +3293,7 @@ private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: T
     val top = PillTop.toPx()
     val bottom = top + PillHeight.toPx()
     val notch = PillNotch.toPx()
-    val round = (if (deskLayout) 4.dp else 1.dp).toPx()
+    val round = (if (false) 4.dp else 1.dp).toPx()
     outline.rewind()
     outline.moveTo(left + notch, top)
     outline.lineTo(right - round, top)

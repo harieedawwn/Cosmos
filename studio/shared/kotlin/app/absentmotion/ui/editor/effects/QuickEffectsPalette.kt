@@ -77,8 +77,6 @@ import app.absentmotion.audio.audioEffects
 import app.absentmotion.audio.fits
 import app.absentmotion.audio.withAudioEffects
 import app.absentmotion.audio.withVoicePreset
-import app.absentmotion.desk.DeskShortcuts
-import app.absentmotion.desk.Shortcut
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MultiSelect
@@ -92,16 +90,10 @@ import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.Toast
 import app.absentmotion.ui.editor.ChromeIcons
-import app.absentmotion.ui.editor.DeskIcon
 import app.absentmotion.ui.editor.NoMatches
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.editor.TextIcons
-import app.absentmotion.ui.editor.deskScrollbar
-import app.absentmotion.ui.editor.deskShortcut
 import app.absentmotion.ui.editor.matchesSearch
-import app.absentmotion.ui.home.DeskModals
-import app.absentmotion.ui.home.handCursor
-import app.absentmotion.ui.home.hoverFill
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
 import app.absentmotion.ui.theme.withUiFont
@@ -362,8 +354,7 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
 
     fun handleKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
-        val chord = DeskShortcuts.chord(event)
-        if (event.key == Key.Escape || chord in DeskShortcuts.keys(Shortcut.QuickEffects)) {
+        if (event.key == Key.Escape) {
             close()
             return true
         }
@@ -384,18 +375,8 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
         }
     }
 
-    val latestKey by rememberUpdatedState<(KeyEvent) -> Boolean> { handleKey(it) }
     DisposableEffect(Unit) {
-        DeskModals.open++
-        val before = DeskShortcuts.viewer
-        val mine: (KeyEvent) -> Boolean = { latestKey(it) }
-        DeskShortcuts.viewer = mine
-        onDispose {
-            if (DeskShortcuts.viewer === mine) DeskShortcuts.viewer = before
-            DeskModals.open--
-            if (DeskModals.open == 0) DeskModals.fade = 0f
-            focus.clearFocus()
-        }
+        onDispose { focus.clearFocus() }
     }
     BackHandler(true) { close() }
 
@@ -407,7 +388,7 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
         layer != null -> layer.shownName()
         else -> ""
     }
-    val shortcutBadge = DeskShortcuts.text(Shortcut.QuickEffects)
+    val shortcutBadge = ""
     val cardShape = RoundedCornerShape(14.dp)
 
     BoxWithConstraints(
@@ -467,7 +448,7 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
                     }
                     Spacer(Modifier.width(4.dp))
                 }
-                DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, "Esc"), size = 30.dp) { close() }
+                app.absentmotion.ui.editor.BarButton(ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(30.dp)) { close() }
             }
 
             val inputShape = RoundedCornerShape(10.dp)
@@ -507,7 +488,7 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
                 )
                 if (query.isNotEmpty()) {
                     Box(
-                        Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).handCursor().clickable { query = "" },
+                        Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).clickable { query = "" },
                         Alignment.Center,
                     ) {
                         Icon(ChromeIcons.CloseThick, stringResource(R.string.search_clear), Modifier.size(14.dp), tint = Am.OnDarkDim)
@@ -523,7 +504,7 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
                 } else {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxWidth().testTag("quick-effects-list").deskScrollbar(listState),
+                        modifier = Modifier.fillMaxWidth().testTag("quick-effects-list"),
                         contentPadding = PaddingValues(6.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
@@ -560,8 +541,8 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
                 val keepShape = RoundedCornerShape(6.dp)
                 Row(
                     Modifier.clip(keepShape)
-                        .hoverFill(6.dp, Am.Field)
-                        .handCursor()
+                        
+                        
                         .testTag("quick-effects-keep-open")
                         .clickable(role = Role.Checkbox) { keepOpen = !keepOpen; runCatching { searchFocus.requestFocus() } }
                         .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -607,8 +588,8 @@ private fun QuickEffectRow(
             .alpha(if (entry.enabled) 1f else 0.4f)
             .background(if (highlighted) Am.Accent.copy(alpha = 0.18f) else Color.Transparent)
             .then(if (highlighted) Modifier.border(1.dp, Am.Accent.copy(alpha = 0.45f), rowShape) else Modifier)
-            .hoverFill(8.dp, Am.Field)
-            .handCursor()
+            
+            
             .semantics { selected = highlighted }
             .clickable(enabled = entry.enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp),

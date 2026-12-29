@@ -59,14 +59,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import app.absentmotion.ui.home.AtPosition
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import app.absentmotion.editor.KeypadField
 import app.absentmotion.editor.KeypadRequest
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+private class AtPosition(private val at: IntOffset) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset = IntOffset(
+        (anchorBounds.left + at.x).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
+        (anchorBounds.top + at.y).coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),
+    )
+}
 
 internal fun typedValues(fields: List<KeypadField>, texts: List<String>): List<Float> =
     fields.indices.map { if (texts[it] == formatPlain(fields[it].value)) fields[it].value else keypadValue(texts[it], fields[it].value, fields[it].min, fields[it].max) }
@@ -81,7 +90,7 @@ internal object ValueBoxes {
 
     @Composable
     fun slot(): Slot? {
-        if (app.absentmotion.ui.adaptive.DeskLayout.keys) {
+        if (false) {
             val slot = remember { Slot() }
             slot.rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             DisposableEffect(slot) { slots += slot; onDispose { slots -= slot } }
@@ -94,7 +103,7 @@ internal object ValueBoxes {
         if (slot == null) Modifier else Modifier.onGloballyPositioned { slot.rect = Rect(it.positionInWindow(), it.size.toSize()) }
 
     fun opening(slot: Slot) {
-        opened = slot.takeUnless { it.touch && !app.absentmotion.ui.adaptive.DeskLayout.keyboard }
+        opened = slot.takeUnless { it.touch && !false }
         openedAt = System.nanoTime()
         bound = null
         slot.touch = false
@@ -220,7 +229,7 @@ internal fun InlineValue(request: KeypadRequest, anchor: ValueBoxes.Slot, onClos
 
 @Composable
 internal fun TypedValue(field: KeypadField, modifier: Modifier = Modifier, enabled: Boolean = true, onDone: (Float) -> Unit, content: @Composable () -> Unit) {
-    if (app.absentmotion.ui.adaptive.DeskLayout.keys) DeskTypedValue(field, modifier, enabled, onDone, content) else Box(modifier, Alignment.Center) { content() }
+    if (false) DeskTypedValue(field, modifier, enabled, onDone, content) else Box(modifier, Alignment.Center) { content() }
 }
 
 @Composable

@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor.panels
+import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,7 +35,6 @@ import app.absentmotion.model.parseColor
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.rememberMediaPicker
 import app.absentmotion.ui.editor.LocalEditorScope
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.theme.Am
 
 internal val LightIntensity = EffectParam("intensity", "", "float", "1", 0f, 4f, 0.01f)
@@ -66,7 +66,7 @@ internal fun LightPanel(state: EditorState, layer: Layer, modifier: Modifier = M
     val context = LocalContext.current
     val scope = LocalEditorScope.current
     val picker = rememberMediaPicker(imageOnly = true) { uri -> if (uri != null) state.fillFromPick(context, uri, layer.id, scope) }
-    Column(modifier.deskVerticalScroll()) {
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
         Row(Modifier.fillMaxWidth().height(40.dp)) {
             listOf("ambient" to R.string.light_ambient, "directional" to R.string.light_directional, "point" to R.string.light_point, "photo" to R.string.light_photo).forEach { (id, label) ->
                 Box(Modifier.weight(1f).padding(2.dp).background(if (id == type) Am.Field else PanelDark)

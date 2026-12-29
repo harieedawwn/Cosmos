@@ -76,7 +76,6 @@ import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.Toast
 import app.absentmotion.platform.wheel
 import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.panels.NativeOverlayLayer
 import app.absentmotion.ui.editor.panels.PanelSwitch
 import app.absentmotion.ui.theme.Am
@@ -97,7 +96,7 @@ private const val BeatIntensitySteps = 5
 
 @Composable
 internal fun BeatSheetShell(onClose: () -> Unit, footer: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    val centered = deskLayout || adaptiveWindowIsWide()
+    val centered = false || adaptiveWindowIsWide()
     val shape = if (centered) RoundedCornerShape(20.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val fade = rememberWindowFade(onClose)
     BackHandler(onBack = fade::close)
@@ -675,7 +674,7 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
         }
         close()
     }
-    val centered = deskLayout || adaptiveWindowIsWide()
+    val centered = false || adaptiveWindowIsWide()
     val shape = if (centered) RoundedCornerShape(20.dp) else RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val fade = rememberWindowFade {
         state.playing = false

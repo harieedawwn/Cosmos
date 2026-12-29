@@ -2,7 +2,6 @@ package app.absentmotion
 
 import android.view.InputDevice
 import app.absentmotion.platform.Peripherals
-import app.absentmotion.ui.adaptive.DeskLayout
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,14 +27,5 @@ class PeripheralsTest {
         assertTrue(Peripherals.points(InputDevice.SOURCE_MOUSE))
         assertTrue(Peripherals.points(InputDevice.SOURCE_TOUCHPAD))
         assertTrue(Peripherals.types(InputDevice.SOURCE_KEYBOARD, InputDevice.KEYBOARD_TYPE_ALPHABETIC))
-    }
-
-    @Test fun computerLayoutCanBeTurnedOff() {
-        DeskLayout.detected = true
-        DeskLayout.allowed = false
-        assertFalse(DeskLayout.on)
-        DeskLayout.allowed = true
-        assertTrue(DeskLayout.on)
-        DeskLayout.detected = false
     }
 }

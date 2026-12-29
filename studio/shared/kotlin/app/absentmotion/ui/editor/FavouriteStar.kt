@@ -32,9 +32,7 @@ internal fun FavouriteStar(on: Boolean, onToggle: () -> Unit, contentDescription
         pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, 1500f))
     }
     Box(modifier.toggleable(on, role = Role.Checkbox) { onToggle() }, contentAlignment = Alignment.Center) {
-        DeskTip(contentDescription) {
-            Icon(if (on) PanelIcons.StarFilled else PanelIcons.Star, contentDescription, Modifier.size(starSize).graphicsLayer { scaleX = pop.value; scaleY = pop.value }, tint = if (on) Am.Favorite else offTint)
-        }
+        Icon(if (on) PanelIcons.StarFilled else PanelIcons.Star, contentDescription, Modifier.size(starSize).graphicsLayer { scaleX = pop.value; scaleY = pop.value }, tint = if (on) Am.Favorite else offTint)
         if (holdName) HoldName(contentDescription)
     }
 }

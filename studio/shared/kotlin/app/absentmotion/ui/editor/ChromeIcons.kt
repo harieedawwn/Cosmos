@@ -1,7 +1,6 @@
 package app.absentmotion.ui.editor
 
 import app.absentmotion.ui.HoldName
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -60,7 +59,7 @@ internal fun BarButton(
         ),
         contentAlignment = Alignment.Center,
     ) {
-        if (deskLayout && (hint ?: description).isNotEmpty()) {
+        if (false && (hint ?: description).isNotEmpty()) {
             app.absentmotion.platform.Hint(hint ?: description) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) {
                     Icon(icon, description, Modifier.size(iconSize), tint = Am.OnDark)

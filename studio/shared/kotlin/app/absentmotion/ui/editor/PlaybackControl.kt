@@ -33,18 +33,7 @@ internal fun PlaybackControl(state: EditorState, modifier: Modifier = Modifier, 
     var open by remember { mutableStateOf(false) }
     val settings = state.settings
     val active = state.playing || state.countInRemaining > 0
-    val secondary = if (desktop) Modifier.pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent()
-                if (event.type == PointerEventType.Press && (event.buttons.isSecondaryPressed || mac && event.keyboardModifiers.isCtrlPressed)) {
-                    open = true
-                    event.changes.forEach { it.consume() }
-                }
-            }
-        }
-    } else Modifier
-    Box(modifier.then(secondary)) {
+    Box(modifier) {
         BarButton(
             if (active) ChromeIcons.Pause else if (settings.loopingPlay) ChromeIcons.PlayRepeat else ChromeIcons.Play,
             stringResource(if (active) R.string.play_pause else R.string.play_play), Modifier.fillMaxSize(),
@@ -62,7 +51,6 @@ internal fun PlaybackControl(state: EditorState, modifier: Modifier = Modifier, 
                 DropdownMenuItem(text = { Text(stringResource(label)) }, trailingIcon = { if (settings.playbackSpeed == value) Text("✓", color = Am.Accent) }, colors = colors, onClick = { settings.playbackSpeed = value; open = false })
             }
             if (!desktop) DropdownMenuItem(text = { Text(stringResource(R.string.desk_loop)) }, trailingIcon = { if (settings.loopingPlay) Text("✓", color = Am.Accent) }, colors = colors, onClick = { settings.loopingPlay = !settings.loopingPlay; open = false })
-            if (desktop && app.absentmotion.ui.adaptive.deskLayout) ShortcutItems(app.absentmotion.desk.Shortcut.PlayPause, divider = true) { open = false }
         }
     }
 }

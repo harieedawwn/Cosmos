@@ -4,7 +4,6 @@ import app.absentmotion.model.bookPages
 import app.absentmotion.ui.AppDialog
 
 import app.absentmotion.platform.asImageBitmap
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.editor.addEffectToChosen
 import app.absentmotion.platform.BackHandler
 import androidx.compose.foundation.background
@@ -16,13 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.text.style.TextOverflow
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.editor.ChromeIcons
-import app.absentmotion.ui.editor.DeskIcon
 import app.absentmotion.ui.editor.SearchField
-import app.absentmotion.ui.editor.deskScrollbar
-import app.absentmotion.ui.editor.deskShortcut
-import app.absentmotion.ui.editor.deskVerticalScroll
-import app.absentmotion.ui.home.handCursor
-import app.absentmotion.ui.home.hoverFill
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -74,7 +67,6 @@ import app.absentmotion.effects.EffectTargetKind
 import app.absentmotion.effects.ModelEffects3d
 import app.absentmotion.effects.PresetFavouriteStore
 import app.absentmotion.effects.recommendedEffects
-import app.absentmotion.ui.editor.rightClick
 import app.absentmotion.model.Layer
 import app.absentmotion.model.addEffect
 import app.absentmotion.model.canAnimate
@@ -366,7 +358,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     fun hideKeyboard() { focusManager.clearFocus(force = true); keyboard?.hide() }
-    if (!deskLayout) LaunchedEffect(detail != null) { if (detail != null) hideKeyboard() }
+    if (!false) LaunchedEffect(detail != null) { if (detail != null) hideKeyboard() }
     fun close() { hideKeyboard(); state.effectBrowserOpen = false }
     var fromAudio by remember { mutableStateOf(false) }
     val homeScroll = rememberScrollState()
@@ -498,7 +490,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         sliding[0] = scope.launch { animate(-way * EffectSwipe.SLIDE_DP * density.density, 0f, animationSpec = Motion.enter()) { v, _ -> shift = v } }
     }
     val rootFocus = remember { FocusRequester() }
-    if (deskLayout) LaunchedEffect(Unit) { rootFocus.requestFocus() }
+    if (false) LaunchedEffect(Unit) { rootFocus.requestFocus() }
     fun keyPage(pull: Float, rtl: Boolean): Boolean {
         val to = EffectSwipe.page(pageAt(), pages(), pull, rtl) ?: return false
         showPage(to)
@@ -513,37 +505,19 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             else -> false
         }
     }
-    val latestKey by rememberUpdatedState<(androidx.compose.ui.input.key.KeyEvent) -> Boolean> { browserKey(it) }
-    if (deskLayout) DisposableEffect(Unit) {
-        val hook: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { latestKey(it) }
-        app.absentmotion.ui.editor.DeskDrop.browserKey = hook
-        onDispose { if (app.absentmotion.ui.editor.DeskDrop.browserKey === hook) app.absentmotion.ui.editor.DeskDrop.browserKey = null }
-    }
     val twoPane = app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true
     var packMenu by remember { mutableStateOf(false) }
     val packEffects = creatorPage?.takeIf { !searching && detail == null && LocalAddedEffectImport.current != null }?.let { creators[it] }
     val packMenuButton: @Composable () -> Unit = {
         if (packEffects != null) Box {
-            if (deskLayout) DeskIcon(EffectIcons.MoreVert, stringResource(R.string.effects_more)) { packMenu = true }
-            else BrowserButton(EffectIcons.MoreVert, stringResource(R.string.effects_more)) { packMenu = true }
+            BrowserButton(EffectIcons.MoreVert, stringResource(R.string.effects_more)) { packMenu = true }
             Presence(packMenu) { PackMergeMenu(catalog, packEffects) { packMenu = false } }
         }
     }
     val recommended = if (!audio && !searching && category == null && state.effectDetail == null) rememberRecommended(state, catalog, layer, model) else emptyList()
     if (recommended.isNotEmpty()) model.shownRecommended[0] = recommended.map { it.id }
-    Column(Modifier.fillMaxSize().background(BrowserBg).systemBarsPadding().then(if (deskLayout) Modifier.focusRequester(rootFocus).onKeyEvent(::browserKey).focusable() else Modifier)) {
-        if (deskLayout) Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (stepping) DeskIcon(ChromeIcons.Back, stringResource(R.string.topbar_back), action = ::back)
-            Text(if (searching) stringResource(R.string.effectbrowser_title) else heading, Modifier.weight(1f).padding(start = if (stepping) 4.dp else 12.dp, end = 12.dp), color = Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            packMenuButton()
-            if (!audio) SearchField(query, {
-                query = it
-                if (it.isNotEmpty() && !searching) { state.effectDetail = null; detail = null; searching = true } else if (it.isEmpty() && searching) searching = false
-            }, Modifier.width(260.dp).height(36.dp), hint = stringResource(R.string.home_search), background = Am.Panel, autoFocus = app.absentmotion.platform.PlatformFeatures.desktop || app.absentmotion.ui.adaptive.DeskLayout.detected)
-            Box(Modifier) {
-                DeskIcon(ChromeIcons.Close, deskShortcut(R.string.action_close, "Esc")) { close() }
-            }
-        } else Row(Modifier.fillMaxWidth().height(44.dp).background(BrowserBg), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().background(BrowserBg).systemBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(44.dp).background(BrowserBg), verticalAlignment = Alignment.CenterVertically) {
             BrowserButton(if (stepping) PanelIcons.Back else EffectIcons.Close, stringResource(if (stepping) R.string.topbar_back else R.string.action_close), ::back)
             if (searching) {
                 val focus = remember { FocusRequester() }
@@ -589,7 +563,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
         } else if (!searching && (category == "audio" || category == "voice")) {
             val effects = layer?.audioEffects.orEmpty()
             val audioGrid = grids.getOrPut(category.orEmpty()) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-            LazyVerticalGrid(if (deskLayout || twoPane) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), Modifier.fillMaxSize().then(slide).deskScrollbar(audioGrid), audioGrid, contentPadding = PaddingValues(if (deskLayout) 16.dp else 10.dp)) {
+            LazyVerticalGrid(if (false || twoPane) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), Modifier.fillMaxSize().then(slide), audioGrid, contentPadding = PaddingValues(if (false) 16.dp else 10.dp)) {
                 if (category == "audio") {
                     item(key = "voice-category", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { AudioFolderTile(voiceName, VoiceOrder.count { it != FxKind.Voice } + VoicePresets.size) { fromAudio = true; category = "voice" } }
                     itemsIndexed(AudioOrder) { i, kind ->
@@ -612,7 +586,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             val results = browserResults(catalog, creators, category, creatorPage, packCategory, folderCategories, searching, audio, hits)
             val actions = if (app.absentmotion.platform.PlatformFeatures.ai && (searching || category == "ai")) AiAction.entries.filter { it.offered && (!audio || it.sound) && matchesSearch(query, stringResource(it.title), *it.aliases.toTypedArray()) } else emptyList()
             val resultGrid = grids.getOrPut(if (searching) "search:$query" else creatorPage?.let { CreatorCategoryPrefix + it } ?: category.orEmpty()) { androidx.compose.foundation.lazy.grid.LazyGridState() }
-            LazyVerticalGrid(if (deskLayout || twoPane) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), Modifier.fillMaxSize().then(slide).deskScrollbar(resultGrid), resultGrid, contentPadding = PaddingValues(if (deskLayout) 16.dp else 10.dp)) {
+            LazyVerticalGrid(if (false || twoPane) GridCells.Adaptive(120.dp) else GridCells.Fixed(3), Modifier.fillMaxSize().then(slide), resultGrid, contentPadding = PaddingValues(if (false) 16.dp else 10.dp)) {
                 if (app.absentmotion.platform.PlatformFeatures.ai && hasSound && (category == "ai" || searching && matchesSearch(query, context.getString(R.string.auto_captions)))) {
                     item(key = "ai-captions") { AudioTile(stringResource(R.string.auto_captions), 5, true) { state.playing = false; captionClip = layer.id } }
                 }
@@ -632,7 +606,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                 items(actions, key = { "ai-${it.name}" }) { action -> AiTile(action, layer, ai) }
                 items(results, key = { it.shortcut ?: it.id }) { effect ->
                     EffectTile(catalog, effect, 100f, { if (effect in byPreset) detail = effect else pick(effect) }, { detail = effect }, effect.id in favourites,
-                        target = "effect_choice".takeIf { deskLayout && searching && effect.key == "vignette" && effect !in byPreset })
+                        target = "effect_choice".takeIf { false && searching && effect.key == "vignette" && effect !in byPreset })
                 }
                 for ((key, effects) in packSections) {
                     item(key = "section-$key", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SectionHeading(creatorName(key, creators[key].orEmpty())) }
@@ -641,7 +615,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                     }
                 }
             }
-        } else if (deskLayout) {
+        } else if (false) {
             DeskEffectsHome(homeScroll, catalog, recommended, recent, favourites, presetFavourites, favPage, { favPage = it }, listed, creators, ::pick, { effect, preset -> if (effect.usable(blocked, layerKind)) add(effect, preset) else detail = effect }, { detail = it }, { category = it })
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(homeScroll)) {
@@ -772,16 +746,16 @@ private fun RecommendedEffects(
     pick: (EffectDefinition) -> Unit, detail: (EffectDefinition) -> Unit,
 ) {
     if (effects.isEmpty()) return
-    val padding = if (deskLayout) 8.dp else 10.dp
+    val padding = if (false) 8.dp else 10.dp
     val gap = 8.dp
     Column(
-        Modifier.fillMaxWidth().then(if (deskLayout) Modifier else Modifier.background(RecommendedBg).padding(top = 8.dp)),
+        Modifier.fillMaxWidth().then(if (false) Modifier else Modifier.background(RecommendedBg).padding(top = 8.dp)),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(stringResource(R.string.desk_recommended), Modifier.semantics { heading() }.padding(start = if (deskLayout) 0.dp else padding),
+        Text(stringResource(R.string.desk_recommended), Modifier.semantics { heading() }.padding(start = if (false) 0.dp else padding),
             color = Am.OnDarkDim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val maximum = if (deskLayout) 112.dp else 121.dp
+            val maximum = if (false) 112.dp else 121.dp
             val width = ((maxWidth - padding * 2 - gap * 2) / 3).coerceIn(24.dp, maximum)
             Row(Modifier.clip(RoundedCornerShape(8.dp)).background(RecommendedBg).padding(horizontal = padding, vertical = 4.dp), Arrangement.spacedBy(gap)) {
                 effects.forEach { effect ->
@@ -800,7 +774,7 @@ private fun DeskEffectsHome(
 ) {
     val shown: List<Pair<EffectDefinition, EffectPreset?>> = if (favPage) presetFavourites.resolve(catalog.definitions).map { it.first to it.second } + favourites.mapNotNull(catalog::find).map { it to null }
         else recent.mapNotNull(catalog::find).distinct().take(12).map { it to null }
-    Column(Modifier.fillMaxSize().deskVerticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         RecommendedEffects(catalog, recommended, favourites, pick, detail)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -839,12 +813,10 @@ private fun EffectsCategoryTile(
     val press = remember { MutableInteractionSource() }
     var menu by remember(key) { mutableStateOf(false) }
     val hold = { menu = true }
-    val style = if (deskLayout) Modifier.clip(RoundedCornerShape(8.dp)).alpha(if (enabled) 1f else 0.35f)
-        .hoverFill(8.dp, Color.White.copy(alpha = .12f)).handCursor()
-    else Modifier.pressScale(press, TilePress).alpha(if (enabled) 1f else 0.35f)
+    val style = Modifier.pressScale(press, TilePress).alpha(if (enabled) 1f else 0.35f)
     val interaction = when {
-        slug != null -> Modifier.rightClick(hold).combinedClickable(press, LocalIndication.current, onClick = onClick, onLongClick = hold)
-        deskLayout -> Modifier.clickable(enabled = enabled, onClick = onClick)
+        slug != null -> Modifier.combinedClickable(press, LocalIndication.current, onClick = onClick, onLongClick = hold)
+        false -> Modifier.clickable(enabled = enabled, onClick = onClick)
         else -> Modifier.clickable(press, LocalIndication.current, enabled = enabled, onClick = onClick)
     }
     Box(modifier.then(style).then(interaction), Alignment.Center) {
@@ -855,7 +827,7 @@ private fun EffectsCategoryTile(
             else -> Thumbnail(catalog, catalog.listed(key).firstOrNull { (!it.isAdded || key == AddedEffectCategory) && key !in it.alsoIn }?.thumbnail, Modifier.fillMaxSize(), ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
-        if (deskLayout) {
+        if (false) {
             Text(name, Modifier.padding(horizontal = 8.dp), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, autoSize = app.absentmotion.ui.theme.WholeWords(10f, 15f))
         } else {
             Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -870,7 +842,7 @@ private fun EffectsCategoryTile(
 
 @Composable
 private fun DeskTab(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (selected) Am.Accent.copy(alpha = .2f) else Color.Transparent).hoverFill(15.dp, Am.Field).handCursor().clickable(onClick = onClick).padding(horizontal = 14.dp), Alignment.Center) {
+    Box(Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (selected) Am.Accent.copy(alpha = .2f) else Color.Transparent).clickable(onClick = onClick).padding(horizontal = 14.dp), Alignment.Center) {
         Text(label, color = if (selected) Am.Accent else Am.OnDarkDim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
@@ -882,8 +854,8 @@ internal fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width:
     val scope = rememberCoroutineScope()
     var menu by remember(effect.id) { mutableStateOf(false) }
     val hold: () -> Unit = if (effect.isAdded && importer != null) ({ menu = true }) else onLongClick
-    Column(Modifier.width(width.dp).pressScale(press, TilePress).alpha(if (effect.usable(LocalBlockedCategory.current, LocalLayerKind.current)) 1f else 0.35f).clip(RoundedCornerShape(6.dp)).hoverFill(6.dp, Am.Field).handCursor()
-        .rightClick(hold).combinedClickable(press, LocalIndication.current, onClick = onClick, onLongClick = hold).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(width.dp).pressScale(press, TilePress).alpha(if (effect.usable(LocalBlockedCategory.current, LocalLayerKind.current)) 1f else 0.35f).clip(RoundedCornerShape(6.dp))
+        .combinedClickable(press, LocalIndication.current, onClick = onClick, onLongClick = hold).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             Thumbnail(catalog, preset?.let(effect::thumbnail) ?: effect.thumbnail, Modifier.size((width - 7).dp).clip(RoundedCornerShape(5.dp)))
             if (effect.isAdded) {
@@ -908,8 +880,8 @@ internal fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width:
             }
             if (favourite) Icon(PanelIcons.StarFilled, null, Modifier.align(Alignment.TopEnd).size(14.dp), tint = Am.Favorite)
         }
-        Text(preset?.name ?: effect.name, Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (deskLayout) 12.sp else if (recommended || width > 100) 10.sp else 8.sp,
-            lineHeight = if (deskLayout) 14.sp else if (recommended) 12.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(preset?.name ?: effect.name, Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (false) 12.sp else if (recommended || width > 100) 10.sp else 8.sp,
+            lineHeight = if (false) 14.sp else if (recommended) 12.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -944,7 +916,7 @@ internal fun creatorPicture(effects: List<EffectDefinition>, covers: Set<String>
 
 @Composable
 private fun FolderCategoryTile(catalog: EffectCatalog, name: String, count: Int, picture: String?, width: Float, onClick: () -> Unit) {
-    Column(Modifier.width(width.dp).clip(RoundedCornerShape(6.dp)).hoverFill(6.dp, Am.Field).handCursor().clickable(onClick = onClick).padding(5.dp),
+    Column(Modifier.width(width.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(5.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((width - 7).dp).clip(RoundedCornerShape(5.dp)).background(RecommendedBg), Alignment.Center) {
             if (picture != null) Thumbnail(catalog, picture, Modifier.fillMaxSize())
@@ -952,8 +924,8 @@ private fun FolderCategoryTile(catalog: EffectCatalog, name: String, count: Int,
                 Icon(app.absentmotion.ui.home.HomeIcons.Folder, null, Modifier.size(18.dp), tint = Am.OnDark)
             }
         }
-        Text("$name ($count)", Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (deskLayout) 12.sp else 8.sp,
-            lineHeight = if (deskLayout) 14.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("$name ($count)", Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (false) 12.sp else 8.sp,
+            lineHeight = if (false) 14.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -961,8 +933,8 @@ private fun FolderCategoryTile(catalog: EffectCatalog, name: String, count: Int,
 private fun AddedCreatorTile(catalog: EffectCatalog, slug: String, name: String, picture: String?, width: Float, onClick: () -> Unit) {
     var menu by remember(slug) { mutableStateOf(false) }
     val hold = { menu = true }
-    Column(Modifier.width(width.dp).clip(RoundedCornerShape(6.dp)).hoverFill(6.dp, Am.Field).handCursor()
-        .rightClick(hold).combinedClickable(onClick = onClick, onLongClick = hold).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(width.dp).clip(RoundedCornerShape(6.dp))
+        .combinedClickable(onClick = onClick, onLongClick = hold).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((width - 7).dp).clip(RoundedCornerShape(5.dp)).background(RecommendedBg), Alignment.Center) {
             if (picture != null) Thumbnail(catalog, picture, Modifier.fillMaxSize())
             Box(
@@ -974,8 +946,8 @@ private fun AddedCreatorTile(catalog: EffectCatalog, slug: String, name: String,
             AddedThumbnailBadge()
             AddedCreatorMenu(listOf(slug), slug in catalog.shownAddedCreators, menu) { menu = false }
         }
-        Text(name, Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (deskLayout) 12.sp else 8.sp,
-            lineHeight = if (deskLayout) 14.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(name, Modifier.fillMaxWidth().padding(top = 4.dp), color = Am.OnDark, fontSize = if (false) 12.sp else 8.sp,
+            lineHeight = if (false) 14.sp else 9.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1007,9 +979,9 @@ internal fun AddedEffectBadge(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AddEffectTile(width: Float, onClick: () -> Unit) {
-    Column(Modifier.width(width.dp).clip(RoundedCornerShape(6.dp)).hoverFill(6.dp, Am.Field).handCursor().clickable(onClick = onClick).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(width.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size((width - 7).dp).clip(RoundedCornerShape(5.dp)).background(RecommendedBg), Alignment.Center) {
-            Text(stringResource(R.string.added_effect_card), Modifier.padding(5.dp), color = Am.OnDark, fontSize = if (deskLayout) 13.sp else 12.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.added_effect_card), Modifier.padding(5.dp), color = Am.OnDark, fontSize = if (false) 13.sp else 12.sp, textAlign = TextAlign.Center)
         }
     }
 }
@@ -1054,7 +1026,7 @@ internal object EffectSwipe {
 
 @Composable
 internal fun Modifier.effectSwipe(enabled: Boolean, accept: (Int) -> Boolean, drag: (Float, Float) -> Unit, end: (Float?, Float) -> Unit): Modifier {
-    if (deskLayout) return this
+    if (false) return this
     val on by rememberUpdatedState(enabled)
     val begin by rememberUpdatedState(accept)
     val move by rememberUpdatedState(drag)

@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor.panels
+import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import app.absentmotion.model.withEffect
 import app.absentmotion.model.withEffectProperty
 import app.absentmotion.model.withFontAxis
 import app.absentmotion.ui.editor.axisLabel
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,7 +77,7 @@ internal fun AdjustTextPanel(state: EditorState, layer: Layer, modifier: Modifie
         Box(modifier.padding(horizontal = 24.dp), Alignment.Center) { Text(stringResource(R.string.adjust_text_none), color = Am.OnDarkDim, fontSize = 14.sp, textAlign = TextAlign.Center) }
         return
     }
-    Column(modifier.deskVerticalScroll()) {
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
         for (spot in spots) {
             val label = if (spot.axis.tag == "wght") stringResource(R.string.font_weight) else axisLabel(spot.axis)
             val param = axisParam(spot.axis, label)

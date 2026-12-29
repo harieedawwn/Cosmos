@@ -131,7 +131,7 @@ private fun EffectList(state: EditorState, effects: List<AudioFx>, cards: CardSc
     val marks = state.selectedId?.let { state.scene.layer(it) }?.aiMarks.orEmpty()
     val reorder = rememberReorder(state, scroll, top = RowHeight + 13.dp + (AiMarkRowHeight + AiMarkRowGap) * marks.size)
     val id = state.selectedId
-    Column(Modifier.fillMaxSize().deskVerticalScroll(scroll)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         Row(Modifier.cardAway(cards, -1).padding(start = 6.5.dp, end = 6.5.dp, top = 6.5.dp).fillMaxWidth().height(RowHeight).horizontalScroll(rememberScrollState()),
             Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             for (preset in AudioPresets) {
@@ -194,15 +194,15 @@ private fun EffectDetail(state: EditorState, index: Int, fx: AudioFx, cards: Car
                 Text(stringResource(kind.label), Modifier.padding(start = 6.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
             }
             Box(Modifier.size(36.dp).clickable { state.editSelected { it.updateAudioEffect(index) { e -> e.reset() } } }, Alignment.Center) {
-                DeskTip(stringResource(R.string.audiofx_reset)) { Icon(ChromeIcons.Undo, stringResource(R.string.audiofx_reset), Modifier.size(22.dp), tint = Am.OnDark) }
+                Icon(ChromeIcons.Undo, stringResource(R.string.audiofx_reset), Modifier.size(22.dp), tint = Am.OnDark)
                 HoldName(stringResource(R.string.audiofx_reset))
             }
             Box(Modifier.size(36.dp).clickable { close(); state.editSelected { it.withAudioEffects(it.audioEffects.filterIndexed { i, _ -> i != index }) } }, Alignment.Center) {
-                DeskTip(stringResource(R.string.delete)) { Icon(ChromeIcons.Trash, stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark) }
+                Icon(ChromeIcons.Trash, stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark)
                 HoldName(stringResource(R.string.delete))
             }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().deskVerticalScroll()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             ParamSlider(state, stringResource(R.string.audiofx_mix), fx.mix, 0f, 1f, false, percent(fx.mix), { it * 100 }, { it / 100 }, "%") { v ->
                 state.editSelected("audiofx-$index-mix") { it.updateAudioEffect(index) { e -> e.withMix(v) } }
             }

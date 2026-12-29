@@ -37,18 +37,7 @@ internal fun RecordingKeyframeButton(
     content: @Composable BoxScope.() -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val secondary = if (enabled && app.absentmotion.ui.adaptive.deskLayout) Modifier.pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type == PointerEventType.Press && (event.buttons.isSecondaryPressed || mac && event.keyboardModifiers.isCtrlPressed)) {
-                    open = true
-                    event.changes.forEach { it.consume() }
-                }
-            }
-        }
-    } else Modifier
-    Box(modifier.then(secondary).then(if (enabled) Modifier.combinedClickable(onLongClick = { open = true }, onClick = onClick) else Modifier), Alignment.Center) {
+    Box(modifier.then(if (enabled) Modifier.combinedClickable(onLongClick = { open = true }, onClick = onClick) else Modifier), Alignment.Center) {
         content()
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Am.Field) {
             DropdownMenuItem(
@@ -57,7 +46,6 @@ internal fun RecordingKeyframeButton(
                 colors = MenuDefaults.itemColors(textColor = Am.OnDark),
                 onClick = { state.settings.overwriteRecording = !state.settings.overwriteRecording; open = false },
             )
-            if (app.absentmotion.ui.adaptive.deskLayout) ShortcutItems(app.absentmotion.desk.Shortcut.AddKeyframe, divider = true) { open = false }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.delete_all_keyframes)) },
                 enabled = canDeleteAll,

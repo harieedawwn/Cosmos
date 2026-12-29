@@ -117,7 +117,6 @@ import app.absentmotion.model.rulerPosition
 import app.absentmotion.model.steppedSpeed
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.ui.editor.PanelIcons
-import app.absentmotion.ui.editor.deskSp
 import app.absentmotion.ui.editor.effects.AiProgressDialog
 import app.absentmotion.ui.editor.effects.AiSmoothDialog
 import app.absentmotion.ui.theme.Am
@@ -293,7 +292,7 @@ private fun RemapGraph(
     val onDrop by rememberUpdatedState(drop)
     val curve = remember(remap) { FloatArray(REMAP_SAMPLES + 1) { (remap.valueAt(it / REMAP_SAMPLES.toFloat())?.finiteFloat() ?: 0f).coerceAtLeast(0f) } }
     val measurer = rememberTextMeasurer(cacheSize = 4)
-    val labelStyle = TextStyle(color = PanelCaption, fontSize = deskSp(9f), fontFamily = androidx.compose.material3.LocalTextStyle.current.fontFamily)
+    val labelStyle = TextStyle(color = PanelCaption, fontSize = (9f).sp, fontFamily = androidx.compose.material3.LocalTextStyle.current.fontFamily)
     val graphLabel = stringResource(R.string.remap_graph)
     val previous = stringResource(R.string.speed_curve_previous_point)
     val next = stringResource(R.string.speed_curve_next_point)

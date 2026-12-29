@@ -1,9 +1,6 @@
 package app.absentmotion.ui.editor.panels
 
 import androidx.compose.foundation.selection.toggleable
-import app.absentmotion.ui.adaptive.deskLayout
-import app.absentmotion.ui.editor.deskSp
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.model.finiteFloat
 import app.absentmotion.R
 import androidx.compose.ui.res.stringResource
@@ -76,7 +73,7 @@ internal fun EditShapePanel(state: EditorState, layer: Layer, modifier: Modifier
     var activeRow by remember(layer.id) { mutableIntStateOf(0) }
     val activeParam = params.getOrNull(activeRow)?.takeIf { it.kind != Kind.Toggle }
     SideEffect { state.keyTarget = activeParam?.let { KeyTarget(PropRef.shape(it.prop), layer.propText(it.prop) ?: it.default, it.kind.type) } }
-    Column(modifier.deskVerticalScroll()) {
+    Column(modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
         params.forEachIndexed { i, param ->
             if (i == basic.size) AdvancedRow(true) { open = false; if (activeRow >= basic.size) activeRow = 0 }
             val edit = ShapeEdit(state, layer, param, stringResource(param.label))
@@ -172,9 +169,9 @@ private fun LabelTile(edit: ShapeEdit, active: Boolean, topPad: Dp, onActivate: 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            edit.label, Modifier.padding(horizontal = 1.dp), color = if (active) Am.Accent else Am.OnDark, fontSize = deskSp(10.5f),
-            lineHeight = 13.sp, maxLines = if (deskLayout) 2 else 1, softWrap = deskLayout, textAlign = TextAlign.Center,
-            autoSize = app.absentmotion.ui.theme.WholeWords(7f / textScale, deskSp(10.5f).value),
+            edit.label, Modifier.padding(horizontal = 1.dp), color = if (active) Am.Accent else Am.OnDark, fontSize = (10.5f).sp,
+            lineHeight = 13.sp, maxLines = if (false) 2 else 1, softWrap = false, textAlign = TextAlign.Center,
+            autoSize = app.absentmotion.ui.theme.WholeWords(7f / textScale, (10.5f).sp.value),
         )
     }
 }
@@ -234,7 +231,7 @@ private fun PairRow(edit: ShapeEdit, active: Boolean, onActivate: () -> Unit) {
         Column(Modifier.width(37.px).padding(top = 19.px), Arrangement.spacedBy(6.px)) {
             for (label in listOf("X:", "Y:")) {
                 Box(Modifier.height(57.px), contentAlignment = Alignment.CenterStart) {
-                    Text(label, color = AxisLabel, fontSize = deskSp(10f), maxLines = 1, softWrap = false)
+                    Text(label, color = AxisLabel, fontSize = (10f).sp, maxLines = 1, softWrap = false)
                 }
             }
         }

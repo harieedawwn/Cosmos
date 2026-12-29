@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor.panels
+import androidx.compose.foundation.verticalScroll
 
 import android.net.Uri
 import android.widget.Toast
@@ -119,7 +120,6 @@ import app.absentmotion.model.withSpriteOverride
 import app.absentmotion.model.withSpriteStates
 import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.editor.LocalEditorScope
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.home.AccentPill
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
@@ -206,7 +206,7 @@ internal fun SpriteControllerPanel(state: EditorState, layer: Layer, modifier: M
                 },
                 onTap = { SpriteInput.padHeight = if (pad > 0f) 0f else SpriteInput.padOpen.coerceIn(PadLeast, most) },
             )
-            Column(Modifier.weight(1f).fillMaxWidth().deskVerticalScroll()) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 SpriteSetup(state, layer, advanced) { advanced = !advanced }
             }
         }

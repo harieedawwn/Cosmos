@@ -2,7 +2,6 @@ package app.absentmotion.ui.editor
 
 import app.absentmotion.ui.editor.panels.textScale
 import app.absentmotion.ui.editor.panels.buttonLabel
-import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.platform.Toast
 import app.absentmotion.editor.StyleClipboard
 import app.absentmotion.editor.canPasteStyle
@@ -183,10 +182,10 @@ internal fun MenuPopup(
     fit: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val width = if (deskLayout) 240.dp else 250.dp
+    val width = if (false) 240.dp else 250.dp
     Popup(position, onDismiss, PopupProperties(focusable = true)) {
         app.absentmotion.ui.editor.panels.NativeOverlayLayer {
-            Column(Modifier.deskCursor().presence(scaleFrom = 0.92f, origin = origin).then(if (fit) Modifier.widthIn(min = width).width(IntrinsicSize.Max) else Modifier.width(width)).clip(MenuShape).background(MenuBg).then(if (deskLayout) Modifier.border(1.dp, ListLine, MenuShape) else Modifier).deskVerticalScroll(), content = content)
+            Column(Modifier.presence(scaleFrom = 0.92f, origin = origin).then(if (fit) Modifier.widthIn(min = width).width(IntrinsicSize.Max) else Modifier.width(width)).clip(MenuShape).background(MenuBg).then(if (false) Modifier.border(1.dp, ListLine, MenuShape) else Modifier).verticalScroll(androidx.compose.foundation.rememberScrollState()), content = content)
         }
     }
 }
@@ -206,15 +205,15 @@ internal fun MenuRow(
     onClick: () -> Unit = {},
 ) {
     Box(
-        Modifier.fillMaxWidth().heightIn(min = (if (deskLayout && subText == null) 36.dp else 40.dp) * textScale).height(IntrinsicSize.Min)
+        Modifier.fillMaxWidth().heightIn(min = (if (false && subText == null) 36.dp else 40.dp) * textScale).height(IntrinsicSize.Min)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .drawBehind { if (divider) drawRect(MenuLine, size = Size(size.width, 1.dp.toPx())) },
     ) {
         Row(Modifier.fillMaxSize().alpha(if (enabled) 1f else DimAlpha), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) Box(Modifier.size(40.dp), Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark) }
             Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.Center) {
-                Text(text, color = Am.OnDark, fontSize = if (deskLayout) 14.sp else 15.sp, lineHeight = if (subText == null) 20.sp else 19.5.sp, maxLines = 2)
-                if (subText != null) Text(subText, color = Am.OnDark, fontSize = deskSp(10f), lineHeight = 20.5.sp, maxLines = 2)
+                Text(text, color = Am.OnDark, fontSize = if (false) 14.sp else 15.sp, lineHeight = if (subText == null) 20.sp else 19.5.sp, maxLines = 2)
+                if (subText != null) Text(subText, color = Am.OnDark, fontSize = (10f).sp, lineHeight = 20.5.sp, maxLines = 2)
             }
             if (trailing != null) {
                 if (trailingAction == null) Icon(trailing, null, Modifier.padding(end = 7.dp).size(24.dp), tint = Am.OnDark)
@@ -354,8 +353,8 @@ internal class DropOrRiseSide(private val rose: androidx.compose.runtime.Mutable
 internal object AboveLeft : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
         IntOffset(
-            if (layoutDirection == LayoutDirection.Rtl) windowSize.width - popupContentSize.width - aboveLeftX(windowSize.width - anchorBounds.right, windowSize.width, popupContentSize.width, deskLayout)
-            else aboveLeftX(anchorBounds.left, windowSize.width, popupContentSize.width, deskLayout),
+            if (layoutDirection == LayoutDirection.Rtl) windowSize.width - popupContentSize.width - aboveLeftX(windowSize.width - anchorBounds.right, windowSize.width, popupContentSize.width, false)
+            else aboveLeftX(anchorBounds.left, windowSize.width, popupContentSize.width, false),
             (anchorBounds.top - popupContentSize.height).coerceAtLeast(0),
         )
 }
@@ -365,7 +364,7 @@ internal fun aboveLeftX(anchorLeft: Int, windowWidth: Int, popupWidth: Int, desk
 
 @Composable
 internal fun TransformMenu(state: EditorState, tab: Int, turn: Turn?, extra: (@Composable (close: () -> Unit) -> Unit)? = null, onDismiss: () -> Unit) {
-    val resetName = if (!deskLayout && tab == ROTATE_TAB && turn != null) R.string.menu_reset_3d_rotation
+    val resetName = if (!false && tab == ROTATE_TAB && turn != null) R.string.menu_reset_3d_rotation
         else listOf(R.string.menu_reset_location, R.string.menu_reset_rotation, R.string.menu_reset_scale, R.string.menu_reset_3d_rotation, R.string.menu_reset_skew, R.string.menu_reset_pivot)[tab]
     MenuPopup(AboveLeft, onDismiss, TransformOrigin(0f, 1f)) {
         extra?.invoke(onDismiss)
@@ -377,7 +376,7 @@ internal fun TransformMenu(state: EditorState, tab: Int, turn: Turn?, extra: (@C
             state.resetTransform(listOf(0, 1, 2, 3, 4, 5))
             onDismiss()
         }
-        if (deskLayout) {
+        if (false) {
             val basic = state.settings.basicTransform
             MenuRow(stringResource(if (basic) R.string.transform_advanced_controls else R.string.transform_basic_controls), divider = true) {
                 state.settings.basicTransform = !basic
@@ -701,7 +700,7 @@ private fun SettingsPanel(state: EditorState, onDismiss: () -> Unit, modifier: M
                     }
                 }
             }
-            if (deskLayout) {
+            if (false) {
                 Spacer(Modifier.height(10.dp))
                 SettingRow(stringResource(R.string.timeline_auto_scroll)) {
                     val on = state.settings.timelineAutoScroll
@@ -771,7 +770,7 @@ private fun AspectRow(selected: String, onPick: (Aspect) -> Unit, onCustom: () -
     Row(Modifier.padding(start = 22.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         Aspects.forEach { a ->
             AspectButton(a.boxW, a.boxH, a.key == selected, onClick = { onPick(a) }) {
-                Text(a.key, color = if (a.key == selected) Am.OnAccent else Am.Navy, fontSize = deskSp(10f), maxLines = 1)
+                Text(a.key, color = if (a.key == selected) Am.OnAccent else Am.Navy, fontSize = (10f).sp, maxLines = 1)
             }
         }
         val custom = selected == CUSTOM

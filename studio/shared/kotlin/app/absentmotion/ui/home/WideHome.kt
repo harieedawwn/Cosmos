@@ -63,7 +63,7 @@ internal fun ProjectGrid(
     card: @Composable (ProjectInfo, Int, Modifier) -> Unit, folder: @Composable (ListRow.Dir, Int, Modifier) -> Unit, square: Boolean = false,
 ) {
     LazyVerticalGrid(
-        if (square) GridCells.Adaptive(160.dp) else if (app.absentmotion.ui.editor.LocalTablet.current && !app.absentmotion.ui.adaptive.deskLayout) GridCells.Adaptive(520.dp) else GridCells.Adaptive(340.dp), Modifier.fillMaxSize().scrollShade(state.canScrollBackward, state.canScrollForward, depth = 36.dp, color = shade), state,
+        if (square) GridCells.Adaptive(160.dp) else if (app.absentmotion.ui.editor.LocalTablet.current && !false) GridCells.Adaptive(520.dp) else GridCells.Adaptive(340.dp), Modifier.fillMaxSize().scrollShade(state.canScrollBackward, state.canScrollForward, depth = 36.dp, color = shade), state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = below),
         horizontalArrangement = Arrangement.spacedBy(if (square) 12.dp else 16.dp),
     ) {

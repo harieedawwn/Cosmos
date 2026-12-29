@@ -1,4 +1,5 @@
 package app.absentmotion.ui.editor.effects
+import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -56,7 +57,6 @@ import app.absentmotion.platform.BitmapFactory
 import app.absentmotion.platform.EffectMovie
 import app.absentmotion.platform.EffectPicture
 import app.absentmotion.ui.editor.FavouriteStar
-import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.export.ExportIcons
 import app.absentmotion.ui.home.BigButton
 import app.absentmotion.ui.theme.Am
@@ -84,7 +84,7 @@ internal fun EffectPage(
         val tall = minOf(wide, maxHeight * if (presets) 0.4f else 0.5f)
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).deskVerticalScroll(scroll)) {
+            Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 Box(Modifier.sinkUnder(scroll, Am.Field).padding(start = 16.dp, end = 16.dp, top = 4.dp).fillMaxWidth().height(tall).clip(RoundedCornerShape(18.dp)).background(Am.PanelInset), Alignment.Center) {
                     EffectShow(catalog, effect, Modifier.requiredSize(wide))
                 }

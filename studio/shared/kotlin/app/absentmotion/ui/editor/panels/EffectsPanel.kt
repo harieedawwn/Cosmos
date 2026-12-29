@@ -2,17 +2,13 @@ package app.absentmotion.ui.editor.panels
 
 import app.absentmotion.editor.openEasing
 import app.absentmotion.ui.AppDialog
-import app.absentmotion.ui.editor.deskVerticalScroll
-import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.collectAsState
-import app.absentmotion.ui.editor.DeskTip
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
-import app.absentmotion.ui.editor.DeskDrop
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.editor.effects.Thumbnail
 
@@ -150,7 +146,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
         val marks = layer.aiMarks
         val effects = layer.effects
         val reorder = rememberReorder(state, listScroll, top = 8.dp + (AiMarkRowHeight + AiMarkRowGap) * marks.size, pitch = 56.dp)
-        Column(modifier.background(Am.Panel).deskVerticalScroll(listScroll)) {
+        Column(modifier.background(Am.Panel).verticalScroll(listScroll)) {
             for (mark in marks) AiMarkRow(state, mark)
             key(reorder.generation) {
                 effects.forEachIndexed { i, effect ->
@@ -208,7 +204,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
         val reorder = rememberReorder(state, listScroll, top = 6.5.dp + (AiMarkRowHeight + AiMarkRowGap) * marks.size)
         val id = layer.id
         val effects = layer.effects
-        Column(Modifier.weight(1f).fillMaxHeight().deskVerticalScroll(listScroll)) {
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(listScroll)) {
             for (mark in marks) AiMarkRow(state, mark)
             key(reorder.generation) {
                 effects.forEachIndexed { i, effect ->
@@ -295,7 +291,7 @@ internal fun CopyEffectsDialog(names: List<String>, onDismiss: () -> Unit, onCop
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.effects_copy_effects)) },
         text = {
-            Column(Modifier.heightIn(max = 280.dp).deskVerticalScroll()) {
+            Column(Modifier.heightIn(max = 280.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 names.forEachIndexed { i, name ->
                     val on = i in ticked
                     Row(Modifier.fillMaxWidth().height(44.dp).toggleable(on, role = Role.Checkbox) { ticked = if (on) ticked - i else ticked + i }, verticalAlignment = Alignment.CenterVertically) {
@@ -418,12 +414,10 @@ private fun EffectAccordionItem(
                             HoldName(stringResource(R.string.effects_visibility))
                         }
                     } else {
-                        DeskTip(stringResource(R.string.effects_visibility)) {
-                            Box(Modifier.width(trailingWidth).fillMaxHeight().clickable { state.editSelected { it.withEffect(index) { node -> node.with("hidden", if (visible) "true" else null) } } }, Alignment.Center) {
+                        Box(Modifier.width(trailingWidth).fillMaxHeight().clickable { state.editSelected { it.withEffect(index) { node -> node.with("hidden", if (visible) "true" else null) } } }, Alignment.Center) {
                                 Icon(if (visible) EffectIcons.Eye else EffectIcons.EyeOff, stringResource(R.string.effects_visibility), Modifier.width(trailingWidth), tint = Am.OnDark)
                                 HoldName(stringResource(R.string.effects_visibility))
                             }
-                        }
                     }
                     Box(Modifier.width(trailingWidth).fillMaxHeight().clickable { state.effectIndex = index }.reorderGrip(reorder, index, count, move), Alignment.Center) {
                         Icon(EffectIcons.Grip, stringResource(R.string.effects_reorder), Modifier.size(if (rail) 22.dp else 20.dp), tint = Am.OnDark)
@@ -438,7 +432,7 @@ private fun EffectAccordionItem(
                 Column(
                     Modifier.fillMaxWidth()
                         .padding(bottom = if (rail) 6.dp else 0.dp)
-                        .then(if (expanded && deskLayout) Modifier else Modifier)
+                        .then(if (expanded && false) Modifier else Modifier)
                         ,
                     content = content,
                 )
@@ -469,7 +463,7 @@ private fun EffectHeaderActions(
                     val catalog by state.engine.effects.collectAsState()
                     val context = LocalContext.current
                     val presetFavourites = remember { PresetFavouriteStore.get(context) }
-                    Column(Modifier.heightIn(max = 360.dp).deskVerticalScroll()) {
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                         definition.presets.forEach { preset ->
                             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f).fillMaxHeight().clickable {
@@ -487,7 +481,7 @@ private fun EffectHeaderActions(
             }
         }
         Box(Modifier.width(actionWidth).fillMaxHeight().clickable { menu = true }, contentAlignment = Alignment.Center) {
-            DeskTip(stringResource(R.string.effects_more)) { Icon(EffectIcons.MoreVert, stringResource(R.string.effects_more), Modifier.size(24.dp), tint = Am.OnDark) }
+            Icon(EffectIcons.MoreVert, stringResource(R.string.effects_more), Modifier.size(24.dp), tint = Am.OnDark)
             HoldName(stringResource(R.string.effects_more))
             Presence(menu) {
                 MenuPopup(DropOrRise, { menu = false }) {
@@ -510,7 +504,7 @@ private fun EffectHeaderActions(
             }
         }
         Box(Modifier.width(actionWidth).fillMaxHeight().clickable { state.editSelected { it.removeEffect(index) }; state.effectIndex = -1 }, contentAlignment = Alignment.Center) {
-            DeskTip(stringResource(R.string.delete)) { Icon(ChromeIcons.Trash, stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark) }
+            Icon(ChromeIcons.Trash, stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark)
             HoldName(stringResource(R.string.delete))
         }
     }
@@ -518,19 +512,9 @@ private fun EffectHeaderActions(
 
 private val DeleteRed = Color(0xFFD93A3A)
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
-private fun Modifier.deleteWhenHovered(remove: () -> Unit): Modifier {
-    if (!deskLayout) return this
-    val source = remember { MutableInteractionSource() }
-    val hovered by source.collectIsHoveredAsState()
-    val latest by rememberUpdatedState(remove)
-    val hook = remember { { latest() } }
-    DisposableEffect(hovered) {
-        if (hovered) DeskDrop.removeHovered = hook
-        onDispose { if (DeskDrop.removeHovered === hook) DeskDrop.removeHovered = null }
-    }
-    return hoverable(source)
-}
+private fun Modifier.deleteWhenHovered(remove: () -> Unit): Modifier = this
 
 @Composable
 private fun EffectFrameButton(icon: ImageVector, description: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {

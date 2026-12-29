@@ -126,7 +126,7 @@ private fun ClipRow(clip: MergeClip, up: Boolean, down: Boolean, enabled: Boolea
 @Composable
 private fun RowButton(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.3f).clip(CircleShape).deskPress(22.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.3f).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, label, Modifier.size(22.dp), tint = Am.Navy)
