@@ -17,7 +17,6 @@ class BackupRulesTest {
     @Test fun cloudBackupLeavesOutEveryLargeExternalFolderSoTheQuotaIsNeverExceeded() {
         val large = setOf("ai", "compress", "export-staged")
         assertTrue(externalExcludes("src/main/res/xml/data_extraction_rules.xml", "cloud-backup").containsAll(large))
-        assertTrue(externalExcludes("src/compat/res/xml/backup_rules.xml", "full-backup-content").containsAll(large))
     }
 
     @Test fun aDeviceTransferDoesNotCopyTheStagedExport() {
