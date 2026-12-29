@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-29T11:10Z
 Needs: P23
 Touches: studio/shared/kotlin/app/absentmotion/ui/**, studio/shared/res/**
 Model: Antigravity · Gemini Neon · high — many panels, one form
