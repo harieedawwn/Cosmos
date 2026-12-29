@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-29T10:37Z
 Needs: P22
 Touches: studio/shared/kotlin/app/absentmotion/ui/**, studio/shared/kotlin/app/absentmotion/editor/MainTrack.kt, studio/shared/kotlin/app/absentmotion/model/Scene.kt, studio/shared/kotlin/app/absentmotion/model/TimelineTracks.kt, studio/shared/res/**
 Model: Antigravity · Gemini Neon · high — behaviour across the model, gestures and panels
