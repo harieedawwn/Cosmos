@@ -77,141 +77,136 @@ internal fun CosmosColorPanel(
     var hslChannel by remember { mutableStateOf(HslChannel.Saturation) }
     var curveParam by remember { mutableStateOf(CurveParam.Mids) }
 
-    Column(modifier.fillMaxSize()) {
-        Spacer(Modifier.height(10.dp))
-        CosmosPanelTabRow(
-            tabs = listOf(
-                stringResource(R.string.cosmos_color_adjust),
-                stringResource(R.string.cosmos_color_hsl),
-                stringResource(R.string.cosmos_color_curves),
-                stringResource(R.string.cosmos_color_lut),
-            ),
-            selectedIndex = tab.ordinal,
-            side = side,
-            trailingLabel = stringResource(R.string.cosmos_color_auto),
-            trailingActive = CosmosColorEffects.isAutoEnhanced(layer),
-            onSelect = { tab = ColorTab.entries[it] },
-            onTrailingClick = { state.editSelected { CosmosColorEffects.toggleAutoEnhance(it) } },
-        )
-
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            when (tab) {
-                ColorTab.Adjust -> {
-                    val value = CosmosColorEffects.readAdjust(layer, adjustParam)
-                    val label = stringResource(adjustLabel(adjustParam))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CosmosRulerControl(
-                            label = label,
-                            value = value,
-                            axis = SignedAxis,
-                            format = ::formatSignedInt,
-                            side = side,
-                            hapticsEnabled = state.settings.vibration,
-                            onChange = { v -> state.editSelected("cosmos-color") { CosmosColorEffects.writeAdjust(it, adjustParam, v) } },
-                            onCommit = { v -> state.editSelected("cosmos-color") { CosmosColorEffects.writeAdjust(it, adjustParam, v) }; state.endGesture() },
-                        )
-                        Spacer(Modifier.height(22.dp))
-                        CosmosWordSelector(
-                            items = AdjustParam.entries.map { stringResource(adjustLabel(it)) },
-                            selectedIndex = adjustParam.ordinal,
-                            side = side,
-                            onSelect = { adjustParam = AdjustParam.entries[it] },
-                        )
-                    }
+    ValuePanel(
+        tabs = listOf(
+            stringResource(R.string.cosmos_color_adjust),
+            stringResource(R.string.cosmos_color_hsl),
+            stringResource(R.string.cosmos_color_curves),
+            stringResource(R.string.cosmos_color_lut),
+        ),
+        selectedIndex = tab.ordinal,
+        side = side,
+        trailingLabel = stringResource(R.string.cosmos_color_auto),
+        trailingActive = CosmosColorEffects.isAutoEnhanced(layer),
+        onSelectTab = { tab = ColorTab.entries[it] },
+        onTrailingClick = { state.editSelected { CosmosColorEffects.toggleAutoEnhance(it) } },
+        onDone = onDone,
+        modifier = modifier,
+    ) {
+        when (tab) {
+            ColorTab.Adjust -> {
+                val value = CosmosColorEffects.readAdjust(layer, adjustParam)
+                val label = stringResource(adjustLabel(adjustParam))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CosmosRulerControl(
+                        label = label,
+                        value = value,
+                        axis = SignedAxis,
+                        format = ::formatSignedInt,
+                        side = side,
+                        hapticsEnabled = state.settings.vibration,
+                        onChange = { v -> state.editSelected("cosmos-color") { CosmosColorEffects.writeAdjust(it, adjustParam, v) } },
+                        onCommit = { v -> state.editSelected("cosmos-color") { CosmosColorEffects.writeAdjust(it, adjustParam, v) }; state.endGesture() },
+                    )
+                    Spacer(Modifier.height(22.dp))
+                    CosmosWordSelector(
+                        items = AdjustParam.entries.map { stringResource(adjustLabel(it)) },
+                        selectedIndex = adjustParam.ordinal,
+                        side = side,
+                        onSelect = { adjustParam = AdjustParam.entries[it] },
+                    )
                 }
-                ColorTab.Hsl -> {
-                    val value = CosmosColorEffects.readHsl(layer, hslBand, hslChannel)
-                    val label = stringResource(hslChannelLabel(hslChannel))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        ) {
-                            HslBand.entries.forEachIndexed { idx, band ->
-                                val active = band == hslBand
-                                Box(
-                                    Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(HslBandDots[idx])
-                                        .then(if (active) Modifier.border(2.dp, palette.text, CircleShape) else Modifier)
-                                        .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { hslBand = band },
-                                )
-                            }
+            }
+            ColorTab.Hsl -> {
+                val value = CosmosColorEffects.readHsl(layer, hslBand, hslChannel)
+                val label = stringResource(hslChannelLabel(hslChannel))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    ) {
+                        HslBand.entries.forEachIndexed { idx, band ->
+                            val active = band == hslBand
+                            Box(
+                                Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(HslBandDots[idx])
+                                    .then(if (active) Modifier.border(2.dp, palette.text, CircleShape) else Modifier)
+                                    .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { hslBand = band },
+                            )
                         }
-                        CosmosRulerControl(
-                            label = label,
-                            value = value,
-                            axis = SignedAxis,
-                            format = ::formatSignedInt,
-                            side = side,
-                            hapticsEnabled = state.settings.vibration,
-                            onChange = { v -> state.editSelected("cosmos-hsl") { CosmosColorEffects.writeHsl(it, hslBand, hslChannel, v) } },
-                            onCommit = { v -> state.editSelected("cosmos-hsl") { CosmosColorEffects.writeHsl(it, hslBand, hslChannel, v) }; state.endGesture() },
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        CosmosWordSelector(
-                            items = HslChannel.entries.map { stringResource(hslChannelLabel(it)) },
-                            selectedIndex = hslChannel.ordinal,
-                            side = side,
-                            onSelect = { hslChannel = HslChannel.entries[it] },
-                        )
                     }
+                    CosmosRulerControl(
+                        label = label,
+                        value = value,
+                        axis = SignedAxis,
+                        format = ::formatSignedInt,
+                        side = side,
+                        hapticsEnabled = state.settings.vibration,
+                        onChange = { v -> state.editSelected("cosmos-hsl") { CosmosColorEffects.writeHsl(it, hslBand, hslChannel, v) } },
+                        onCommit = { v -> state.editSelected("cosmos-hsl") { CosmosColorEffects.writeHsl(it, hslBand, hslChannel, v) }; state.endGesture() },
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    CosmosWordSelector(
+                        items = HslChannel.entries.map { stringResource(hslChannelLabel(it)) },
+                        selectedIndex = hslChannel.ordinal,
+                        side = side,
+                        onSelect = { hslChannel = HslChannel.entries[it] },
+                    )
                 }
-                ColorTab.Curves -> {
-                    val value = CosmosColorEffects.readCurve(layer, curveParam)
-                    val axis = when (curveParam) {
-                        CurveParam.Blacks -> BlacksAxis
-                        CurveParam.Mids -> MidsAxis
-                        CurveParam.Whites -> WhitesAxis
-                    }
-                    val label = stringResource(curveLabel(curveParam))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CosmosRulerControl(
-                            label = label,
-                            value = value,
-                            axis = axis,
-                            format = { if (curveParam == CurveParam.Mids) formatSignedInt(it) else "${it.roundToInt()}" },
-                            side = side,
-                            hapticsEnabled = state.settings.vibration,
-                            onChange = { v -> state.editSelected("cosmos-curve") { CosmosColorEffects.writeCurve(it, curveParam, v) } },
-                            onCommit = { v -> state.editSelected("cosmos-curve") { CosmosColorEffects.writeCurve(it, curveParam, v) }; state.endGesture() },
-                        )
-                        Spacer(Modifier.height(22.dp))
-                        CosmosWordSelector(
-                            items = CurveParam.entries.map { stringResource(curveLabel(it)) },
-                            selectedIndex = curveParam.ordinal,
-                            side = side,
-                            onSelect = { curveParam = CurveParam.entries[it] },
-                        )
-                    }
+            }
+            ColorTab.Curves -> {
+                val value = CosmosColorEffects.readCurve(layer, curveParam)
+                val axis = when (curveParam) {
+                    CurveParam.Blacks -> BlacksAxis
+                    CurveParam.Mids -> MidsAxis
+                    CurveParam.Whites -> WhitesAxis
                 }
-                ColorTab.Lut -> {
-                    val current = CosmosColorEffects.activeLut(layer)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = stringResource(lutLabel(current)),
-                            color = palette.text,
-                            style = CosmosType.Value,
-                            maxLines = 1,
-                        )
-                        Spacer(Modifier.height(28.dp))
-                        CosmosWordSelector(
-                            items = LutPreset.entries.map { stringResource(lutLabel(it)) },
-                            selectedIndex = current.ordinal,
-                            side = side,
-                            onSelect = { idx ->
-                                val preset = LutPreset.entries[idx]
-                                state.editSelected { CosmosColorEffects.applyLut(it, preset) }
-                            },
-                        )
-                    }
+                val label = stringResource(curveLabel(curveParam))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CosmosRulerControl(
+                        label = label,
+                        value = value,
+                        axis = axis,
+                        format = { if (curveParam == CurveParam.Mids) formatSignedInt(it) else "${it.roundToInt()}" },
+                        side = side,
+                        hapticsEnabled = state.settings.vibration,
+                        onChange = { v -> state.editSelected("cosmos-curve") { CosmosColorEffects.writeCurve(it, curveParam, v) } },
+                        onCommit = { v -> state.editSelected("cosmos-curve") { CosmosColorEffects.writeCurve(it, curveParam, v) }; state.endGesture() },
+                    )
+                    Spacer(Modifier.height(22.dp))
+                    CosmosWordSelector(
+                        items = CurveParam.entries.map { stringResource(curveLabel(it)) },
+                        selectedIndex = curveParam.ordinal,
+                        side = side,
+                        onSelect = { curveParam = CurveParam.entries[it] },
+                    )
+                }
+            }
+            ColorTab.Lut -> {
+                val current = CosmosColorEffects.activeLut(layer)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(lutLabel(current)),
+                        color = palette.text,
+                        style = CosmosType.Value,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(28.dp))
+                    CosmosWordSelector(
+                        items = LutPreset.entries.map { stringResource(lutLabel(it)) },
+                        selectedIndex = current.ordinal,
+                        side = side,
+                        onSelect = { idx ->
+                            val preset = LutPreset.entries[idx]
+                            state.editSelected { CosmosColorEffects.applyLut(it, preset) }
+                        },
+                    )
                 }
             }
         }
-
-        CosmosPanelCheckFooter(side = side, onDone = onDone)
     }
 }
 
@@ -256,49 +251,15 @@ internal fun CosmosPanelTabRow(
     trailingActive: Boolean = false,
     onSelect: (Int) -> Unit,
     onTrailingClick: (() -> Unit)? = null,
-) {
-    val palette = Am.side(side)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(44.dp)
-            .padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            tabs.forEachIndexed { idx, label ->
-                val active = idx == selectedIndex
-                val source = remember { MutableInteractionSource() }
-                Text(
-                    text = label,
-                    color = if (active) palette.text else palette.second,
-                    style = CosmosType.Tab.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium),
-                    maxLines = 1,
-                    modifier = Modifier
-                        .clickable(source, null, role = Role.Tab) { onSelect(idx) }
-                        .padding(vertical = 8.dp)
-                        .semantics { selected = active },
-                )
-            }
-        }
-        if (trailingLabel != null && onTrailingClick != null) {
-            val source = remember { MutableInteractionSource() }
-            Text(
-                text = trailingLabel,
-                color = if (trailingActive) palette.accent else palette.accentSoft,
-                style = CosmosType.Tab,
-                maxLines = 1,
-                modifier = Modifier
-                    .clickable(source, null, role = Role.Button, onClick = onTrailingClick)
-                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
-            )
-        }
-    }
-}
+) = ValuePanelHeader(
+    tabs = tabs,
+    selectedIndex = selectedIndex,
+    side = side,
+    onSelectTab = onSelect,
+    trailingLabel = trailingLabel,
+    trailingActive = trailingActive,
+    onTrailingClick = onTrailingClick,
+)
 
 @Composable
 internal fun CosmosWordSelector(
@@ -338,24 +299,4 @@ internal fun CosmosWordSelector(
 internal fun CosmosPanelCheckFooter(
     side: CosmosSide,
     onDone: () -> Unit,
-) {
-    val palette = Am.side(side)
-    val source = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(68.dp)
-            .padding(bottom = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(CosmosTouchSize)
-                .clickable(source, null, role = Role.Button, onClick = onDone)
-                .semantics { selected = false },
-            contentAlignment = Alignment.Center,
-        ) {
-            CosmosCheckIcon(palette.text)
-        }
-    }
-}
+) = ValuePanelCheckFooter(side = side, onDone = onDone)

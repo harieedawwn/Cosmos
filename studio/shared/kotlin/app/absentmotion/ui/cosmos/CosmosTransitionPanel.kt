@@ -53,22 +53,19 @@ internal fun CosmosTransitionPanel(
 ) {
     val palette = Am.side(side)
     if (cut == null) {
-        Column(modifier.fillMaxSize()) {
-            Spacer(Modifier.height(10.dp))
-            CosmosPanelTabRow(
-                tabs = listOf(stringResource(R.string.cosmos_tool_transition)),
-                selectedIndex = 0,
-                side = side,
-                onSelect = {},
+        ValuePanel(
+            tabs = listOf(stringResource(R.string.cosmos_tool_transition)),
+            selectedIndex = 0,
+            side = side,
+            onSelectTab = {},
+            onDone = onDone,
+            modifier = modifier,
+        ) {
+            Text(
+                stringResource(R.string.cosmos_transition_no_cut),
+                color = palette.second,
+                style = CosmosType.Tab,
             )
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.cosmos_transition_no_cut),
-                    color = palette.second,
-                    style = CosmosType.Tab,
-                )
-            }
-            CosmosPanelCheckFooter(side = side, onDone = onDone)
         }
         return
     }
@@ -84,44 +81,39 @@ internal fun CosmosTransitionPanel(
         state.edit(key) { s -> s.withTransition(aId, bId, kind, lengthMs).scene }
     }
 
-    Column(modifier.fillMaxSize()) {
-        Spacer(Modifier.height(10.dp))
-        CosmosPanelTabRow(
-            tabs = listOf(
-                stringResource(R.string.cosmos_transition_none),
-                stringResource(R.string.cosmos_transition_fade),
-                stringResource(R.string.cosmos_transition_black),
-            ),
-            selectedIndex = selectedIdx,
+    ValuePanel(
+        tabs = listOf(
+            stringResource(R.string.cosmos_transition_none),
+            stringResource(R.string.cosmos_transition_fade),
+            stringResource(R.string.cosmos_transition_black),
+        ),
+        selectedIndex = selectedIdx,
+        side = side,
+        trailingLabel = stringResource(R.string.cosmos_layer_more),
+        onSelectTab = { idx ->
+            val kind = choices[idx]
+            apply(kind, ms)
+        },
+        onTrailingClick = onOpenMore,
+        onDone = onDone,
+        modifier = modifier,
+    ) {
+        CosmosRulerControl(
+            label = stringResource(R.string.cosmos_transition_duration),
+            value = ms.toFloat(),
+            axis = DurationAxis,
+            format = { "${(it / 1000f).let { s -> if (s >= 1f) String.format(java.util.Locale.US, "%.1fs", s) else "${it.roundToInt()} ms" }}" },
             side = side,
-            trailingLabel = stringResource(R.string.cosmos_layer_more),
-            onSelect = { idx ->
-                val kind = choices[idx]
-                apply(kind, ms)
+            hapticsEnabled = state.settings.vibration,
+            onChange = { v ->
+                ms = v.roundToInt()
+                if (current != null) apply(current, ms, "cosmos-transition")
             },
-            onTrailingClick = onOpenMore,
+            onCommit = { v ->
+                ms = v.roundToInt()
+                if (current != null) apply(current, ms, "cosmos-transition")
+                state.endGesture()
+            },
         )
-
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            CosmosRulerControl(
-                label = stringResource(R.string.cosmos_transition_duration),
-                value = ms.toFloat(),
-                axis = DurationAxis,
-                format = { "${(it / 1000f).let { s -> if (s >= 1f) String.format(java.util.Locale.US, "%.1fs", s) else "${it.roundToInt()} ms" }}" },
-                side = side,
-                hapticsEnabled = state.settings.vibration,
-                onChange = { v ->
-                    ms = v.roundToInt()
-                    if (current != null) apply(current, ms, "cosmos-transition")
-                },
-                onCommit = { v ->
-                    ms = v.roundToInt()
-                    if (current != null) apply(current, ms, "cosmos-transition")
-                    state.endGesture()
-                },
-            )
-        }
-
-        CosmosPanelCheckFooter(side = side, onDone = onDone)
     }
 }

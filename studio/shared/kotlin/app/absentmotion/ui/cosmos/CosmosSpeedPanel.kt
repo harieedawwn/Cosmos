@@ -31,9 +31,9 @@ import app.absentmotion.editor.setVideoSpeed
 import app.absentmotion.model.FASTEST_SPEED
 import app.absentmotion.model.SLOWEST_SPEED
 import app.absentmotion.model.layerSpeed
+import app.absentmotion.model.mediaTimed
 import app.absentmotion.ui.editor.effects.AiProgressDialog
 import app.absentmotion.ui.editor.effects.AiSmoothDialog
-import app.absentmotion.ui.editor.panels.SpeedPanel
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosSide
 import app.absentmotion.ui.theme.CosmosType
@@ -72,14 +72,6 @@ internal fun CosmosSpeedPanel(
     var tab by remember { mutableStateOf(CosmosSpeedTab.Normal) }
     var fullCurve by remember { mutableStateOf(false) }
 
-    if (fullCurve) {
-        Column(modifier.fillMaxSize()) {
-            SpeedPanel(state, layer, Modifier.fillMaxWidth().weight(1f))
-            CosmosPanelCheckFooter(side = side, onDone = { fullCurve = false })
-        }
-        return
-    }
-
     val currentSpeed = layer.layerSpeed().coerceIn(SpeedAxis.range.start, SpeedAxis.range.endInclusive)
     val nearestPreset = SpeedPresets.indexOfFirst { abs(it - currentSpeed) < 0.03f }
     val palette = Am.side(side)
@@ -94,67 +86,90 @@ internal fun CosmosSpeedPanel(
         }
     }
 
-    Column(modifier.fillMaxSize()) {
-        Spacer(Modifier.height(10.dp))
-        CosmosPanelTabRow(
-            tabs = listOf(
-                stringResource(R.string.cosmos_speed_normal),
-                stringResource(R.string.cosmos_speed_curve),
-                stringResource(R.string.cosmos_speed_smooth),
-            ),
-            selectedIndex = tab.ordinal,
-            side = side,
-            trailingLabel = stringResource(R.string.cosmos_cut_reverse),
-            onSelect = { idx ->
-                val chosen = CosmosSpeedTab.entries[idx]
-                if (chosen == CosmosSpeedTab.Smooth) ai.askSmooth()
-                else tab = chosen
-            },
-            onTrailingClick = { ai.apply(AiAction.Reverse) },
-        )
+    val speedTarget = if (layer.mediaTimed && tab == CosmosSpeedTab.Normal) {
+        app.absentmotion.editor.KeyTarget(app.absentmotion.model.SpeedRef, "1")
+    } else null
+    val kf = speedTarget?.let { cosmosKeyframesOf(state, layer, it) }
+    val curvesEnabled = kf != null && kf.count >= 2
 
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            when (tab) {
-                CosmosSpeedTab.Normal, CosmosSpeedTab.Smooth -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CosmosRulerControl(
-                        label = stringResource(R.string.cosmos_cut_speed),
-                        value = currentSpeed,
-                        axis = SpeedAxis,
-                        format = ::formatSpeed,
-                        side = side,
-                        hapticsEnabled = state.settings.vibration,
-                        onChange = { v -> applySpeed(v, commit = false) },
-                        onCommit = { v -> applySpeed(v, commit = true) },
-                    )
-                    Spacer(Modifier.height(22.dp))
-                    CosmosWordSelector(
-                        items = SpeedPresets.map(::formatSpeed),
-                        selectedIndex = nearestPreset,
-                        side = side,
-                        onSelect = { idx -> applySpeed(SpeedPresets[idx], commit = true) },
-                    )
-                }
-                CosmosSpeedTab.Curve -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.cosmos_speed_curve),
-                        color = palette.text,
-                        style = CosmosType.Value,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.height(24.dp))
-                    Text(
-                        text = stringResource(R.string.cosmos_speed_custom_curve),
-                        color = palette.accentSoft,
-                        style = CosmosType.Tab,
-                        modifier = Modifier
-                            .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { fullCurve = true }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                    )
-                }
+    ValuePanel(
+        tabs = listOf(
+            stringResource(R.string.cosmos_speed_normal),
+            stringResource(R.string.cosmos_speed_curve),
+            stringResource(R.string.cosmos_speed_smooth),
+        ),
+        selectedIndex = tab.ordinal,
+        side = side,
+        trailingLabel = if (speedTarget == null) stringResource(R.string.cosmos_cut_reverse) else null,
+        onSelectTab = { idx ->
+            val chosen = CosmosSpeedTab.entries[idx]
+            if (chosen == CosmosSpeedTab.Smooth) ai.askSmooth()
+            else {
+                fullCurve = false
+                tab = chosen
+            }
+        },
+        onTrailingClick = if (speedTarget == null) { { ai.apply(AiAction.Reverse) } } else null,
+        keyframes = kf,
+        bottomStrip = if (curvesEnabled) {
+            {
+                CosmosCurveStrip(
+                    current = layer.easing(speedTarget.ref),
+                    enabled = true,
+                    handlesOpen = fullCurve,
+                    side = side,
+                    onPick = { _, preset -> applyCurveSelection(state, layer, speedTarget, preset) },
+                    onToggleHandles = { fullCurve = !fullCurve },
+                )
+            }
+        } else null,
+        onDone = onDone,
+        modifier = modifier,
+    ) {
+        if (fullCurve && curvesEnabled) {
+            CosmosCurveHandlesEditor(
+                easing = layer.easing(speedTarget.ref) ?: app.absentmotion.model.Easing.Linear,
+                side = side,
+                onChange = { next -> state.editSelected(app.absentmotion.ui.editor.panels.HANDLE_KEY) { it.withEasing(speedTarget.ref, next) } },
+                onCommit = { state.endGesture() },
+                height = 148.dp,
+            )
+        } else when (tab) {
+            CosmosSpeedTab.Normal, CosmosSpeedTab.Smooth -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CosmosRulerControl(
+                    label = stringResource(R.string.cosmos_cut_speed),
+                    value = currentSpeed,
+                    axis = SpeedAxis,
+                    format = ::formatSpeed,
+                    side = side,
+                    hapticsEnabled = state.settings.vibration,
+                    onChange = { v -> applySpeed(v, commit = false) },
+                    onCommit = { v -> applySpeed(v, commit = true) },
+                )
+                Spacer(Modifier.height(22.dp))
+                CosmosWordSelector(
+                    items = SpeedPresets.map(::formatSpeed),
+                    selectedIndex = nearestPreset,
+                    side = side,
+                    onSelect = { idx -> applySpeed(SpeedPresets[idx], commit = true) },
+                )
+            }
+            CosmosSpeedTab.Curve -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = formatSpeed(currentSpeed),
+                    color = palette.text,
+                    style = CosmosType.Value,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(22.dp))
+                CosmosWordSelector(
+                    items = SpeedPresets.map(::formatSpeed),
+                    selectedIndex = nearestPreset,
+                    side = side,
+                    onSelect = { idx -> applySpeed(SpeedPresets[idx], commit = true) },
+                )
             }
         }
-
-        CosmosPanelCheckFooter(side = side, onDone = onDone)
     }
 
     AiSmoothDialog(ai, state.scene)

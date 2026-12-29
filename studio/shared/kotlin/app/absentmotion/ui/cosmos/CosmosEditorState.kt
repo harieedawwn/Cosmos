@@ -63,6 +63,9 @@ internal class CosmosEditorState(
     /** Selected cut pair for CosmosTransitionPanel (`aId to bId`), or null when not on a cut. */
     var transitionCut by mutableStateOf<Pair<Long, Long>?>(null)
 
+    /** True when the Mask tray tool opened EditorPanel.Blending to show CosmosMaskPanel. */
+    var maskPanelOpen by mutableStateOf(false)
+
     /** Six-petal radial menu opened by holding a clip in Edit mode. */
     val petals = CosmosPetalMenuState()
 

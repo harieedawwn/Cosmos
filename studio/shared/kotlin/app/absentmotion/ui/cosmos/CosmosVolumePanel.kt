@@ -61,52 +61,47 @@ internal fun CosmosVolumePanel(
     val nearestPreset = VolumePresets.indexOfFirst { abs(it - percent) <= 2 }
     val isVideo = layer.mediaFill?.video == true
 
-    Column(modifier.fillMaxSize()) {
-        Spacer(Modifier.height(10.dp))
-        CosmosPanelTabRow(
-            tabs = listOf(
-                stringResource(R.string.cosmos_sound_volume),
-                stringResource(R.string.cosmos_sound_denoise),
-                stringResource(if (isVideo) R.string.cosmos_cut_extract else R.string.cosmos_sound_stems),
-            ),
-            selectedIndex = 0,
-            side = side,
-            trailingLabel = stringResource(R.string.cosmos_sound_beat_cut),
-            onSelect = { idx ->
-                when (idx) {
-                    1 -> ai.apply(AiAction.Noise)
-                    2 -> if (isVideo) state.extractAudio(layer.id) else ai.apply(AiAction.Stems)
-                }
-            },
-            onTrailingClick = onOpenBeatCut,
-        )
-
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                CosmosRulerControl(
-                    label = stringResource(R.string.cosmos_sound_volume),
-                    value = percent.toFloat(),
-                    axis = VolumeAxis,
-                    format = { "${it.roundToInt()}%" },
-                    side = side,
-                    hapticsEnabled = state.settings.vibration,
-                    onChange = { v -> state.setGain(v / 100f, "gain") },
-                    onCommit = { v ->
-                        state.setGain(v / 100f, "gain")
-                        state.endGesture()
-                    },
-                )
-                Spacer(Modifier.height(22.dp))
-                CosmosWordSelector(
-                    items = VolumePresets.map { "$it%" },
-                    selectedIndex = nearestPreset,
-                    side = side,
-                    onSelect = { idx -> state.setGain(VolumePresets[idx] / 100f) },
-                )
+    ValuePanel(
+        tabs = listOf(
+            stringResource(R.string.cosmos_sound_volume),
+            stringResource(R.string.cosmos_sound_denoise),
+            stringResource(if (isVideo) R.string.cosmos_cut_extract else R.string.cosmos_sound_stems),
+        ),
+        selectedIndex = 0,
+        side = side,
+        trailingLabel = stringResource(R.string.cosmos_sound_beat_cut),
+        onSelectTab = { idx ->
+            when (idx) {
+                1 -> ai.apply(AiAction.Noise)
+                2 -> if (isVideo) state.extractAudio(layer.id) else ai.apply(AiAction.Stems)
             }
+        },
+        onTrailingClick = onOpenBeatCut,
+        onDone = onDone,
+        modifier = modifier,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CosmosRulerControl(
+                label = stringResource(R.string.cosmos_sound_volume),
+                value = percent.toFloat(),
+                axis = VolumeAxis,
+                format = { "${it.roundToInt()}%" },
+                side = side,
+                hapticsEnabled = state.settings.vibration,
+                onChange = { v -> state.setGain(v / 100f, "gain") },
+                onCommit = { v ->
+                    state.setGain(v / 100f, "gain")
+                    state.endGesture()
+                },
+            )
+            Spacer(Modifier.height(22.dp))
+            CosmosWordSelector(
+                items = VolumePresets.map { "$it%" },
+                selectedIndex = nearestPreset,
+                side = side,
+                onSelect = { idx -> state.setGain(VolumePresets[idx] / 100f) },
+            )
         }
-
-        CosmosPanelCheckFooter(side = side, onDone = onDone)
     }
 
     AiNoiseDialog(ai)

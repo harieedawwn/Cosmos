@@ -39,13 +39,13 @@ import app.absentmotion.editor.PointMode
 import app.absentmotion.editor.deleteSelected
 import app.absentmotion.editor.deselectLayer
 import app.absentmotion.editor.extractAudio
+import app.absentmotion.editor.runTracking
 import app.absentmotion.editor.split
 import app.absentmotion.model.cutAt
 import app.absentmotion.ui.editor.AddLibrary
 import app.absentmotion.ui.editor.AddPopup
 import app.absentmotion.ui.editor.HistoryNotes
 import app.absentmotion.ui.editor.LayerMenu
-import app.absentmotion.ui.editor.LayerPanel
 import app.absentmotion.ui.editor.LayerTools
 import app.absentmotion.ui.editor.MultiBar
 import app.absentmotion.ui.editor.PointOverlay
@@ -56,10 +56,7 @@ import app.absentmotion.ui.editor.ProjectSettingsPopup
 import app.absentmotion.ui.editor.SourcePickBar
 import app.absentmotion.ui.editor.Timeline
 import app.absentmotion.ui.editor.TransitionSheet
-import app.absentmotion.ui.editor.VolumePanel
 import app.absentmotion.ui.editor.liftsForKeyboard
-import app.absentmotion.ui.editor.panels.EasingPanel
-import app.absentmotion.ui.editor.panels.PhoneFit
 import app.absentmotion.ui.editor.stillLayer
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
@@ -290,20 +287,28 @@ private fun CosmosTrayPanelContent(
     val closeSheet = { cosmos.editSheet = CosmosEditSheet.None; cosmos.transitionCut = null; cosmos.toolsSheetOpen = false }
     val key = when {
         state.sourcePick != null -> "pick"
+        state.drawing is app.absentmotion.editor.TrackMode -> "track"
         state.drawing is PointMode -> "points" to state.easingOpen
         state.addOpen -> "add" to cosmos.addInitialTab
         MultiSelect.active -> "multi"
         cosmos.editSheet != CosmosEditSheet.None && cosmos.editSheet != CosmosEditSheet.LegacyTools -> "editSheet" to cosmos.editSheet
-        state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> "volume" to state.easingOpen
+        state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> "volume" to cosmos.side
         state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> "tools"
-        state.selectedId != null && state.panel != EditorPanel.Tools -> state.panel to state.easingOpen
+        state.selectedId != null && state.panel != EditorPanel.Tools -> Triple(state.panel, cosmos.maskPanelOpen, cosmos.side)
         else -> "none"
     }
     Swap(key, Modifier.fillMaxSize().stillLayer(state), rise = 0.dp) {
         when {
             state.sourcePick != null -> SourcePickBar(state, Modifier.fillMaxWidth())
+            state.drawing is app.absentmotion.editor.TrackMode -> {
+                val track = state.drawing as app.absentmotion.editor.TrackMode
+                CosmosTrackProgressPanel(state, track, cosmos.side) {
+                    track.job?.cancel()
+                    state.drawing = null
+                }
+            }
             state.drawing is PointMode -> if (state.easingOpen) {
-                PhoneFit(Modifier.fillMaxSize()) { EasingPanel(state, Modifier.fillMaxSize()) }
+                CosmosMotionPanel(state, cosmos.side, onDone = { state.easingOpen = false })
             } else {
                 Box(Modifier.fillMaxSize()) {
                     (state.drawing as? PointMode)?.let { PointPanel(state, it) }
@@ -342,16 +347,12 @@ private fun CosmosTrayPanelContent(
             cosmos.editSheet == CosmosEditSheet.BeatCut ->
                 CosmosBeatCutPanel(state, cosmos.side, onDone = closeSheet)
             state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> key(state.selectedId) {
-                if (cosmos.side == CosmosSide.Edit) {
-                    CosmosVolumePanel(
-                        state,
-                        cosmos.side,
-                        onOpenBeatCut = { state.volumeOpen = false; cosmos.editSheet = CosmosEditSheet.BeatCut },
-                        onDone = { state.volumeOpen = false },
-                    )
-                } else {
-                    PhoneFit(Modifier.fillMaxSize()) { VolumePanel(state, Modifier.fillMaxSize()) }
-                }
+                CosmosVolumePanel(
+                    state,
+                    cosmos.side,
+                    onOpenBeatCut = { state.volumeOpen = false; cosmos.editSheet = CosmosEditSheet.BeatCut },
+                    onDone = { state.volumeOpen = false },
+                )
             }
             state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> {
                 Column(Modifier.fillMaxSize()) {
@@ -360,11 +361,79 @@ private fun CosmosTrayPanelContent(
                 }
             }
             state.selectedId != null && state.panel != EditorPanel.Tools -> {
-                if (cosmos.side == CosmosSide.Edit && state.panel == EditorPanel.Speed) {
-                    CosmosSpeedPanel(state, cosmos.side, onDone = { state.panel = EditorPanel.Tools })
-                } else {
-                    PhoneFit(Modifier.fillMaxSize()) { LayerPanel(state, Modifier.fillMaxSize()) }
+                val closePanel = {
+                    state.easingOpen = false
+                    cosmos.maskPanelOpen = false
+                    state.panel = EditorPanel.Tools
                 }
+                when (state.panel) {
+                    EditorPanel.MoveTransform -> CosmosMotionPanel(state, cosmos.side, onDone = closePanel)
+                    EditorPanel.EditShape -> CosmosShapePanel(state, cosmos.side, onDone = closePanel)
+                    EditorPanel.Crop -> CosmosMaskPanel(state, cosmos.side, initialTab = 1, onDone = closePanel)
+                    EditorPanel.Blending -> if (cosmos.maskPanelOpen) {
+                        CosmosMaskPanel(state, cosmos.side, initialTab = 0, onDone = closePanel)
+                    } else {
+                        CosmosBlendPanel(state, cosmos.side, onDone = closePanel)
+                    }
+                    EditorPanel.BorderShadow -> CosmosBorderShadowPanel(state, cosmos.side, onDone = closePanel)
+                    EditorPanel.EditText, EditorPanel.AdjustText -> CosmosTextPanel(state, cosmos.side, onDone = closePanel)
+                    EditorPanel.Effects -> CosmosEffectsPanel(state, cosmos.side, onDone = closePanel)
+                    EditorPanel.Speed -> CosmosSpeedPanel(state, cosmos.side, onDone = closePanel)
+                    EditorPanel.ColorFill -> CosmosFillPanel(state, cosmos.side, onDone = closePanel)
+                    else -> CosmosMotionPanel(state, cosmos.side, onDone = closePanel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CosmosTrackProgressPanel(
+    state: EditorState,
+    track: app.absentmotion.editor.TrackMode,
+    side: CosmosSide,
+    onCancel: () -> Unit,
+) {
+    val palette = Am.side(side)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    ValuePanel(
+        tabs = listOf(androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_track)),
+        selectedIndex = 0,
+        side = side,
+        onSelectTab = {},
+        onDone = onCancel,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (track.running) {
+                androidx.compose.material3.Text(
+                    androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_ai_running, (track.progress * 100).toInt()),
+                    color = palette.text,
+                    style = app.absentmotion.ui.theme.CosmosType.Tab,
+                )
+                Spacer(Modifier.height(14.dp))
+                CosmosProgressLine(track.progress)
+                Spacer(Modifier.height(14.dp))
+                androidx.compose.material3.Text(
+                    androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_ai_cancel),
+                    color = palette.accentSoft,
+                    style = app.absentmotion.ui.theme.CosmosType.Tab,
+                    modifier = Modifier.clickable { track.job?.cancel() }.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            } else {
+                androidx.compose.material3.Text(
+                    androidx.compose.ui.res.stringResource(app.absentmotion.R.string.cosmos_cut_track),
+                    color = palette.accentSoft,
+                    style = app.absentmotion.ui.theme.CosmosType.Tab,
+                    modifier = Modifier
+                        .clickable {
+                            state.runTracking(context, track, scope, resume = false)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
         }
     }
@@ -441,16 +510,27 @@ private fun handleEffectTrayTool(state: EditorState, cosmos: CosmosEditorState, 
             if (cosmos.ensureSelectedLayer()) {
                 state.volumeOpen = false
                 cosmos.toolsSheetOpen = false
+                cosmos.maskPanelOpen = false
                 state.panel = EditorPanel.MoveTransform
             } else {
                 cosmos.openAddTab(0)
             }
         }
-        EffectTrayTool.Shape -> cosmos.openAddTab(0)
+        EffectTrayTool.Shape -> {
+            val selected = state.selected
+            if (selected != null && app.absentmotion.model.ShapeCatalog.paramsFor(selected).isNotEmpty()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.panel = EditorPanel.EditShape
+            } else {
+                cosmos.openAddTab(0)
+            }
+        }
         EffectTrayTool.Mask -> {
             if (cosmos.ensureSelectedLayer()) {
                 state.volumeOpen = false
                 cosmos.toolsSheetOpen = false
+                cosmos.maskPanelOpen = true
                 state.panel = EditorPanel.Blending
             } else {
                 cosmos.openAddTab(0)
@@ -460,6 +540,7 @@ private fun handleEffectTrayTool(state: EditorState, cosmos: CosmosEditorState, 
             if (cosmos.ensureSelectedLayer()) {
                 state.volumeOpen = false
                 cosmos.toolsSheetOpen = false
+                cosmos.maskPanelOpen = false
                 state.panel = EditorPanel.Blending
             } else {
                 cosmos.openAddTab(0)
@@ -469,6 +550,7 @@ private fun handleEffectTrayTool(state: EditorState, cosmos: CosmosEditorState, 
             if (cosmos.ensureSelectedLayer()) {
                 state.volumeOpen = false
                 cosmos.toolsSheetOpen = false
+                cosmos.maskPanelOpen = false
                 state.effectIndex = -1
                 state.panel = EditorPanel.Effects
             } else {
