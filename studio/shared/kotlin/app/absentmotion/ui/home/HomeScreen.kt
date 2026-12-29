@@ -311,7 +311,7 @@ fun HomeScreen(
         scrimColor = Color.Black.copy(alpha = 0.94f),
         gesturesEnabled = drawer.isOpen || page != 3 && !creating && !settingsOpen,
     ) {
-        Box(Modifier.fillMaxSize().background(Am.HomeBg).toolBackdrop().startHalfSwipes(rtl)) {
+        Box(Modifier.fillMaxSize().background(Am.HomeBg).startHalfSwipes(rtl)) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar))) {
                 if (chosen.isNotEmpty() && page == 0) SelectionBar(
                     picked.size, picked.size == 1, picked.none { it.damaged },

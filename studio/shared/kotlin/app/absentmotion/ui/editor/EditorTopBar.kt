@@ -178,7 +178,6 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
             }
         }
         if (layer == null) {
-            ToolBadges()
             TopButton(ChromeIcons.Gear, stringResource(R.string.topbar_project_settings), color, cell.enterFade()) { act { settingsOpen = true } }
             val exportLabel = stringResource(if (state.inGroup) R.string.export_group else R.string.topbar_export_share)
             val export = {

@@ -79,8 +79,6 @@ object ExportRun : BackgroundRun(ExportService::class.java, R.string.export_noti
     override fun ended() = ExportEngine.ended()
 }
 
-object DownloadRun : BackgroundRun(DownloadService::class.java, R.string.downloader_notify_done, R.string.downloader_notify_failed)
-
 object ImportRun : BackgroundRun(ImportService::class.java, R.string.import_notify_done, R.string.import_notify_failed)
 
 internal fun timeLeft(context: Context, elapsedMs: Long, fraction: Float): String? {
@@ -287,7 +285,5 @@ open class RunService internal constructor(private val run: BackgroundRun, priva
 }
 
 class ExportService : RunService(ExportRun, 7101, { RunService.mediaType() })
-
-class DownloadService : RunService(DownloadRun, 7102, { RunService.dataType() })
 
 class ImportService : RunService(ImportRun, 7103, { RunService.dataType() })

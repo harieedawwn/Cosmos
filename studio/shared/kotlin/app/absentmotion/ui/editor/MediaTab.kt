@@ -224,96 +224,6 @@ internal fun app.absentmotion.model.Scene.frameSize(): Pair<Int, Int> {
     return maxOf(1, (width * fit).toInt()) to maxOf(1, (height * fit).toInt())
 }
 
-internal fun EditorState.toolProject(context: Context): app.absentmotion.tools.custom.ToolProject = object : app.absentmotion.tools.custom.ToolProject {
-    override suspend fun frame(ms: Int?, out: java.io.File): Boolean {
-        val s = scene
-        val (w, h) = s.frameSize()
-        return engine.stillPng(s, (ms ?: timeMs).coerceIn(0, maxOf(s.totalTime - 1, 0)), w, h, out)
-    }
-
-    override fun media(): List<app.absentmotion.tools.custom.ProjectMedia> = scene.let { s ->
-        s.media.filter { it.uri.isNotEmpty() && listOf("video/", "image/", "audio/").any(it.type::startsWith) }.map { m ->
-            val users = s.layers.filter { it.node["src"] == m.uri || it.mediaFill?.uri == m.uri }.map { it.id }
-            app.absentmotion.tools.custom.ProjectMedia(Uri.parse(app.absentmotion.library.openableUri(m.uri)), m.title.ifEmpty { m.filename }, m.type, users)
-        }
-    }
-
-    override fun info(): Map<String, Any?> = scene.let { s ->
-        mapOf("id" to projectId, "name" to project.title, "width" to s.width, "height" to s.height, "fps" to s.fps, "durationMs" to s.totalTime, "timeMs" to timeMs)
-    }
-
-    override fun effect(id: String) = kotlinx.coroutines.runBlocking {
-        withTimeoutOrNull(20_000) { engine.effects.first { it.definitions.isNotEmpty() } }?.let { it.find("absent.$id") ?: it.find(id) }
-    }
-
-    override fun layers(groups: Boolean): List<Map<String, Any?>> {
-        var measured = 0
-        fun list(s: app.absentmotion.model.Scene, now: Int, inside: String): List<Map<String, Any?>> = s.layers.take(500).flatMap { layer ->
-            val at = layer.at(now, s.fps)
-            val bounds = if (inside.isEmpty() && layer.activeAt(now) && measured++ < 64) runCatching { kotlinx.coroutines.runBlocking { engine.layerBounds(layer.id, now) } }.getOrNull() else null
-            val gain = layer.element(app.absentmotion.audio.GainRef)
-            val own = mapOf(
-                "id" to inside + layer.id, "kind" to layer.publicKind(), "name" to layer.label, "text" to if (layer.kind == "text") layer.node.child("content")?.text else null,
-                "startMs" to layer.startTime, "endMs" to layer.endTime, "x" to at.location[0], "y" to at.location[1], "rotation" to at.rotation,
-                "scaleX" to at.scale[0], "scaleY" to at.scale.getOrElse(1) { at.scale[0] }, "opacity" to at.opacity, "locked" to layer.locked,
-                "bounds" to bounds?.toList(), "volume" to if (layer.soundUri == null || gain?.isKeyframed == true) null else layer.gain,
-            )
-            val inner = if (groups && layer.isEditableGroup) layer.nested else null
-            if (inner == null) listOf(own) else listOf(own) + list(inner, layer.nestedTime(now.toDouble(), s.fps).ms.toInt(), "$inside${layer.id}/")
-        }
-        return list(scene, timeMs, "").take(2000)
-    }
-
-    override suspend fun commit(adds: List<Pair<java.io.File, Long>>, keys: List<app.absentmotion.tools.custom.KeyChange>, changes: List<app.absentmotion.tools.custom.LayerChange>) = oneStep {
-        val made = adds.mapNotNull { (file, atMs) ->
-            val uri = Uri.fromFile(file)
-            val ext = file.extension.lowercase()
-            val image = ext in setOf("png", "jpg", "jpeg", "webp")
-            val sound = ext in setOf("mp3", "wav", "ogg", "m4a", "flac", "opus")
-            val media = when {
-                image -> app.absentmotion.media.imageDeclaration(context, uri)
-                sound -> app.absentmotion.audio.audioDeclaration(context, uri)
-                else -> app.absentmotion.media.videoDeclaration(context, uri)
-            } ?: return@mapNotNull null
-            val kept = keepCopy(context, media, always = true).takeIf { store.inMediaFolder(it.uri) } ?: return@mapNotNull null
-            val frame = scene.frameAt(atMs.coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
-            when {
-                image -> scene.imageLayer(kept, frame, settings.defaultLayerDuration)
-                sound -> scene.audioLayer(kept, frame)
-                else -> scene.videoLayer(kept, frame)
-            }?.let { it to kept }
-        }
-        if (made.isNotEmpty()) edit { s -> made.fold(s) { acc, (layer, media) -> acc.add(layer, listOf(media)) } }
-        if (keys.isNotEmpty()) edit { s -> keys.fold(s) { acc, change -> acc.withToolKeys(change) } }
-        if (changes.isNotEmpty()) edit { s -> changes.groupBy { it.path }.entries.fold(s) { acc, (path, list) -> acc.withToolChanges(path, list) } }
-    }
-}
-
-private fun app.absentmotion.model.Scene.withToolChanges(path: List<Long>, changes: List<app.absentmotion.tools.custom.LayerChange>): app.absentmotion.model.Scene {
-    val groups = path.dropLast(1)
-    if (groups.indices.any { i -> focused(groups.take(i))?.layer(groups[i])?.locked != false }) return this
-    val inner = focused(groups) ?: return this
-    if (inner.layer(path.last())?.locked != false) return this
-    return withFocused(groups, inner.update(path.last()) { layer -> changes.fold(layer) { l, c -> c.change(l) } })
-}
-
-private fun app.absentmotion.model.Scene.withToolKeys(change: app.absentmotion.tools.custom.KeyChange): app.absentmotion.model.Scene {
-    val layer = layer(change.layerId)?.takeIf { !it.locked } ?: return this
-    val length = (layer.endTime - layer.startTime).coerceAtLeast(1).toFloat()
-    val ref = app.absentmotion.model.PropRef(app.absentmotion.model.PropRef.Kind.Transform, change.property)
-    val z = layer.location.getOrElse(2) { 0f }
-    val keys = change.keys.map { (ms, v) ->
-        val value = when (change.property) {
-            "location" -> floatArrayOf(v[0], v[1], z)
-            "rotation" -> floatArrayOf(-v[0])
-            "opacity" -> floatArrayOf(v[0].coerceIn(0f, 1f))
-            else -> v
-        }
-        app.absentmotion.model.Keyframe(((ms.coerceIn(layer.startTime, layer.endTime) - layer.startTime) / length), app.absentmotion.model.formatFloats(value))
-    }.distinctBy { it.t }
-    return update(change.layerId) { it.withElement(ref, (it.element(ref) ?: app.absentmotion.model.XmlNode(change.property)).withKeyframes(keys)) }
-}
-
 internal suspend fun EditorState.addToolResult(context: Context, uri: Uri) {
     if (uri.scheme != "file") return addPicked(context, uri)
     val ext = uri.lastPathSegment.orEmpty().substringAfterLast('.', "").lowercase()
@@ -525,7 +435,7 @@ internal fun MediaTab(state: EditorState, modifier: Modifier, library: AddLibrar
             }
             item(key = "paste") {
                 Column(cell.padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    MediaSquare(ChromeIcons.Paste, stringResource(R.string.downloader_paste), false) { MediaPicks.paste(state.projectId) }
+                    MediaSquare(ChromeIcons.Paste, stringResource(R.string.action_paste), false) { MediaPicks.paste(state.projectId) }
                     MediaSquare(TextIcons.ViewAll, stringResource(R.string.media_browse), false) { if (full || some) { state.playing = false; state.mediaBrowserOpen = true } else ask() }
                 }
             }

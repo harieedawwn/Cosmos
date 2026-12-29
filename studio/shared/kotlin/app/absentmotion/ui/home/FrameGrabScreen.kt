@@ -36,7 +36,6 @@ import app.absentmotion.platform.LocalContext
 import app.absentmotion.tools.Compressed
 import app.absentmotion.tools.clock
 import app.absentmotion.ui.editor.frameSize
-import app.absentmotion.ui.editor.toolProject
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,10 +49,12 @@ internal fun frameGrabName(projectTitle: String, atMs: Int): String {
     return "$title ${clock(atMs * 1000L).replace(':', '.')}.png"
 }
 
-internal suspend fun grabFrameFile(context: android.content.Context, state: EditorState, atMs: Int, file: File): Boolean = withContext(Dispatchers.IO) {
+internal suspend fun grabFrameFile(state: EditorState, atMs: Int, file: File): Boolean = withContext(Dispatchers.IO) {
     file.parentFile?.listFiles()?.forEach { it.delete() }
     file.parentFile?.mkdirs()
-    runCatching { state.toolProject(context).frame(atMs, file) }.getOrDefault(false) && file.isFile
+    val s = state.scene
+    val (w, h) = s.frameSize()
+    runCatching { state.engine.stillPng(s, atMs.coerceIn(0, maxOf(s.totalTime - 1, 0)), w, h, file) }.getOrDefault(false) && file.isFile
 }
 
 @Composable
@@ -70,7 +71,7 @@ internal fun FrameGrabScreen(state: EditorState, onClose: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
-        val ok = grabFrameFile(context, state, atMs, file)
+        val ok = grabFrameFile(state, atMs, file)
         if (ok) picture = withContext(Dispatchers.IO) { decodeThumbnail(file, 1280) }
         ready = ok
         failed = !ok

@@ -181,7 +181,6 @@ private fun DeskWorkspaceBody(state: EditorState, onExit: () -> Unit, library: A
         if (state.effectBrowserOpen) DeskDialog(null, onDismiss = { state.effectBrowserOpen = false }) { app.absentmotion.ui.editor.effects.EffectBrowser(state) }
         if (state.quickEffectsOpen) app.absentmotion.ui.editor.effects.QuickEffectsPalette(state) { state.quickEffectsOpen = false }
         if (state.toolOpen != 0 || state.userTool != null) DeskDialog(null, onDismiss = { state.toolOpen = 0; state.userTool = null }) { app.absentmotion.ui.editor.EditorTools(state, app.absentmotion.ui.editor.LocalEditorScope.current) }
-        app.absentmotion.ui.editor.UserToolPanel(state)
         app.absentmotion.ui.editor.SplitHost(state)
         app.absentmotion.ui.editor.SmoothSlowmoHost(state)
         if (state.cutoutFix != null) PhoneScreen(Dp.Infinity, onDismiss = { app.absentmotion.ui.editor.FixKeys.owner?.leave() ?: run { state.cutoutFix = null }; focus.clearFocus() }) { app.absentmotion.ui.editor.CutoutFixHost(state) }

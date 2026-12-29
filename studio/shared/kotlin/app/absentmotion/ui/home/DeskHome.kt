@@ -226,7 +226,7 @@ internal fun DeskHome(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Am.HomeBg).toolBackdrop()) {
+    Box(Modifier.fillMaxSize().background(Am.HomeBg)) {
         Column(Modifier.fillMaxSize()) {
             DeskHeader(section, { section = it; folders.open = null; if (it == DeskSection.Templates) selected = null; if (it != DeskSection.Tools) customizingTools = false }, search, { search = it }, templates = section == DeskSection.Templates, newProject, import, onSettings, settings, onImportLink)
             Box(Modifier.weight(1f).fillMaxWidth().then(drop), Alignment.TopCenter) {

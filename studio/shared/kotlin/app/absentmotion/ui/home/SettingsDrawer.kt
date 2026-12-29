@@ -524,7 +524,6 @@ internal fun AiRows() {
     CaptionModelRow()
     CutoutRows()
     AiModelRows()
-    DownloaderRow()
 }
 
 @Composable
@@ -651,32 +650,6 @@ internal fun folderView(folder: String?): FolderView? {
 @Composable
 internal fun rememberBundleFolderPicker(settings: AppSettings): () -> Unit =
     rememberFolderChoice(settings, settings.bundlesFolder, stringResource(R.string.settings_bundles_folder)) { settings.bundlesFolder = it }
-
-@Composable
-private fun DownloaderRow() {
-    val context = LocalContext.current
-    var present by remember { mutableStateOf(app.absentmotion.platform.videoDownloader().installed(context)) }
-    var bytes by remember { mutableLongStateOf(-1L) }
-    androidx.compose.runtime.LaunchedEffect(present) { if (present) bytes = withContext(Dispatchers.IO) { app.absentmotion.platform.videoDownloader().storedBytes(context) } }
-    if (!present) return
-    var ask by remember { mutableStateOf(false) }
-    val name = stringResource(R.string.downloader_engine_name)
-    ActionRow(stringResource(R.string.ai_delete_model, name), if (bytes > 0L) formatBytes(bytes) else "", chevron = false) { ask = true }
-    if (ask) AppDialog(
-        onDismissRequest = { ask = false },
-        title = { Text(stringResource(R.string.settings_delete_model_title, name), color = Am.Navy) },
-        text = { Text(stringResource(R.string.settings_delete_model_text), color = Am.Navy) },
-        confirmButton = {
-            DialogPill(stringResource(R.string.delete)) {
-                ask = false
-                app.absentmotion.platform.videoDownloader().remove(context)
-                present = false
-            }
-        },
-        dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false) { ask = false } },
-        containerColor = Am.Card,
-    )
-}
 
 @Composable
 private fun AiModelRows() {

@@ -187,7 +187,7 @@ internal fun CustomizeToolsSheet(settings: AppSettings, onClose: () -> Unit) {
     var projectHidden by remember { mutableStateOf(settings.projectToolsHidden) }
     val order = if (project) projectOrder else pageOrder
     val hidden = if (project) projectHidden else pageHidden
-    val listed = order.filter { !project || it != "downloader" || app.absentmotion.platform.videoDownloader().available }
+    val listed = order
     val shown = listed.filterNot { it in hidden }
     val off = listed.filter { it in hidden }
     fun write(next: List<String>, nextHidden: Set<String>) {
@@ -351,7 +351,6 @@ private fun ProjectToolsEditor(order: List<String>, hidden: Set<String>, shown: 
     val slot = drop.index?.takeIf { board.dragging in hidden }
     val top = if (slot != null) shown.toMutableList().apply { add(slot.coerceIn(0, size), DropSlot) } else shown
     board.order = top + "|" + off
-    val userTools = rememberUserTools().filter { "editor" in it.manifest.where && it.usable }
     Column(Modifier.fillMaxWidth().onPlaced { board.coords = it }) {
         app.absentmotion.ui.editor.ProjectToolsPreview(Modifier.fillMaxWidth()) { columns ->
             drop.columns = columns
@@ -360,14 +359,6 @@ private fun ProjectToolsEditor(order: List<String>, hidden: Set<String>, shown: 
                     key(id) {
                         if (id == DropSlot) Box(Modifier.padding(6.dp).border(1.5.dp, Am.OnDark.copy(alpha = 0.35f), RoundedCornerShape(12.dp)))
                         else ToolBlock(id, true, drop, vibrate, scope)
-                    }
-                }
-                userTools.forEach { tool ->
-                    key(UserToolPrefix + tool.key) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Icon(remember(tool.hash) { toolLogo(tool) } ?: HomeIcons.ToolsTab, null, Modifier.size(28.dp), tint = Am.OnDark)
-                            Text(tool.manifest.name, Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp), color = Am.OnDark, fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, maxLines = 3)
-                        }
                     }
                 }
             }

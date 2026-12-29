@@ -851,10 +851,6 @@ internal fun premultiplied(rgba: ByteArray): ByteArray {
 
 fun releaseFrameImage(image: androidx.compose.ui.graphics.ImageBitmap) = Unit
 
-fun videoDownloader(): app.absentmotion.tools.VideoFetcher = app.absentmotion.tools.VideoDownloader
-
-fun bundledPython(): app.absentmotion.tools.BundledPython? = null
-
 fun bundleStore(context: android.content.Context, folder: String?): app.absentmotion.export.ExportStore? =
     folder?.let { app.absentmotion.export.TreeExport(context, android.net.Uri.parse(it)) }
 

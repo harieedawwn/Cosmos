@@ -108,7 +108,6 @@ fun EditorScreen(state: EditorState, onExit: () -> Unit) {
         }) {
             EditorBody(state, onExit)
             if (!state.lookOnly) {
-                ToolTicks(state)
                 StylePasteHost(state)
             }
             state.enhanceCompare?.let { images ->
@@ -233,8 +232,7 @@ private fun EditorMain(state: EditorState, onExit: () -> Unit) {
             SlideOver(state.effectBrowserOpen) { PhoneScreen(onDismiss = { state.effectBrowserOpen = false }, fillWidth = if (!deskLayout && app.absentmotion.ui.adaptive.adaptiveWindowIsWide()) 0.dp else if (wide && LocalConfiguration.current.screenWidthDp >= 900) Dp.Infinity else 720.dp) { app.absentmotion.ui.editor.effects.EffectBrowser(state) } }
             SlideOver(state.presetsOpen) { PhoneScreen { PresetScreen(state) } }
             SlideOver(state.mediaBrowserOpen) { MediaBrowser(state, addLibrary) }
-            SlideOver(state.toolOpen != 0 || state.userTool != null) { PhoneScreen(fillWidth = 720.dp) { EditorTools(state, LocalEditorScope.current) } }
-            UserToolPanel(state)
+            SlideOver(state.toolOpen != 0) { PhoneScreen(fillWidth = 720.dp) { EditorTools(state, LocalEditorScope.current) } }
             SplitHost(state)
             SmoothSlowmoHost(state)
             SlideOver(state.cutoutFix != null) { CutoutFixHost(state) }
@@ -306,26 +304,10 @@ internal fun CutoutFixHost(state: EditorState) {
 }
 
 @Composable
-internal fun UserToolPanel(state: EditorState) {
-    val key = state.userPanel ?: return
-    val context = LocalContext.current
-    val scope = LocalEditorScope.current
-    val tools = app.absentmotion.ui.home.rememberUserTools()
-    val tool = tools.firstOrNull { it.key == key }
-    LaunchedEffect(tools, key) { if (tools.isNotEmpty() && tool == null) state.userPanel = null }
-    androidx.compose.runtime.key(key) {
-        app.absentmotion.ui.home.UserToolOpener(tool, remember(state) { state.toolProject(context) }, onAdd = { files ->
-            scope.launch { state.oneStep { files.forEach { state.addToolResult(context, android.net.Uri.fromFile(it)) } } }
-        }, panel = true) { state.userPanel = null }
-    }
-}
-
-@Composable
 internal fun EditorTools(state: EditorState, scope: kotlinx.coroutines.CoroutineScope) {
     val context = LocalContext.current
     var shown by remember { mutableIntStateOf(state.toolOpen) }
     if (state.toolOpen != 0) shown = state.toolOpen
-    var compressFrom by remember { mutableStateOf<android.net.Uri?>(null) }
     val close = { state.toolOpen = 0 }
     BackHandler(state.toolOpen != 0) { close() }
     val add: (List<android.net.Uri>) -> Unit = { uris ->
@@ -333,18 +315,10 @@ internal fun EditorTools(state: EditorState, scope: kotlinx.coroutines.Coroutine
         state.addOpen = false
         scope.launch { if (uris.size == 1) state.addToolResult(context, uris[0]) else state.oneStep { uris.asReversed().forEach { state.addToolResult(context, it) } } }
     }
-    val userKey = state.userTool
-    val userTools = app.absentmotion.ui.home.rememberUserTools()
     androidx.compose.runtime.CompositionLocalProvider(app.absentmotion.ui.home.LocalAddToProject provides add) {
         Box(Modifier.fillMaxSize().background(Am.HomeBg)) {
-            if (userKey != null) app.absentmotion.ui.home.UserToolOpener(userTools.firstOrNull { it.key == userKey }, remember(state) { state.toolProject(context) }, onAdd = { files ->
-                state.userTool = null
-                state.addOpen = false
-                scope.launch { state.oneStep { files.forEach { state.addToolResult(context, android.net.Uri.fromFile(it)) } } }
-            }) { state.userTool = null }
-            else when (shown) {
-                1 -> app.absentmotion.ui.home.CompressScreen(compressFrom) { close() }
-                2 -> app.absentmotion.ui.home.DownloaderScreen(state.store, state.settings, {}, { uri -> compressFrom = uri; state.toolOpen = 1 }) { close() }
+            when (shown) {
+                1 -> app.absentmotion.ui.home.CompressScreen(null) { close() }
                 3 -> app.absentmotion.ui.home.TrimScreen { close() }
                 4 -> app.absentmotion.ui.home.ExtractAudioScreen { close() }
                 5 -> app.absentmotion.ui.home.GifScreen { close() }

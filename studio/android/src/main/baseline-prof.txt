@@ -374,12 +374,6 @@ HSPLapp/absentmotion/platform/StorageAccessKt*;->**(**)**
 Lapp/absentmotion/platform/StorageAccessKt*;
 HSPLapp/absentmotion/platform/SystemBars*;->**(**)**
 Lapp/absentmotion/platform/SystemBars*;
-HSPLapp/absentmotion/tools/LinkSite*;->**(**)**
-Lapp/absentmotion/tools/LinkSite*;
-HSPLapp/absentmotion/tools/VideoDownloader*;->**(**)**
-Lapp/absentmotion/tools/VideoDownloader*;
-HSPLapp/absentmotion/tools/VideoFetcher*;->**(**)**
-Lapp/absentmotion/tools/VideoFetcher*;
 HSPLapp/absentmotion/ui/camera/CameraIcons*;->**(**)**
 Lapp/absentmotion/ui/camera/CameraIcons*;
 HSPLapp/absentmotion/ui/editor/AddLibrary*;->**(**)**

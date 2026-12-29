@@ -389,7 +389,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 app.absentmotion.ui.home.MobileDataDialog()
-                app.absentmotion.ui.home.ToolHost()
                 LaunchedEffect(editor) { if (editor != null) deskSheet = null }
                 deskSheet?.let { sheet -> DeskSheetHost(sheet) { deskSheet = null } }
                 engineProblem?.takeIf { problemShown }?.let { UnsupportedPhone(it) { problemShown = false } }
@@ -1033,7 +1032,6 @@ class MainActivity : ComponentActivity() {
         distrustVideoThumbnails()
         editor?.saver?.flush()
         app.absentmotion.export.ExportRun.resumeService(this)
-        app.absentmotion.export.DownloadRun.resumeService(this)
     }
 
     override fun onStart() {

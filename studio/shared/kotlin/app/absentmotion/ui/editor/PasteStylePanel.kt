@@ -170,7 +170,7 @@ internal fun PasteStylePanel(
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             ActionTextButton(stringResource(R.string.cancel), enabled = true, accent = false, onClick = onCancel)
             Spacer(Modifier.width(4.dp))
-            ActionTextButton(stringResource(R.string.downloader_paste), enabled = activeCount > 0, accent = true, onClick = onPaste)
+            ActionTextButton(stringResource(R.string.action_paste), enabled = activeCount > 0, accent = true, onClick = onPaste)
         }
     }
 }

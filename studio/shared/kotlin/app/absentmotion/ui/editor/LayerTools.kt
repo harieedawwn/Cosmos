@@ -228,7 +228,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
         }
         val rows = toolRows(state, still, acts)
         val posable = kind == "model" && app.absentmotion.ui.editor.panels.rememberModelFacts(still)?.bones?.isNotEmpty() == true
-        val more = moreTools(state, still, acts, posable, ai.running != null, shooting, rememberToolButtons(state, still))
+        val more = moreTools(state, still, acts, posable, ai.running != null, shooting)
         val controlsMenu: @Composable () -> Unit = {
             Presence(controls) { TransformControlsMenu(state) { basic -> controls = false; if (basic != null) state.panel = EditorPanel.MoveTransform } }
         }
@@ -403,7 +403,7 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
     }
 }
 
-internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?, acts: TileActs, posable: Boolean, reversing: Boolean, shooting: Boolean, own: List<ToolButtonUi>): List<Tile> {
+internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?, acts: TileActs, posable: Boolean, reversing: Boolean, shooting: Boolean): List<Tile> {
     val kind = still?.kind
     val drawn = still?.let { it.shape.isEmpty() && !it.isShapeTemplate } == true
     val video = still?.mediaFill?.video == true
@@ -425,8 +425,8 @@ internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?,
         if (video) Tile(ScreenshotTool, enabled = !shooting) { state.playing = false; acts.screenshot() } else null,
         if (still?.paintable == true) Tile(DrawOnLayer) { state.paintOnLayer() } else null,
         if (still != null && still.keyframedRefs().isNotEmpty()) Tile(LoopTool) { state.loopOpen = true } else null,
-    ) + own.map { button -> Tile(Tool(0, button.icon, 19.4f, button.label), enabled = !button.busy, onClick = button.press) } +
-        listOfNotNull(if (kind == "text") Tile(AdjustText) { state.panel = EditorPanel.AdjustText } else null)
+        if (kind == "text") Tile(AdjustText) { state.panel = EditorPanel.AdjustText } else null,
+    )
 }
 
 private val ColorFill = Tool(R.string.layer_tool_fill_color, PanelIcons.PaintBucket, 18.1f)

@@ -196,31 +196,6 @@ internal object TestHooks {
         }
     }
 
-    private suspend fun checkLink(activity: MainActivity, url: String, get: Pair<app.absentmotion.tools.SaveMode, Int>?) {
-        val tools = app.absentmotion.tools.VideoDownloader
-        try {
-            val started = SystemClock.elapsedRealtime()
-            val info = tools.check(activity, url)
-            Log.i("AMDlTest", "ok $url ${SystemClock.elapsedRealtime() - started} ms title=${info.title.take(60)} items=${info.items.size} pictures=${info.pictures} thumbs=${info.thumbnails.size}")
-            for ((n, item) in info.items.withIndex().take(4)) for (mode in app.absentmotion.tools.SaveMode.entries) {
-                val options = app.absentmotion.tools.qualities(item, mode, tools.av1Hardware)
-                Log.i("AMDlTest", "  item $n $mode pictures=${item.pictures.size}: " + options.joinToString { q ->
-                    "${q.side}p${if (q.fps > 0) q.fps else ""}/${q.kbps}k ${q.plan.video?.id}+${q.plan.audio?.id}${if (q.plan.webm) " webm" else ""} ${q.plan.bytes}"
-                })
-            }
-            val (mode, picked) = get ?: return
-            val options = app.absentmotion.tools.qualities(info.items.first(), mode, tools.av1Hardware)
-            val choice = if (picked >= 0) picked else app.absentmotion.tools.defaultQuality(options, mode)
-            val begun = SystemClock.elapsedRealtime()
-            val saved = tools.download(activity, url, info, mode, choice) {}
-            Log.i("AMDlTest", "saved $url ${SystemClock.elapsedRealtime() - begun} ms " + saved.joinToString { "${it.name} ${it.mime}" })
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.i("AMDlTest", "fail $url: ${(e as? app.absentmotion.tools.DownloadProblem)?.let { activity.getString(it.text) }} ${e.message?.take(300)}")
-        }
-    }
-
     private suspend fun downloadFonts(activity: MainActivity, scene: Scene) {
         activity.engine.fonts?.let { library -> scene.fontNames().forEach { library.resolve(it, download = true) } }
     }
@@ -344,12 +319,6 @@ internal object TestHooks {
                 catch (e: Throwable) { Log.e("AMAi", "videocut failed", e) }
             }
         }
-        intent.getStringExtra("dlcheck")?.let { urls ->
-            scope.launch { for (url in urls.split(' ').filter { it.isNotBlank() }) checkLink(activity, url, null) }
-        }
-        intent.getStringExtra("dlget")?.let { url ->
-            scope.launch { checkLink(activity, url, app.absentmotion.tools.SaveMode.valueOf(intent.getStringExtra("dlmode") ?: "Both") to intent.getIntExtra("dlq", -1)) }
-        }
         intent.getStringExtra("aidownload")?.let { name ->
             scope.launch {
                 try { checkDownload(activity, name, intent.getLongExtra("stopafter", 0L)) }
@@ -365,19 +334,6 @@ internal object TestHooks {
             intent.getStringExtra("hqinstall")?.let { installCutout(activity, File(it)) }
             app.absentmotion.ai.BestCutout.sideOverride = intent.getIntExtra("hqside", 0).takeIf { it > 0 }
             intent.getStringExtra("hqremove")?.let { checkBestCutout(activity, File(it), intent.getBooleanExtra("hqsmall", false)) }
-        }
-        intent.getStringExtra("exifcheck")?.let { path ->
-            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                val copy = File(activity.cacheDir, "exifcheck.jpg")
-                File(path).copyTo(copy, overwrite = true)
-                fun read() = androidx.exifinterface.media.ExifInterface(copy).let { e ->
-                    listOf(androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL, androidx.exifinterface.media.ExifInterface.TAG_DATETIME,
-                        androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME_ORIGINAL).joinToString(" | ") { e.getAttribute(it).toString() }
-                }
-                val before = read()
-                app.absentmotion.tools.freshDates(copy)
-                Log.i("AMTest", "exifcheck before=$before after=${read()} size=${copy.length()}")
-            }
         }
         intent.getStringExtra("batch")?.let { list ->
             scope.launch {

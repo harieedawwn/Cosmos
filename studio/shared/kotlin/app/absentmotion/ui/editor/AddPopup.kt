@@ -303,7 +303,6 @@ internal fun Modifier.scrollShade(back: Boolean, forward: Boolean, vertical: Boo
 internal fun ProjectToolsGrid(state: EditorState, modifier: Modifier) {
     val importLink = app.absentmotion.ui.home.LocalImportLink.current
     val tools = app.absentmotion.ui.home.projectTools(state.settings, importLink != null)
-    val userTools = app.absentmotion.ui.home.rememberUserTools().filter { "editor" in it.manifest.where && it.usable }
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     LazyVerticalGrid(GridCells.Adaptive(80.dp), modifier.clipToBounds().scrollShade(grid.canScrollBackward, grid.canScrollForward), grid) {
         items(tools, key = { it }) { id ->
@@ -315,16 +314,6 @@ internal fun ProjectToolsGrid(state: EditorState, modifier: Modifier) {
             ) {
                 Icon(tool.icon, null, Modifier.size(28.dp), tint = Am.OnDark)
                 Text(stringResource(tool.title), Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp), color = Am.OnDark, fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, maxLines = 3)
-            }
-        }
-        items(userTools, key = { app.absentmotion.ui.home.UserToolPrefix + it.key }) { tool ->
-            val press = remember { MutableInteractionSource() }
-            Column(
-                Modifier.fillMaxWidth().height(96.dp).pressScale(press, TilePress).clickable(press, LocalIndication.current) { state.openUserTool(tool.key, tool.manifest.panel) },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(remember(tool.hash) { app.absentmotion.ui.home.toolLogo(tool) } ?: app.absentmotion.ui.home.HomeIcons.ToolsTab, null, Modifier.size(28.dp), tint = Am.OnDark)
-                Text(tool.manifest.name, Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp), color = Am.OnDark, fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, maxLines = 3)
             }
         }
     }

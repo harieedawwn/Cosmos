@@ -171,11 +171,6 @@
             android:foregroundServiceType="dataSync|mediaProcessing" />
 
         <service
-            android:name=".export.DownloadService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-
-        <service
             android:name=".export.ImportService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
