@@ -61,6 +61,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosSide
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
 import java.util.Locale
 
 private val InactiveModeColor = Color(0xFF857D82)

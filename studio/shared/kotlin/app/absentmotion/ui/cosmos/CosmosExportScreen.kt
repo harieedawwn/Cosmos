@@ -65,6 +65,8 @@ import app.absentmotion.ui.home.DialogPill
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
+import app.absentmotion.ui.theme.cosmosScreenEnter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -263,7 +265,8 @@ internal fun CosmosExportContent(
     val backTop = maxOf(29.dp, statusTop + 2.dp)
     val previewTop = maxOf(84.dp, statusTop + 50.dp)
 
-    CosmosLightColumn(if (animate) Modifier.cosmosScreenEnter() else Modifier) {
+    val animEnabled = animate && cosmosAnimationsEnabled()
+    CosmosLightColumn(Modifier.cosmosScreenEnter(animEnabled)) {
         Box(Modifier.fillMaxSize()) {
             CosmosBackButton(
                 description = stringResource(R.string.home_back),
@@ -331,11 +334,22 @@ internal fun CosmosExportContent(
                                         Text(state.customSubtitle, color = light.soft, style = CosmosType.DetailNum)
                                     }
                                 }
-                                AnimatedVisibility(
-                                    visible = state.customOpen,
-                                    enter = expandVertically(CosmosMotion.silk(CosmosMotion.TrayOpenMs)) + fadeIn(CosmosMotion.silk(CosmosMotion.TrayContentMs)),
-                                    exit = shrinkVertically(CosmosMotion.silk(CosmosMotion.TrayCloseMs)) + fadeOut(CosmosMotion.silk(CosmosMotion.TrayCloseMs)),
-                                ) {
+                                if (animEnabled) {
+                                    AnimatedVisibility(
+                                        visible = state.customOpen,
+                                        enter = expandVertically(CosmosMotion.silk(CosmosMotion.TrayOpenMs)) + fadeIn(CosmosMotion.silk(CosmosMotion.TrayContentMs)),
+                                        exit = shrinkVertically(CosmosMotion.silk(CosmosMotion.TrayCloseMs)) + fadeOut(CosmosMotion.silk(CosmosMotion.TrayCloseMs)),
+                                    ) {
+                                        ExportCustomControls(
+                                            shortSide = state.selectedShortSide,
+                                            fps = state.fps,
+                                            quality = state.quality,
+                                            onShortSide = onChangeShortSide,
+                                            onFps = onChangeFps,
+                                            onQuality = onChangeQuality,
+                                        )
+                                    }
+                                } else if (state.customOpen) {
                                     ExportCustomControls(
                                         shortSide = state.selectedShortSide,
                                         fps = state.fps,

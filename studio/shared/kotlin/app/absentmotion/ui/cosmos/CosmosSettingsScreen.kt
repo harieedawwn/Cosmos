@@ -64,6 +64,8 @@ import app.absentmotion.ui.home.restoreBackup
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
+import app.absentmotion.ui.theme.cosmosScreenEnter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,9 +84,10 @@ fun CosmosSettingsScreen(
     settings: AppSettings,
     onRestored: () -> Unit,
     onClose: () -> Unit,
-    animate: Boolean = true,
+    animate: Boolean = cosmosAnimationsEnabled(),
 ) {
     val context = LocalContext.current
+    val animEnabled = animate && cosmosAnimationsEnabled()
     val scope = rememberCoroutineScope()
     val light = Am.CosmosLight
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -140,7 +143,7 @@ fun CosmosSettingsScreen(
     val version = appVersion().trim()
 
     CosmosLightBarsEffect()
-    CosmosLightColumn(if (animate) Modifier.cosmosScreenEnter() else Modifier) {
+    CosmosLightColumn(Modifier.cosmosScreenEnter(animEnabled)) {
         Box(Modifier.fillMaxSize()) {
             CosmosBackButton(
                 description = stringResource(R.string.home_back),
@@ -160,7 +163,7 @@ fun CosmosSettingsScreen(
 
                 SettingsRow(stringResource(R.string.settings_language), currentLang.nativeName) { showLanguage = true }
                 SettingsRow(stringResource(R.string.cosmos_preview), previewLabel) { showPreview = true }
-                SettingsToggleRow(stringResource(R.string.settings_vibration), settings.vibration) {
+                SettingsToggleRow(stringResource(R.string.settings_vibration), settings.vibration, animate = animEnabled) {
                     settings.vibration = !settings.vibration
                 }
 
@@ -271,7 +274,7 @@ fun CosmosSettingsScreen(
         }
 
         if (showAbout) {
-            CosmosAboutScreen { showAbout = false }
+            CosmosAboutScreen(animate = animEnabled) { showAbout = false }
         }
     }
 }
@@ -292,9 +295,14 @@ private fun SettingsRow(label: String, value: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+private fun SettingsToggleRow(label: String, checked: Boolean, animate: Boolean = true, onToggle: () -> Unit) {
     val light = Am.CosmosLight
-    val thumbX by animateDpAsState(if (checked) 21.dp else 3.dp, CosmosMotion.select(), label = "switch")
+    val targetX = if (checked) 21.dp else 3.dp
+    val thumbX by if (animate) {
+        animateDpAsState(targetX, CosmosMotion.select(), label = "switch")
+    } else {
+        remember(targetX) { mutableStateOf(targetX) }
+    }
     Row(
         Modifier
             .fillMaxWidth()

@@ -149,6 +149,7 @@ fun CosmosHomeScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val masks = rememberSilkPressMasks()
+    val animEnabled = animateSheets && app.absentmotion.ui.theme.cosmosAnimationsEnabled()
     var pressedSide by remember { mutableStateOf<CosmosSide?>(null) }
     val pressAlpha = remember { Animatable(0f) }
 
@@ -170,14 +171,17 @@ fun CosmosHomeScreen(
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(Unit) {
+                        .pointerInput(animEnabled) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val w = size.width.toFloat().coerceAtLeast(1f)
                                 val h = size.height.toFloat().coerceAtLeast(1f)
                                 val hit = SilkMask.sideAt(down.position.x / w, down.position.y / h) ?: return@awaitEachGesture
                                 pressedSide = hit
-                                scope.launch { pressAlpha.animateTo(1f, CosmosMotion.silkPress()) }
+                                scope.launch {
+                                    if (animEnabled) pressAlpha.animateTo(1f, CosmosMotion.silkPress())
+                                    else pressAlpha.snapTo(1f)
+                                }
                                 var stillInside = true
                                 var cancelled = false
                                 while (true) {
@@ -195,7 +199,8 @@ fun CosmosHomeScreen(
                                     }
                                 }
                                 scope.launch {
-                                    pressAlpha.animateTo(0f, CosmosMotion.silkPress())
+                                    if (animEnabled) pressAlpha.animateTo(0f, CosmosMotion.silkPress())
+                                    else pressAlpha.snapTo(0f)
                                     pressedSide = null
                                 }
                                 if (!cancelled && stillInside) {
@@ -214,7 +219,7 @@ fun CosmosHomeScreen(
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier
                             .fillMaxSize()
-                            .graphicsLayer { alpha = pressAlpha.value * 0.06f },
+                            .graphicsLayer { alpha = pressAlpha.value * CosmosMotion.SilkPressAlpha },
                     )
                 }
 
@@ -293,7 +298,7 @@ fun CosmosHomeScreen(
                         }
                     }
                 },
-                animate = animateSheets,
+                animate = animEnabled,
             )
         }
 
@@ -347,7 +352,7 @@ fun CosmosHomeScreen(
                 settings = settings,
                 onRestored = { version++ },
                 onClose = { showSettings = false },
-                animate = animateSheets,
+                animate = animEnabled,
             )
         }
     }

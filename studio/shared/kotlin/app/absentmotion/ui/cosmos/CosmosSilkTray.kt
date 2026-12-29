@@ -1,6 +1,5 @@
 package app.absentmotion.ui.cosmos
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -38,9 +37,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +50,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosSide
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -63,16 +61,6 @@ private val CosmosTrayRadius = 24.dp
 private const val TURN_ANGLE_RAD = Math.PI * 48.0 / 180.0
 private val EditToolLabelColor = Color(0xFFCFC6C9)
 private val EffectToolLabelColor = Color(0xFFCBCBE0)
-
-@Composable
-internal fun cosmosAnimationsEnabled(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-        }.getOrDefault(true)
-    }
-}
 
 /**
  * The dark two-sided silk tray at the bottom of the Cosmos editor (docs/DESIGN.md).

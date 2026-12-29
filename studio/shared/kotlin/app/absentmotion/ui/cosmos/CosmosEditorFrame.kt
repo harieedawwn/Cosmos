@@ -60,10 +60,10 @@ import app.absentmotion.ui.editor.liftsForKeyboard
 import app.absentmotion.ui.editor.stillLayer
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
+import app.absentmotion.ui.theme.CosmosPresence
 import app.absentmotion.ui.theme.CosmosSide
-import app.absentmotion.ui.theme.Presence
-import app.absentmotion.ui.theme.Swap
-import app.absentmotion.ui.theme.presence
+import app.absentmotion.ui.theme.CosmosSwap
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
 
 internal val CosmosEditorLowerSlot = 325.dp
 private val CosmosHeaderGapToPreview = 16.dp
@@ -151,8 +151,8 @@ internal fun CosmosEditorFrame(
                         Preview(state, Modifier.fillMaxSize(), previewBackground = ground)
                     }
                     (state.drawing as? PointMode)?.let { PointOverlay(state, it, Modifier.fillMaxSize()) }
-                    Presence(state.previewPanelOpen) {
-                        PreviewModePanel(state, Modifier.align(Alignment.CenterEnd).presence(slideX = 0.4f))
+                    CosmosPresence(state.previewPanelOpen, animate = animate) {
+                        PreviewModePanel(state, Modifier.align(Alignment.CenterEnd))
                     }
                     HistoryNotes(state, Modifier.align(Alignment.BottomCenter))
                     if (cosmos.panelOpen && side == CosmosSide.Effect) {
@@ -236,7 +236,7 @@ internal fun CosmosEditorFrame(
                         onEffectTool = { tool -> handleEffectTrayTool(state, cosmos, tool) },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     ) {
-                        CosmosTrayPanelContent(state, cosmos, addLibrary)
+                        CosmosTrayPanelContent(state, cosmos, addLibrary, animate = animate)
                     }
                 }
             }
@@ -251,13 +251,13 @@ internal fun CosmosEditorFrame(
                     onOpenParent = { cosmos.parentMenuOpen = true },
                 )
             }
-            Presence(cosmos.parentMenuOpen && state.selectedId != null) {
+            CosmosPresence(cosmos.parentMenuOpen && state.selectedId != null, animate = animate) {
                 app.absentmotion.ui.editor.ParentMenu(state) { cosmos.parentMenuOpen = false }
             }
-            Presence(cosmos.fullLayerMenuOpen && state.selectedId != null) {
+            CosmosPresence(cosmos.fullLayerMenuOpen && state.selectedId != null, animate = animate) {
                 LayerMenu(state) { cosmos.fullLayerMenuOpen = false }
             }
-            Presence(cosmos.projectSettingsOpen) {
+            CosmosPresence(cosmos.projectSettingsOpen, animate = animate) {
                 ProjectSettingsPopup(state) { cosmos.projectSettingsOpen = false }
             }
             cosmos.transitionCuts?.let { cuts ->
@@ -291,6 +291,7 @@ private fun CosmosTrayPanelContent(
     state: EditorState,
     cosmos: CosmosEditorState,
     addLibrary: AddLibrary,
+    animate: Boolean,
 ) {
     val closeSheet = { cosmos.editSheet = CosmosEditSheet.None; cosmos.transitionCut = null; cosmos.toolsSheetOpen = false }
     val key = when {
@@ -305,7 +306,7 @@ private fun CosmosTrayPanelContent(
         state.selectedId != null && state.panel != EditorPanel.Tools -> Triple(state.panel, cosmos.maskPanelOpen, cosmos.side)
         else -> "none"
     }
-    Swap(key, Modifier.fillMaxSize().stillLayer(state), rise = 0.dp) {
+    CosmosSwap(key, Modifier.fillMaxSize().stillLayer(state), animate = animate) {
         when {
             state.sourcePick != null -> SourcePickBar(state, Modifier.fillMaxWidth())
             state.drawing is app.absentmotion.editor.TrackMode -> {

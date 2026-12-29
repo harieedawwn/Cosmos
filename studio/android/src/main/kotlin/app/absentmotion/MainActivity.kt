@@ -110,7 +110,7 @@ import app.absentmotion.ui.home.UnsupportedPhone
 import app.absentmotion.ui.home.autoBackupIfDue
 import app.absentmotion.ui.home.VersionHistory
 import app.absentmotion.ui.theme.PressIndication
-import app.absentmotion.ui.theme.enterFade
+import app.absentmotion.ui.theme.cosmosScreenEnter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -121,8 +121,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import app.absentmotion.ui.editor.MediaPicks
 import app.absentmotion.ui.theme.Am
-import app.absentmotion.ui.theme.enterZoom
-import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.home.DialogPill
 import app.absentmotion.ui.home.HomeProjectFileTypes
 
@@ -259,7 +257,7 @@ class MainActivity : ComponentActivity() {
         importShared()
         if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) receiveAlightLink(intent)
         setContent {
-            app.absentmotion.ui.theme.ThemeFadeHost { app.absentmotion.ui.theme.UiFontHost(settings) {
+            app.absentmotion.ui.theme.UiFontHost(settings) {
             val open = editor
             val light = when {
                 open == null && editingTemplate == null && exportingFromList == null -> false
@@ -288,7 +286,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(screen) { CrashLogs.onScreen(screen) }
                 if (open == null) {
                     val returning = remember { cameFromEditor }
-                    Box(Modifier.fillMaxSize().then(if (returning) Modifier.enterFade() else Modifier)) {
+                    Box(Modifier.fillMaxSize().then(if (returning) Modifier.cosmosScreenEnter() else Modifier)) {
                         val config = LocalConfiguration.current
                         CompositionLocalProvider(LocalWide provides tabletEditor(config.smallestScreenWidthDp, config.screenWidthDp), LocalTablet provides isTablet(config.smallestScreenWidthDp)) {
                             CosmosHomeScreen(
@@ -309,7 +307,7 @@ class MainActivity : ComponentActivity() {
                         app.absentmotion.ui.export.PresetSharing.preset?.let { app.absentmotion.ui.export.PresetShareScreen(it, engine, settings) { app.absentmotion.ui.export.PresetSharing.preset = null } }
                     }
                 } else {
-                    Box(Modifier.fillMaxSize().enterZoom().editorDrop(open)) {
+                    Box(Modifier.fillMaxSize().cosmosScreenEnter().editorDrop(open)) {
                         val embed = EmbedRequest.templateId
                         if (embed != null) CompositionLocalProvider(LocalDensity provides dense) { TemplateEditor(embed, engine, settings, onClose = { endEmbed(open) }) { scene -> embedTemplate(open, scene) } }
                         else {
@@ -389,7 +387,7 @@ class MainActivity : ComponentActivity() {
                     SharedMediaDialog(sharedMedia, store, projectsChanged, { openShared(null) }, ::openShared) { sharedMedia = emptyList() }
                 }
             }
-        } }
+        }
         }
         Log.i("AMStart", "onCreate took ${SystemClock.elapsedRealtime() - started} ms")
         androidx.core.view.OneShotPreDrawListener.add(window.decorView) { Log.i("AMStart", "first frame after ${SystemClock.elapsedRealtime() - started} ms") }

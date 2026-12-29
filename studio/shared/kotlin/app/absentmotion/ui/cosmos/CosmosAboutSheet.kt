@@ -43,12 +43,17 @@ import app.absentmotion.ui.home.LICENCES_ASSET
 import app.absentmotion.ui.home.licenceParts
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
+import app.absentmotion.ui.theme.cosmosScreenEnter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Clean light About view preserving the required AbsentMotion attribution and licence viewer. */
 @Composable
-internal fun CosmosAboutScreen(onClose: () -> Unit) {
+internal fun CosmosAboutScreen(
+    animate: Boolean = cosmosAnimationsEnabled(),
+    onClose: () -> Unit,
+) {
     val light = Am.CosmosLight
     val version = appVersion().trim()
     var showLicences by remember { mutableStateOf(false) }
@@ -58,7 +63,7 @@ internal fun CosmosAboutScreen(onClose: () -> Unit) {
     BackHandler { if (showLicences) showLicences = false else onClose() }
 
     CosmosLightBarsEffect()
-    CosmosLightColumn(Modifier.cosmosScreenEnter()) {
+    CosmosLightColumn(Modifier.cosmosScreenEnter(animate)) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(backTop + 63.dp)) {
                 CosmosBackButton(

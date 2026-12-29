@@ -67,6 +67,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosSide
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -242,7 +243,7 @@ internal fun CosmosPetalMenu(
             opening.snapTo(0f)
             opening.animateTo(1f, tween(PETAL_TOTAL_OPEN_MS, easing = LinearEasing))
         } else if (drawn) {
-            opening.animateTo(0f, tween(90, easing = LinearEasing))
+            opening.animateTo(0f, CosmosMotion.silk(CosmosMotion.TrayCloseMs))
             drawn = false
         }
     }

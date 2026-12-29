@@ -44,6 +44,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosSide
 import app.absentmotion.ui.theme.CosmosType
+import app.absentmotion.ui.theme.cosmosAnimationsEnabled
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt

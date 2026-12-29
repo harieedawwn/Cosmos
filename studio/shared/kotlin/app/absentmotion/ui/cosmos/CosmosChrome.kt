@@ -1,6 +1,5 @@
 package app.absentmotion.ui.cosmos
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,8 +26,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.absentmotion.ui.theme.Am
-import app.absentmotion.ui.theme.CosmosMotion
 import app.absentmotion.ui.theme.CosmosType
 import java.util.Locale
 
@@ -61,19 +56,6 @@ internal fun CosmosLightColumn(
         ) {
             content(maxWidth)
         }
-    }
-}
-
-/** Fades a Cosmos screen in over 200 ms with a 12 dp rise (docs/DESIGN.md). */
-@Composable
-internal fun Modifier.cosmosScreenEnter(): Modifier {
-    val progress = remember { Animatable(0f) }
-    val risePx = with(LocalDensity.current) { 12.dp.toPx() }
-    LaunchedEffect(Unit) { progress.animateTo(1f, CosmosMotion.screenEnter()) }
-    return graphicsLayer {
-        val t = progress.value
-        alpha = t
-        translationY = (1f - t) * risePx
     }
 }
 
