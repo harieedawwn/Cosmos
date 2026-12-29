@@ -1,8 +1,11 @@
 package app.absentmotion.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -679,4 +682,203 @@ class ScreenPictures {
         app.absentmotion.editor.EditorPanel.Speed,
         layerXml = """<shape id="3" startTime="4000" endTime="12000" label="Clip" fillType="color" fillVideo="content://video/clip"/>""",
     )
+
+    // --- P25: 7 unified states ---
+    private fun renderState(name: String, state: app.absentmotion.ui.cosmos.CosmosNoticeState, dark: Boolean = false) {
+        val context = RuntimeEnvironment.getApplication()
+        val settings = AppSettings(context)
+        compose.setContent {
+            UiFontHost(settings) {
+                app.absentmotion.ui.cosmos.CosmosStateScreen(
+                    state = state,
+                    onAction = {},
+                    dark = dark,
+                    animate = false,
+                )
+            }
+        }
+        capture(name)
+    }
+
+    @Test fun stateNoPermission() = renderState("state_no_permission.png", app.absentmotion.ui.cosmos.CosmosNoticeState.NoVideosAllowed, dark = false)
+    @Test fun stateMissingVideo() = renderState("state_missing_video.png", app.absentmotion.ui.cosmos.CosmosNoticeState.VideoMissing, dark = true)
+    @Test fun stateUnreadable() = renderState("state_unreadable.png", app.absentmotion.ui.cosmos.CosmosNoticeState.UnreadableFile, dark = false)
+    @Test fun stateStorageFull() = renderState("state_storage_full.png", app.absentmotion.ui.cosmos.CosmosNoticeState.StorageFull, dark = false)
+    @Test fun stateSaveFailed() = renderState("state_save_failed.png", app.absentmotion.ui.cosmos.CosmosNoticeState.SaveFailed, dark = true)
+    @Test fun stateNoSound() = renderState("state_no_sound.png", app.absentmotion.ui.cosmos.CosmosNoticeState.NoSound, dark = true)
+    @Test fun stateDamaged() = renderState("state_damaged.png", app.absentmotion.ui.cosmos.CosmosNoticeState.ProjectDamaged, dark = false)
+
+    // --- P25: fontScale 1.3 at 360dp ---
+    @Test fun scale13Home() = renderHome(
+        "scale13_home.png",
+        listOf(Triple("Sáng nay", 1080 to 1920, 24_000), Triple("Hoa trắng", 1080 to 1530, 41_000)),
+        listOf("f3.jpg", "f2.jpg"),
+        fontScale = 1.3f,
+    )
+
+    @Test fun scale13Settings() {
+        val context = RuntimeEnvironment.getApplication()
+        val settings = AppSettings(context)
+        settings.vibration = true
+        settings.previewQuality = PreviewQuality.Auto
+        compose.setContent {
+            val base = LocalDensity.current
+            UiFontHost(settings) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 1.3f)) {
+                    CosmosSettingsScreen(settings = settings, onRestored = {}, onClose = {}, animate = false)
+                }
+            }
+        }
+        capture("scale13_settings.png")
+    }
+
+    @Test fun scale13Export() {
+        val context = RuntimeEnvironment.getApplication()
+        val settings = AppSettings(context)
+        val preview = loadMockBitmap("f3.jpg")
+        compose.setContent {
+            val base = LocalDensity.current
+            UiFontHost(settings) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 1.3f)) {
+                    CosmosExportContent(
+                        title = "Lưu video",
+                        preview = preview,
+                        previewWidthDp = 152f,
+                        previewHeightDp = 270f,
+                        isPackage = false,
+                        state = CosmosExportUiState.Idle(1080, 30, 0.5f, false, "36 MB, khoảng 40 giây", "135 MB, khoảng 3 phút", "36 MB"),
+                        onBack = {},
+                        animate = false,
+                    )
+                }
+            }
+        }
+        capture("scale13_export.png")
+    }
+
+    private fun renderScaledEditor(
+        name: String,
+        side: app.absentmotion.ui.theme.CosmosSide,
+        widthDp: Int,
+        heightDp: Int,
+        fontScale: Float,
+        panel: app.absentmotion.editor.EditorPanel? = null,
+        loadCatalog: Boolean = false,
+        bottomNavDp: Int = 0,
+    ) {
+        app.absentmotion.ui.cosmos.CosmosSideStore.clearMemoryForTest()
+        val context = RuntimeEnvironment.getApplication()
+        val root = File(context.filesDir, "sc-pic-${System.nanoTime()}").apply { mkdirs() }
+        val store = ProjectStore(root)
+        val recovery = app.absentmotion.library.Recovery(File(root, "recovery").apply { mkdirs() })
+        val id = "sc-${System.nanoTime()}"
+        val saver = app.absentmotion.library.ProjectSaver(id, store, recovery, failed = {}, executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor())
+        val settings = AppSettings(context)
+        val engine = app.absentmotion.engine.EngineThread(background = 0)
+        var loadedCatalog: app.absentmotion.effects.EffectCatalog? = null
+        if (loadCatalog) {
+            val effectsDir = studioDir().resolve("shared/assets/effects")
+            if (File(effectsDir, "index.json").isFile) {
+                loadedCatalog = app.absentmotion.effects.EffectCatalog.parse("en") { File(effectsDir, it).inputStream() }
+                    .withStatus { "ok" }
+            }
+        }
+        val scene = Scene.parse(
+            """
+            <scene title="Sáng nay" width="1080" height="1920" fps="30" totalTime="16000" bgcolor="#ff121113" mainTrack="true">
+              <shape id="1" startTime="0" endTime="5199" label="Hoa vàng" fillType="color"/>
+              <shape id="2" startTime="5200" endTime="10799" label="Hoa hồng" fillType="color"/>
+              <text id="3" startTime="4000" endTime="12000" label="Sáng nay"><transform><location value="540.0,960.0,0.0"><kf t="0.25" v="540.0,960.0,0.0"/><kf t="0.75" v="540.0,820.0,0.0"/></location></transform><content>Sáng nay</content></text>
+            </scene>
+            """.trimIndent(),
+        ).withTracksTimeline(side == app.absentmotion.ui.theme.CosmosSide.Edit)
+        val state = app.absentmotion.editor.EditorState(id, scene, store, engine, settings, saver, lookOnly = true)
+        state.frame = 240
+        state.timelineZoom = 32f
+        state.selectedId = 3L
+        if (panel != null) state.panel = panel
+        val cosmos = app.absentmotion.ui.cosmos.CosmosEditorState(state, context, initialSide = side)
+        val previewBmp = loadMockBitmap("f3.jpg")
+        compose.setContent {
+            val base = LocalDensity.current
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            UiFontHost(settings) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, fontScale),
+                    LocalWide provides false,
+                    LocalTablet provides false,
+                    app.absentmotion.ui.editor.LocalRail provides false,
+                    app.absentmotion.ui.editor.LocalEditorScope provides scope,
+                    app.absentmotion.ui.cosmos.LocalCosmosEffectCatalog provides loadedCatalog,
+                ) {
+                    Box(Modifier.size(widthDp.dp, heightDp.dp)) {
+                        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                app.absentmotion.ui.cosmos.CosmosEditorFrame(
+                                    state = state,
+                                    cosmos = cosmos,
+                                    addLibrary = app.absentmotion.ui.editor.AddLibrary(),
+                                    onExit = {},
+                                    animate = false,
+                                    previewSlot = {
+                                        if (previewBmp != null) {
+                                            androidx.compose.foundation.Image(
+                                                bitmap = previewBmp,
+                                                contentDescription = null,
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                            if (bottomNavDp > 0) {
+                                Box(Modifier.fillMaxWidth().height(bottomNavDp.dp).background(androidx.compose.ui.graphics.Color(0xFF121113)))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test fun scale13Edit() = renderScaledEditor("scale13_edit.png", app.absentmotion.ui.theme.CosmosSide.Edit, 360, 800, 1.3f)
+    @Test fun scale13FxPos() = renderScaledEditor("scale13_fx_pos.png", app.absentmotion.ui.theme.CosmosSide.Effect, 360, 800, 1.3f, panel = app.absentmotion.editor.EditorPanel.MoveTransform)
+    @Test fun scale13FxBrowser() = renderScaledEditor("scale13_fx_browser.png", app.absentmotion.ui.theme.CosmosSide.Effect, 360, 800, 1.3f, panel = app.absentmotion.editor.EditorPanel.Effects, loadCatalog = true)
+
+    // --- P25: small screen 320dp, 3-button nav, landscape ---
+    @Test @Config(sdk = [35], qualifiers = "vi-rVN-w320dp-h640dp-xhdpi")
+    fun smallHome320() = renderHome(
+        "small_home_320.png",
+        listOf(Triple("Sáng nay", 1080 to 1920, 24_000), Triple("Hoa trắng", 1080 to 1530, 41_000)),
+        listOf("f3.jpg", "f2.jpg"),
+        widthDp = 320,
+    )
+
+    @Test @Config(sdk = [35], qualifiers = "vi-rVN-w320dp-h640dp-xhdpi")
+    fun smallEdit320() = renderScaledEditor("small_edit_320.png", app.absentmotion.ui.theme.CosmosSide.Edit, 320, 640, 1.3f)
+
+    @Test @Config(sdk = [35], qualifiers = "vi-rVN-w320dp-h640dp-xhdpi")
+    fun smallSettings320() {
+        val context = RuntimeEnvironment.getApplication()
+        val settings = AppSettings(context)
+        compose.setContent {
+            val base = LocalDensity.current
+            UiFontHost(settings) {
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 1.3f)) {
+                    Box(Modifier.size(320.dp, 640.dp)) {
+                        CosmosSettingsScreen(settings = settings, onRestored = {}, onClose = {}, animate = false)
+                    }
+                }
+            }
+        }
+        capture("small_settings_320_13.png")
+    }
+
+    @Test @Config(sdk = [35], qualifiers = "vi-rVN-w360dp-h800dp-xhdpi")
+    fun editNav48() = renderScaledEditor("small_edit_nav48.png", app.absentmotion.ui.theme.CosmosSide.Edit, 360, 800, 1.0f, bottomNavDp = 48)
+
+    @Test @Config(sdk = [35], qualifiers = "vi-rVN-w800dp-h360dp-xhdpi")
+    fun landscapeEdit() = renderScaledEditor("landscape_edit.png", app.absentmotion.ui.theme.CosmosSide.Edit, 800, 360, 1.0f)
 }

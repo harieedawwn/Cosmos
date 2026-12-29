@@ -245,17 +245,20 @@ fun CosmosHomeScreen(
                     CosmosSettingsIcon(light.onSilk)
                 }
 
+                val extraScale = (androidx.compose.ui.platform.LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+                val fxShift = (extraScale * 22f).dp
+                val videoShift = (extraScale * 38f).dp
                 Text(
                     text = stringResource(R.string.cosmos_effect),
                     color = light.onSilk,
                     style = CosmosType.SilkLabel,
-                    modifier = Modifier.offset(x = (182f * s).dp, y = (166f * s).dp),
+                    modifier = Modifier.offset(x = (182f * s).dp - fxShift * 0.35f, y = (166f * s).dp - fxShift),
                 )
                 Text(
                     text = stringResource(R.string.cosmos_video),
                     color = light.onSilk,
                     style = CosmosType.SilkLabel,
-                    modifier = Modifier.offset(x = (22f * s).dp, y = (280f * s).dp),
+                    modifier = Modifier.offset(x = (22f * s).dp, y = (280f * s).dp - videoShift),
                 )
             }
 

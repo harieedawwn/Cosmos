@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -110,7 +111,7 @@ internal fun CosmosEditorHeader(
     val lineX by if (animate && settledOnce && activeMeasured) animateDpAsState(targetX, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "mode-line-x") else remember(targetX) { androidx.compose.runtime.mutableStateOf(targetX) }
     val lineW by if (animate && settledOnce && activeMeasured) animateDpAsState(targetW, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "mode-line-w") else remember(targetW) { androidx.compose.runtime.mutableStateOf(targetW) }
 
-    Box(modifier.fillMaxWidth().height(HeaderHeight)) {
+    Box(modifier.fillMaxWidth().heightIn(min = HeaderHeight)) {
         CosmosBackButton(
             description = stringResource(R.string.topbar_exit_to_project_list),
             onClick = onBack,
@@ -141,8 +142,8 @@ internal fun CosmosEditorHeader(
             if (editWidth > 0f || effectWidth > 0f) {
                 Canvas(
                     Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = lineX, y = 14.dp)
+                        .align(Alignment.BottomStart)
+                        .offset(x = lineX, y = (-5).dp)
                         .width(lineW)
                         .height(2.dp),
                 ) {
@@ -156,11 +157,11 @@ internal fun CosmosEditorHeader(
             Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 16.dp)
-                .height(30.dp)
+                .heightIn(min = 30.dp)
                 .clip(RoundedCornerShape(15.dp))
                 .background(ExportPillBg)
                 .clickable(exportSource, null, role = Role.Button, onClick = onExport)
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

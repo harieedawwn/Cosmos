@@ -2997,9 +2997,9 @@
     <string name="cosmos_shape_empty">Không có thông số</string>
     <string name="cosmos_shape_on">Bật</string>
     <string name="cosmos_shape_off">Tắt</string>
-    <string name="cosmos_state_no_permission">Chưa được phép xem video trên máy.</string>
+    <string name="cosmos_state_no_permission">Chưa được phép xem video.</string>
     <string name="cosmos_state_no_permission_action">Mở cài đặt</string>
-    <string name="cosmos_state_missing_video">Một video trong dự án không còn ở chỗ cũ.</string>
+    <string name="cosmos_state_missing_video">Thiếu một video trong dự án.</string>
     <string name="cosmos_state_missing_video_action">Chọn lại</string>
     <string name="cosmos_state_unreadable">Điện thoại không đọc được tệp này.</string>
     <string name="cosmos_state_unreadable_action">Chọn tệp khác</string>

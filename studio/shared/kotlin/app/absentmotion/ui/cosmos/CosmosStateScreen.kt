@@ -93,7 +93,10 @@ internal fun CosmosStateScreen(
             side = side,
             secondaryLabel = secondaryLabel,
             onSecondary = onSecondary,
-            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 34.dp),
+            modifier = Modifier
+                .widthIn(max = 360.dp)
+                .fillMaxWidth()
+                .padding(start = 28.dp, end = 28.dp, bottom = 34.dp),
         )
     }
 }

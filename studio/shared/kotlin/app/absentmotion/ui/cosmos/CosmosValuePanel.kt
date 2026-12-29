@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -335,13 +337,13 @@ internal fun CosmosFocusedKeyframeBar(
             .padding(horizontal = 34.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        androidx.compose.foundation.layout.Row(
             Modifier
                 .fillMaxWidth()
                 .height(30.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
                 .background(palette.titleBar),
-            contentAlignment = Alignment.CenterStart,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label,
@@ -349,15 +351,16 @@ internal fun CosmosFocusedKeyframeBar(
                 style = CosmosType.Detail.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 10.dp),
+                modifier = Modifier.padding(start = 10.dp, end = 8.dp).widthIn(max = 104.dp),
             )
+            Box(Modifier.weight(1f).fillMaxHeight())
         }
         Canvas(Modifier.fillMaxWidth().height(30.dp)) {
             val playU = ((state.sampleMs - layer.startTime).toFloat() / spanMs).coerceIn(0f, 1f)
             val half = 5.dp.toPx()
             val cy = size.height / 2f
-            val usableW = (size.width - 28.dp.toPx()).coerceAtLeast(1f)
-            val startX = 14.dp.toPx()
+            val startX = 112.dp.toPx().coerceAtMost(size.width * 0.45f)
+            val usableW = (size.width - startX - 14.dp.toPx()).coerceAtLeast(1f)
             keys.forEach { kf ->
                 val x = startX + kf.t.coerceIn(0f, 1f) * usableW
                 val diamond = Path().apply {

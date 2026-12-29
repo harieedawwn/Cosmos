@@ -104,6 +104,37 @@ def main() -> int:
     if len(p24b_group) > 1:
         save_row_sheet(p24b_group, pictures_dir / "sheet_p24_b.png", target_h=800)
 
+    p25_states_group = [
+        ("ref: settings", crop_ref_panel(ref, 5)),
+        *[(n.replace(".png", ""), by_name[n]) for n in (
+            "state_no_permission.png", "state_missing_video.png", "state_unreadable.png",
+            "state_storage_full.png", "state_save_failed.png", "state_no_sound.png", "state_damaged.png",
+        ) if n in by_name],
+    ]
+    if len(p25_states_group) > 1:
+        save_row_sheet(p25_states_group, pictures_dir / "sheet_p25_states.png", target_h=800)
+
+    p25_scale_group = [
+        ("ref: home", crop_ref_panel(ref, 0)),
+        ("ref: edit", crop_ref_panel(ref, 1)),
+        *[(n.replace(".png", ""), by_name[n]) for n in (
+            "scale13_home.png", "scale13_settings.png", "scale13_export.png",
+            "scale13_edit.png", "scale13_fx_pos.png", "scale13_fx_browser.png",
+        ) if n in by_name],
+    ]
+    if len(p25_scale_group) > 2:
+        save_row_sheet(p25_scale_group, pictures_dir / "sheet_p25_scale.png", target_h=800)
+
+    p25_small_group = [
+        ("ref: edit", crop_ref_panel(ref, 1)),
+        *[(n.replace(".png", ""), by_name[n]) for n in (
+            "small_home_320.png", "home_320_13.png", "small_edit_320.png",
+            "small_settings_320_13.png", "small_edit_nav48.png", "landscape_edit.png",
+        ) if n in by_name],
+    ]
+    if len(p25_small_group) > 1:
+        save_row_sheet(p25_small_group, pictures_dir / "sheet_p25_small.png", target_h=800)
+
     # Full overview sheet.png combining reference strip above and rendered panels below
     ref_h = 560
     row_h = 640

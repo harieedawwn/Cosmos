@@ -258,17 +258,17 @@ private fun EditTrayTools(onClick: (EditTrayTool) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = 4.dp)
             .padding(top = 14.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.Top,
     ) {
-        TrayToolItem(CosmosToolIcon.Cut, stringResource(R.string.cosmos_tool_cut), EditToolLabelColor, Modifier.weight(1f)) { onClick(EditTrayTool.Cut) }
-        TrayToolItem(CosmosToolIcon.Sound, stringResource(R.string.cosmos_tool_sound), EditToolLabelColor, Modifier.weight(1f)) { onClick(EditTrayTool.Sound) }
-        TrayToolItem(CosmosToolIcon.Text, stringResource(R.string.cosmos_tool_text), EditToolLabelColor, Modifier.weight(1f)) { onClick(EditTrayTool.Text) }
-        TrayToolItem(CosmosToolIcon.Layer, stringResource(R.string.cosmos_tool_layer), EditToolLabelColor, Modifier.weight(1f)) { onClick(EditTrayTool.Layer) }
-        TrayToolItem(CosmosToolIcon.Color, stringResource(R.string.cosmos_tool_color), EditToolLabelColor, Modifier.weight(1f)) { onClick(EditTrayTool.Color) }
-        TrayToolItem(CosmosToolIcon.Transition, stringResource(R.string.cosmos_tool_transition), EditToolLabelColor, Modifier.weight(1f)) { onClick(EditTrayTool.Transition) }
+        TrayToolItem(CosmosToolIcon.Cut, stringResource(R.string.cosmos_tool_cut), EditToolLabelColor, Modifier.weight(0.84f)) { onClick(EditTrayTool.Cut) }
+        TrayToolItem(CosmosToolIcon.Sound, stringResource(R.string.cosmos_tool_sound), EditToolLabelColor, Modifier.weight(1.06f)) { onClick(EditTrayTool.Sound) }
+        TrayToolItem(CosmosToolIcon.Text, stringResource(R.string.cosmos_tool_text), EditToolLabelColor, Modifier.weight(0.84f)) { onClick(EditTrayTool.Text) }
+        TrayToolItem(CosmosToolIcon.Layer, stringResource(R.string.cosmos_tool_layer), EditToolLabelColor, Modifier.weight(0.84f)) { onClick(EditTrayTool.Layer) }
+        TrayToolItem(CosmosToolIcon.Color, stringResource(R.string.cosmos_tool_color), EditToolLabelColor, Modifier.weight(0.88f)) { onClick(EditTrayTool.Color) }
+        TrayToolItem(CosmosToolIcon.Transition, stringResource(R.string.cosmos_tool_transition), EditToolLabelColor, Modifier.weight(1.36f)) { onClick(EditTrayTool.Transition) }
     }
 }
 
@@ -277,16 +277,16 @@ private fun EffectTrayTools(onClick: (EffectTrayTool) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 6.dp)
+            .padding(horizontal = 4.dp)
             .padding(top = 14.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.Top,
     ) {
-        TrayToolItem(CosmosToolIcon.Motion, stringResource(R.string.cosmos_tool_motion), EffectToolLabelColor, Modifier.weight(1.38f)) { onClick(EffectTrayTool.Motion) }
+        TrayToolItem(CosmosToolIcon.Motion, stringResource(R.string.cosmos_tool_motion), EffectToolLabelColor, Modifier.weight(1.52f)) { onClick(EffectTrayTool.Motion) }
         TrayToolItem(CosmosToolIcon.Shape, stringResource(R.string.cosmos_tool_shape), EffectToolLabelColor, Modifier.weight(0.92f)) { onClick(EffectTrayTool.Shape) }
-        TrayToolItem(CosmosToolIcon.Mask, stringResource(R.string.cosmos_tool_mask), EffectToolLabelColor, Modifier.weight(0.90f)) { onClick(EffectTrayTool.Mask) }
-        TrayToolItem(CosmosToolIcon.Blend, stringResource(R.string.cosmos_tool_blend), EffectToolLabelColor, Modifier.weight(0.90f)) { onClick(EffectTrayTool.Blend) }
-        TrayToolItem(CosmosToolIcon.Effect, stringResource(R.string.cosmos_tool_effect), EffectToolLabelColor, Modifier.weight(0.90f)) { onClick(EffectTrayTool.Effect) }
+        TrayToolItem(CosmosToolIcon.Mask, stringResource(R.string.cosmos_tool_mask), EffectToolLabelColor, Modifier.weight(0.88f)) { onClick(EffectTrayTool.Mask) }
+        TrayToolItem(CosmosToolIcon.Blend, stringResource(R.string.cosmos_tool_blend), EffectToolLabelColor, Modifier.weight(0.88f)) { onClick(EffectTrayTool.Blend) }
+        TrayToolItem(CosmosToolIcon.Effect, stringResource(R.string.cosmos_tool_effect), EffectToolLabelColor, Modifier.weight(0.88f)) { onClick(EffectTrayTool.Effect) }
     }
 }
 

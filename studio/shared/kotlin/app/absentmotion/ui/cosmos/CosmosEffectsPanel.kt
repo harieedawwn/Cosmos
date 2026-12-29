@@ -232,7 +232,7 @@ private fun StillEffectTile(
     }
     Column(
         Modifier
-            .width(86.dp)
+            .width(92.dp)
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -254,7 +254,8 @@ private fun StillEffectTile(
             definition.name,
             color = palette.text,
             style = CosmosType.Tool,
-            maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
