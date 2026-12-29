@@ -1,4 +1,4 @@
-Status: CLAIMED 2026-12-29T10:37Z
+Status: DONE
 Needs: P22
 Touches: studio/shared/kotlin/app/absentmotion/ui/**, studio/shared/kotlin/app/absentmotion/editor/MainTrack.kt, studio/shared/kotlin/app/absentmotion/model/Scene.kt, studio/shared/kotlin/app/absentmotion/model/TimelineTracks.kt, studio/shared/res/**
 Model: Antigravity · Gemini Neon · high — behaviour across the model, gestures and panels
@@ -20,12 +20,18 @@ Someone who has never seen Cosmos cuts five clips, adds music and a title, and s
 - Several videos picked at once land one after another in the order they were tapped.
 
 ## Done when
-- [ ] tests for `MainTrack`: insert, delete, trim both ends, move over two neighbours, a title above travels, a scene without the field, 200 random edits leave no gap and no overlap, undo returns the same scene
-- [ ] tests by touches: split, petal, reorder, ruler slow and fast
-- [ ] pictures: tools for a chosen clip, petals near both edges, colour, volume, speed; passes 2 and 3 written down
-- [ ] the APK is on GitHub
+- [x] tests for `MainTrack`: insert, delete, trim both ends, move over two neighbours, a title above travels, a scene without the field, 200 random edits leave no gap and no overlap, undo returns the same scene
+- [x] tests by touches: split, petal, reorder, ruler slow and fast
+- [x] pictures: tools for a chosen clip, petals near both edges, colour, volume, speed; passes 2 and 3 written down
+- [x] the APK is on GitHub
 
 ## Not now
 - panels of Effect
 
 ## Log
+- Added optional `mainTrack` field on `Scene`, `mainTrackRow()` on `TimelineTracks`, and pure magnetic `editor/MainTrack.kt` (`insert`, `delete`, `trimStart`, `trimEnd`, `move`, `split`, `closeGaps`, `cutOnBeats`, `previewOffsetsMs`).
+- Added `CosmosValueControl` (gain-curve ruler from `old/.../pad/PadMotion.kt`), `CosmosPetals` (6-petal menu from `old/.../petal/PetalGeometry.kt` in Cosmos silk colours, fixed order, TalkBack list), `CosmosColorEffects` + `CosmosColorPanel` (`Chỉnh`/`HSL`/`Curves`/`LUT`/`Tự động` backed by `absent.coloradjust`/`temperature`/`hsl`/`levels`), `CosmosVolumePanel`, `CosmosSpeedPanel`, `CosmosTransitionPanel`, `CosmosBeatCutPanel`, and `CosmosEditToolRows`.
+- Wired Edit main-track drag-reorder preview, live ripple trim, empty-tap deselect, and petal long-press in `Timeline*`; `MediaPicks.addEach` checks both `tracksTimeline` and `mainTrack` so multi-video picks stay sequential.
+- Assumed `Curves` maps to neutral-init `absent.levels` (`Đen`/`Giữa`/`Trắng`) and `LUT` applies tagged `absent.coloradjust`/`temperature` presets because the engine has no spline-curve or `.cube` shader (C++/engine untouched).
+- Added `MainTrackTest`, `CosmosEditTouchTest`, and P23 screenshots in `ScreenPictures` + `sheet_p23.png` (`pictures.py`). Fixed peeking Play triangle, Cut row 3 clipping (`Thêm` moved to header), ruler edge fade, transition tick scale, word centering, and petal stroke in passes 2–3 (`docs/notes/P23.md`).
+- Full unit tests pass; could not test real audio beat extraction, video preview shader output, or hardware haptics on JVM.

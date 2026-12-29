@@ -1,5 +1,11 @@
 # Có gì mới
 
+## 0.2.4
+- Bên Edit có main track tự đóng khe hở (`MainTrack`): chèn, xóa, cắt biên trái/phải và kéo đổi chỗ đều dồn các clip sau và mang theo chữ/lớp phía trên, mỗi thao tác đúng một bước Hoàn tác.
+- Kéo giữ clip trên main track để đổi chỗ (clip sau tự trượt nhường chỗ), hoặc chạm giữ thả ra để mở hoa 6 cánh cố định: Tách · Tốc độ · Tách tiếng · Tách nền · Xóa · Mở Effect.
+- Hàng công cụ phụ mới cho `Cắt`, `Tiếng`, `Chữ`, `Chuyển` (`Mờ dần`, `Qua màn đen` trước, còn lại trong `Thêm`) và bảng `Màu`, `Âm lượng`, `Tốc độ` theo mẫu tối giản với thước vạch chậm mịn – nhanh thô (chạm số để gõ, chạm đúp để đặt lại).
+- Thêm `Cắt nhịp` (mỗi 1, 2, 4 hoặc 8 nhịp theo nhạc đang có) và xếp nhiều video chọn cùng lúc nối tiếp đúng thứ tự chạm.
+
 ## 0.2.3
 - Mở dự án vào thẳng khung dựng phim Cosmos: tiêu đề Edit / Effect có vạch trượt màu cam / tím và nút Xuất trắng; thanh thời gian mới gọn (giờ bên trái, nút Phát ở giữa, Hoàn tác / Làm lại bên phải).
 - Timeline phẳng bỏ kẻ sọc, bỏ cột mắt và nút + tròn góc dưới phải; bên Edit hiện main track cao 50dp, chữ #FFD9B0 và thanh âm teal #12312F; bên Effect chạm vào tên layer để ẩn/hiện, khóa hoặc đổi thứ tự.
