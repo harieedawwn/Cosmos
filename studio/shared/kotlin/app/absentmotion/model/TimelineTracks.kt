@@ -7,6 +7,9 @@ val Scene.tracksTimeline: Boolean get() = node[STYLE] == TRACKS
 
 fun Scene.withTracksTimeline(on: Boolean): Scene = if (on == tracksTimeline) this else Scene(node.with(STYLE, if (on) TRACKS else null))
 
+internal val Layer.isMainTrackCandidate: Boolean
+    get() = kind != "audio" && kind != "text" && kind != "camera" && kind != "light" && kind != "nullobj" && node["clippingMask"] != "true"
+
 internal class Track(val layers: List<Layer>) {
     val from = IntArray(layers.size) { layers[it].startTime }
     val to = IntArray(layers.size) { layers[it].endTime }
@@ -38,6 +41,14 @@ internal class TimelineTracks private constructor(val rows: List<Track>, val pic
     private val rowById = HashMap<Long, Int>().also { map -> rows.forEachIndexed { row, track -> track.layers.forEach { map[it.id] = row } } }
 
     fun rowOf(id: Long): Int? = rowById[id]
+
+    /** Index of the lowest non-audio picture row containing main-track clips (video/image/shape). */
+    fun mainTrackRow(): Int? {
+        if (pictures <= 0) return null
+        return (pictures - 1 downTo 0).firstOrNull { row ->
+            rows[row].layers.any { it.isMainTrackCandidate }
+        }
+    }
 
     fun section(row: Int): IntRange = if (row < pictures) 0 until pictures else pictures until rows.size
 

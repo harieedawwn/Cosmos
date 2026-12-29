@@ -20,6 +20,7 @@ value class Scene(val node: XmlNode) {
     val totalTime: Int get() = node["totalTime"]?.toIntOrNull() ?: 0
     val depthOrder: Boolean get() = node["depthOrder"] == "true"
     val pieceOrder: Boolean get() = node["depthSort"] == "piece"
+    val mainTrack: Boolean get() = node["mainTrack"] == "true"
 
     val isElement: Boolean get() = node["type"] == "element"
 
@@ -125,6 +126,7 @@ value class Scene(val node: XmlNode) {
     fun withTitle(title: String) = Scene(node.with("title", title))
     fun withDepthOrder(on: Boolean) = Scene(node.with("depthOrder", on.toString()))
     fun withPieceOrder(on: Boolean) = Scene(node.with("depthSort", if (on) "piece" else null))
+    fun withMainTrack(on: Boolean) = if (on == mainTrack) this else Scene(node.with("mainTrack", if (on) "true" else null))
     fun mixing(layer: Layer): Boolean = depthOrder && pieceOrder && layer.mixesPieces
     fun withMixing(id: Long, on: Boolean): Scene =
         (if (on) withDepthOrder(true).withPieceOrder(true) else this).update(id) { it.withMixPieces(on) }
