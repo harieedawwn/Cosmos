@@ -322,7 +322,7 @@ internal fun CosmosRulerControl(
 }
 
 @Composable
-private fun CosmosNumberEntryDialog(
+internal fun CosmosNumberEntryDialog(
     title: String,
     initial: String,
     side: CosmosSide,
