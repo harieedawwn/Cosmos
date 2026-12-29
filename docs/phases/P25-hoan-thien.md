@@ -1,4 +1,4 @@
-Status: TODO
+Status: CLAIMED 2026-12-29T12:12Z
 Needs: P24
 Touches: studio/shared/kotlin/app/absentmotion/ui/**, studio/shared/res/**, studio/android/src/main/**
 Model: Antigravity · Gemini Neon · high — the last tenth
