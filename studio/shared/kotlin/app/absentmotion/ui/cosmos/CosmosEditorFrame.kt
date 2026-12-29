@@ -105,7 +105,7 @@ internal fun CosmosEditorFrame(
     val keyboard = with(density) {
         (WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0).toDp()
     }
-    val headerTop = maxOf(34.dp, statusTop + 4.dp)
+    val baseHeaderTop = maxOf(34.dp, statusTop + 4.dp)
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val aiScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -125,6 +125,7 @@ internal fun CosmosEditorFrame(
                 .displayCutoutPadding(),
         ) {
             val available = maxHeight - navBottom
+            val headerTop = if (available < 440.dp) maxOf(12.dp, statusTop + 4.dp) else baseHeaderTop
             val lowerSlot = cosmosLowerSlotHeight(available, headerTop)
             val effectiveLower = if (lifts && keyboard > 0.dp) maxOf(lowerSlot, keyboard) else lowerSlot
 
@@ -282,7 +283,11 @@ internal fun CosmosEditorFrame(
 
 internal fun cosmosLowerSlotHeight(available: Dp, headerTop: Dp): Dp {
     val headerBottom = headerTop + 34.dp + CosmosHeaderGapToPreview
-    val maxLower = (available - headerBottom - CosmosMinPreviewHeight).coerceAtLeast(CosmosMinLowerSlot)
+    val contentHeight = (available - headerBottom).coerceAtLeast(0.dp)
+    if (contentHeight < 420.dp) {
+        return (contentHeight * 0.56f).coerceIn(148.dp, CosmosEditorLowerSlot)
+    }
+    val maxLower = (contentHeight - CosmosMinPreviewHeight).coerceAtLeast(CosmosMinLowerSlot)
     return minOf(CosmosEditorLowerSlot, maxLower)
 }
 

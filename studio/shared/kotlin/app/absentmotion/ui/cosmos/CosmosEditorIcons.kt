@@ -21,24 +21,24 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun CosmosPlayGlyph(playing: Boolean, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(24.dp, 26.dp)) {
+    Canvas(modifier.size(22.dp)) {
         val sx = size.width / 24f
-        val sy = size.height / 26f
+        val sy = size.height / 24f
         if (playing) {
             val w = 4.6f * sx
-            val h = 16.5f * sy
+            val h = 15.5f * sy
             val y = (size.height - h) / 2f
             drawRoundRect(color, Offset(5.5f * sx, y), Size(w, h), CornerRadius(1.5f * sx))
             drawRoundRect(color, Offset(13.9f * sx, y), Size(w, h), CornerRadius(1.5f * sx))
         } else {
             val path = Path().apply {
-                moveTo(5f * sx, 3.5f * sy)
-                lineTo(20f * sx, 13f * sy)
-                lineTo(5f * sx, 22.5f * sy)
+                moveTo(5.5f * sx, 3.5f * sy)
+                lineTo(19.5f * sx, 12f * sy)
+                lineTo(5.5f * sx, 20.5f * sy)
                 close()
             }
             drawPath(path, color)
-            drawPath(path, color, style = Stroke(2f * sx, join = StrokeJoin.Round))
+            drawPath(path, color, style = Stroke(1.6.dp.toPx(), join = StrokeJoin.Round))
         }
     }
 }

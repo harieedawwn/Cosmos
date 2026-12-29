@@ -264,18 +264,18 @@ internal fun KeyframeDiamondIcon(
 
 @Composable
 private fun KeyframeChevron(next: Boolean, color: Color) {
-    Canvas(Modifier.size(14.dp)) {
-        val u = size.minDimension / 16f
+    Canvas(Modifier.size(22.dp)) {
+        val u = size.minDimension / 24f
         val stroke = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val p = Path().apply {
             if (next) {
-                moveTo(6f * u, 3.5f * u)
-                lineTo(10.5f * u, 8f * u)
-                lineTo(6f * u, 12.5f * u)
+                moveTo(10f * u, 7.5f * u)
+                lineTo(14.5f * u, 12f * u)
+                lineTo(10f * u, 16.5f * u)
             } else {
-                moveTo(10f * u, 3.5f * u)
-                lineTo(5.5f * u, 8f * u)
-                lineTo(10f * u, 12.5f * u)
+                moveTo(14f * u, 7.5f * u)
+                lineTo(9.5f * u, 12f * u)
+                lineTo(14f * u, 16.5f * u)
             }
         }
         drawPath(p, color, style = stroke)
@@ -348,7 +348,8 @@ internal fun CosmosFocusedKeyframeBar(
                 color = palette.onTitleBar,
                 style = CosmosType.Detail.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
-                modifier = Modifier.padding(start = 10.dp),
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 10.dp),
             )
         }
         Canvas(Modifier.fillMaxWidth().height(30.dp)) {
