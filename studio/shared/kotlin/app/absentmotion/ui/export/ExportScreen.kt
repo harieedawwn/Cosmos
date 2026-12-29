@@ -376,7 +376,7 @@ internal fun ExportScreen(fullScene: Scene, frame: Int, engine: EngineThread, ap
             app.absentmotion.ui.editor.panels.NativeOverlayLayer {
                 Box(Modifier.fillMaxSize().presenceScrim(background).pointerInput(Unit) {}, contentAlignment = Alignment.Center) {
                     if (shown is Phase.Running) RunningPanel(shown, heat, note) { shown.job.cancel() }
-                    else if (shown is Phase.Done) DoneScreen(shown.kind, shown.result, { phase = Phase.Idle }, staged = shown.staged != null, saving = saving, saved = shown.saved, onSave = { saveStaged(shown) }) { share(context, shown) }
+                    else if (shown is Phase.Done) Unit
                 }
             }
         }
@@ -1303,7 +1303,7 @@ private fun DeskExport(
                                 }
                                 Spacer(Modifier.height(24.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    DeskButton(stringResource(shareLabel(phase.kind)), false, onShare)
+                                    DeskButton(stringResource(R.string.cosmos_send), false, onShare)
                                     DeskButton(stringResource(R.string.ok), true, onDone)
                                 }
                             }
@@ -1468,7 +1468,7 @@ private fun SaveInField(settings: app.absentmotion.library.AppSettings) {
 @Composable
 internal fun PresetShareScreen(preset: app.absentmotion.library.SavedPreset, engine: EngineThread, settings: app.absentmotion.library.AppSettings, onClose: () -> Unit) {
     val shared = rememberPresetShare(preset, onClose)
-    shared?.let { (scene, share) -> ExportScreen(scene, 0, engine, settings, fromProjectList = true, preset = share, onClose = onClose) }
+    shared?.let { (scene, _) -> app.absentmotion.ui.cosmos.CosmosExportScreen(scene, 0, engine, settings, fromProjectList = true, initialKind = ExportKind.Package, onClose = onClose) }
 }
 
 @Composable

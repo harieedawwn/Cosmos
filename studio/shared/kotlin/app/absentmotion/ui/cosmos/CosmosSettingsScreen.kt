@@ -139,6 +139,7 @@ fun CosmosSettingsScreen(
     val backupLabel = formatBackupDate(settings.lastAutoBackup)
     val version = appVersion().trim()
 
+    CosmosLightBarsEffect()
     CosmosLightColumn(if (animate) Modifier.cosmosScreenEnter() else Modifier) {
         Box(Modifier.fillMaxSize()) {
             CosmosBackButton(

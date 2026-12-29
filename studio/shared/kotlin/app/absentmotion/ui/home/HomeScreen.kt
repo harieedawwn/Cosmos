@@ -200,209 +200,7 @@ internal class HomeList(val shown: List<ProjectInfo>, val folders: List<ListRow.
 
 private class OpenMenu(val id: String, val bounds: Rect)
 
-@Composable
-fun HomeScreen(
-    store: ProjectStore,
-    settings: AppSettings,
-    onOpen: (String) -> Unit,
-    onExport: (String) -> Unit = {},
-    imported: List<ImportReport> = emptyList(),
-    onImportShown: () -> Unit = {},
-    onImportFile: (Uri) -> Unit = {},
-    onHomeImport: suspend (List<Uri>, Boolean) -> List<UiText> = { uris, _ -> uris.forEach(onImportFile); emptyList() },
-    onTemplate: (String) -> Unit = {},
-    onTemplateProject: (app.absentmotion.model.Scene) -> Unit = {},
-    onHistory: (ProjectInfo) -> Unit = {},
-    onCollect: (String) -> Unit = {},
-    changes: Int = 0,
-    engine: (() -> app.absentmotion.engine.EngineThread)? = null,
-    onImportLink: (() -> Unit)? = null,
-    dropEnabled: Boolean = true,
-) {
-    var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
-    var loaded by remember { mutableStateOf(false) }
-    var version by remember { mutableIntStateOf(0) }
-    var tab by rememberSaveable { mutableIntStateOf(lastTab) }
-    var page by rememberSaveable { mutableIntStateOf(lastPage) }
-    var customizingTools by remember { mutableStateOf(false) }
-    var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var deletingMany by remember { mutableStateOf<List<ProjectInfo>?>(null) }
-    val folders = store.folders
-    val asks = remember { FolderAsks() }
-    val openFolder = folders.opened(tab == 1)
-    LaunchedEffect(page, tab, openFolder?.id) { chosen = emptySet() }
-    DisposableEffect(Unit) { onDispose { lastTab = tab; lastPage = page } }
-    var creating by remember { mutableStateOf(false) }
-    var opening by remember { mutableIntStateOf(0) }
-    var initialElement by remember { mutableStateOf(false) }
-    val newProject = { initialElement = newProjectIsAsset(page, tab); opening++; creating = true }
-    var duplicating by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf<String?>(null) }
-    val query = app.absentmotion.ui.editor.debounced(search.orEmpty())
-    val drawer = rememberDrawerState(DrawerValue.Closed)
-    var settingsOpen by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val wide = LocalWide.current || LocalTablet.current
 
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    val replayed = remember { booleanArrayOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
-    val projectStamp = remember { longArrayOf(store.folderStamp()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (replayed[0]) replayed[0] = false
-        else {
-            val now = store.folderStamp()
-            if (now != projectStamp[0]) { projectStamp[0] = now; version++ }
-        }
-    }
-    app.absentmotion.platform.BackHandler(openFolder != null && page == 0) { folders.open = null }
-    app.absentmotion.platform.BackHandler(search != null) { search = null }
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { store.purgeTrash(context.getExternalFilesDir(null)?.resolve("ai")) } } }
-    var showTrash by remember { mutableStateOf(false) }
-    val hasTrash by androidx.compose.runtime.produceState(false, version, changes) { value = withContext(Dispatchers.IO) { store.hasTrash } }
-    if (showTrash) RecentlyDeletedDialog(store, { showTrash = false }) { version++ }
-    LaunchedEffect(version, changes) { projects = withContext(Dispatchers.IO) { store.list(includeDamaged = true) }; projectStamp[0] = store.folderStamp(); loaded = true }
-    val list = remember(projects, tab, query, folders.all, openFolder) { homeList(projects, tab == 1, query, folders.all, openFolder) }
-    val shown = list.shown
-    LaunchedEffect(shown) { if (chosen.isNotEmpty()) chosen = chosen.filterTo(LinkedHashSet()) { id -> shown.any { it.id == id } } }
-    app.absentmotion.platform.BackHandler(chosen.isNotEmpty()) { chosen = emptySet() }
-    fun duplicate(ids: List<String>) {
-        if (duplicating || ids.isEmpty()) return
-        duplicating = true
-        app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.home_duplicating), app.absentmotion.platform.Toast.LENGTH_SHORT).show()
-        scope.launch { try {
-            val failed = withContext(Dispatchers.IO) { ids.count { id -> runCatching { store.duplicate(id) }.onFailure { app.absentmotion.platform.Log.w("AMStore", "cannot duplicate $id", it) }.isFailure } }
-            if (failed > 0) app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.home_create_project_failed), app.absentmotion.platform.Toast.LENGTH_LONG).show()
-            version++
-        } finally { duplicating = false } }
-    }
-    fun delete(ids: Set<String>) {
-        projects = projects.filter { it.id !in ids }
-        scope.launch { discard(context, store, ids); version++ }
-    }
-    val pills = remember { HomeImportPills() }
-    var pickerAssets by rememberSaveable { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        val assets = pickerAssets
-        if (uris.isNotEmpty()) {
-            folders.open = null
-            scope.launch { pills.receive(uris, assets, onHomeImport) }
-        }
-    }
-    val toReport = imported.filter { it.sections.isNotEmpty() }
-    LaunchedEffect(imported) {
-        if (imported.isEmpty()) return@LaunchedEffect
-        folders.open = null
-        tab = if (imported.all { it.element }) 1 else 0
-        if (page != 2) page = if (imported.all { it.template }) 1 else 0
-        version++
-        if (toReport.isEmpty()) onImportShown()
-    }
-
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
-    val picked = shown.filter { it.id in chosen }
-    val hasFolders = page == 0 && tab < 2 && folders.all.any { it.assets == (tab == 1) }
-    val movePill = page == 0 && tab < 2 && chosen.isNotEmpty()
-    val goTab = { it: Int -> tab = it; folders.open = null }
-    ModalNavigationDrawer(
-        drawerContent = { SettingsDrawer(settings, drawer) { scope.launch { drawer.close() }; settingsOpen = true } },
-        drawerState = drawer,
-        scrimColor = Color.Black.copy(alpha = 0.94f),
-        gesturesEnabled = drawer.isOpen || page != 3 && !creating && !settingsOpen,
-    ) {
-        Box(Modifier.fillMaxSize().background(Am.HomeBg).startHalfSwipes(rtl)) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar))) {
-                if (chosen.isNotEmpty() && page == 0) SelectionBar(
-                    picked.size, picked.size == 1, picked.none { it.damaged },
-                    onClose = { chosen = emptySet() },
-                    onSelectAll = { chosen = shown.mapTo(LinkedHashSet()) { it.id } },
-                    onExport = { picked.singleOrNull()?.let { chosen = emptySet(); onExport(it.id) } },
-                    onDuplicate = { val ids = picked.map { it.id }; chosen = emptySet(); duplicate(ids) },
-                    onDelete = { deletingMany = picked },
-                ) else TopBar(onMenu = { scope.launch { drawer.open() } }, onSettings = { settingsOpen = true }, search, page, { search = it }, settings, onCustomizeTools = { customizingTools = true })
-                val fill = Modifier.weight(1f)
-                if (page == 2) ToolsTab(fill, store, settings, customizingTools, { customizingTools = it }, onImportLink = { onImportLink?.invoke() }) { id -> version++; onOpen(id) }
-                else if (page == 1) TemplatesTab(version + changes, onTemplate, onTemplateProject, fill, query, engine)
-                else if (tab == 2) Column(fill) {
-                    Spacer(Modifier.height(if (wide) 8.dp else 24.dp))
-                    Chips(tab, goTab, wide, onImportLink)
-                    TemplatesTab(version + changes, onTemplate, onTemplateProject, Modifier.weight(1f), query, engine, presetsOnly = true)
-                } else {
-                    val assets = tab == 1
-                    val drop = homeFileDropArea(dropEnabled && !drawer.isOpen && !settingsOpen && !creating && deletingMany == null && toReport.isEmpty()) {
-                        folders.open = null
-                        pills.receive(it, assets, onHomeImport)
-                    }
-                    ProjectsPane(
-                        fill.then(drop), list, folders, asks, openFolder, { id -> if (id != null) search = null; folders.open = id }, loaded, tab, goTab, settings, version + changes, onOpen, onExport, query,
-                        onUpload = { pickerAssets = assets; picker.launch(HomeProjectFileTypes) },
-                        onImportLink = onImportLink,
-                        onDuplicate = { id -> duplicate(listOf(id)) },
-                        onDelete = { id -> delete(setOf(id)) },
-                        onHistory = onHistory,
-                        onCollect = onCollect,
-                        wide = wide,
-                        usedBy = store::linkedBy,
-                        chosen = chosen,
-                        onChosen = { chosen = it },
-                        onRecentlyDeleted = { showTrash = true },
-                        hasTrash = hasTrash,
-                        below = if (hasFolders || movePill) 72.dp else 28.dp,
-                    )
-                }
-                Spacer(Modifier.height(if (HomeChrome.systemBar) navInset + 72.dp else BarHeight + navInset))
-            }
-            val goPage = { it: Int -> page = it; folders.open = null; if (it >= 2) search = null; if (it != 2) customizingTools = false }
-            val covered = settingsOpen || creating || drawer.isOpen || drawer.targetValue == DrawerValue.Open || chosen.isNotEmpty() || deletingMany != null || toReport.isNotEmpty() || customizingTools || asks.busy
-            DisposableEffect(covered) { HomeChrome.covered = covered; onDispose { HomeChrome.covered = false } }
-            LaunchedEffect(HomeChrome.newAsked) { if (HomeChrome.newAsked) { HomeChrome.newAsked = false; newProject() } }
-            LaunchedEffect(HomeChrome.settingsAsked) {
-                if (HomeChrome.settingsAsked) {
-                    HomeChrome.settingsAsked = false
-                    creating = false
-                    settingsOpen = true
-                }
-            }
-            if (HomeChrome.systemBar) {
-                LaunchedEffect(HomeChrome.page) { HomeChrome.page.takeIf { it >= 0 && it != page }?.let(goPage) }
-                LaunchedEffect(page) { HomeChrome.onPage?.invoke(page) }
-            } else BottomBar(onNew = newProject, page, goPage, Modifier.align(Alignment.BottomCenter), navInset, wide, settings.vibration)
-            val aboveBar = if (HomeChrome.systemBar) navInset + 80.dp else BarHeight + PlusOverhang + navInset + 8.dp
-            HomeImportPillHost(pills, Modifier.align(Alignment.BottomCenter).padding(bottom = if (movePill) aboveBar + 56.dp else aboveBar))
-            Presence(movePill) { MovePill(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = aboveBar)) { asks.moving = picked.takeIf { it.isNotEmpty() } } }
-            FolderDialogs(folders, asks) { chosen = emptySet() }
-            deletingMany?.let { targets ->
-                val elements = targets.all { it.isElement }
-                val users by produceState(emptyList<String>(), targets) { value = withContext(Dispatchers.IO) { store.linkedBy(targets.filter { it.isElement }.map { it.id }).toList() } }
-                AppDialog(
-                    onDismissRequest = { deletingMany = null },
-                    title = { Text(pluralStringResource(if (elements) R.plurals.home_delete_assets_title else R.plurals.home_delete_projects_title, targets.size, targets.size), color = Am.Navy) },
-                    text = { Text(deleteNote(users), color = Am.Navy) },
-                    dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false) { deletingMany = null } },
-                    confirmButton = { DialogPill(stringResource(R.string.delete)) { deletingMany = null; chosen = emptySet(); delete(targets.mapTo(HashSet()) { it.id }) } },
-                    containerColor = Am.Card,
-                )
-            }
-            if (toReport.isNotEmpty()) ImportDialog(toReport, onDismiss = onImportShown, onOpen = { onImportShown(); toReport.first().let { if (it.template) onTemplate(it.id) else onOpen(it.id) } })
-            Presence(creating) {
-                NewProjectSheet(
-                    store, settings, projects.map { it.title }, initialElement, opening, onClose = { creating = false },
-                    onOpen = { id -> lastScroll.fill(0); version++; onOpen(id) },
-                )
-            }
-            if (drawer.isOpen || drawer.targetValue == DrawerValue.Open || drawer.isAnimationRunning) Box(Modifier.fillMaxSize().pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false).consume()
-                    val up = waitForUpOrCancellation()
-                    up?.consume()
-                    if (up != null) scope.launch { drawer.close() }
-                }
-            })
-            Presence(settingsOpen) { SettingsPage(settings, onRestored = { version++ }) { settingsOpen = false } }
-        }
-    }
-}
 
 private fun Modifier.startHalfSwipes(rtl: Boolean): Modifier = pointerInput(rtl) {
     awaitEachGesture {
@@ -677,7 +475,7 @@ private fun ProjectsPane(
             if (loaded && inside != null && rows.isEmpty()) EmptyFolder(Modifier.weight(1f).fillMaxWidth()) { onFolder(null) }
             if (rows.isNotEmpty()) {
                 val shade = Am.HomeBg
-                if (wide) ProjectGrid(rows, gridState, shade, below, card, folderCard, cards) else LazyColumn(
+                if (wide) Unit else LazyColumn(
                     Modifier.fillMaxSize().scrollShade(listState.canScrollBackward, listState.canScrollForward, depth = 36.dp, color = shade), listState,
                     contentPadding = if (low) PaddingValues(bottom = below) else PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = below),
                 ) {
@@ -1143,7 +941,6 @@ private fun EmptyState(element: Boolean, onRecentlyDeleted: (() -> Unit)?) {
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                EmptyProjectsArt()
                 Spacer(Modifier.height(18.dp))
                 Text(stringResource(R.string.home_empty_projects), color = Am.Navy, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(stringResource(R.string.home_empty_projects_body), Modifier.padding(top = 6.dp).widthIn(max = 320.dp), color = Am.HomeMid, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)

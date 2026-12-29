@@ -57,6 +57,7 @@ internal fun CosmosAboutScreen(onClose: () -> Unit) {
 
     BackHandler { if (showLicences) showLicences = false else onClose() }
 
+    CosmosLightBarsEffect()
     CosmosLightColumn(Modifier.cosmosScreenEnter()) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(backTop + 63.dp)) {

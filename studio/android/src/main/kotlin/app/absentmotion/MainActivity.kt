@@ -88,9 +88,11 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.ShapeCatalog
 import app.absentmotion.ui.editor.effects.AddedEffectDialogs
 import app.absentmotion.ui.editor.effects.AddedEffectImport
+import app.absentmotion.export.ExportKind
+import app.absentmotion.model.withTracksTimeline
+import app.absentmotion.ui.cosmos.CosmosExportScreen
+import app.absentmotion.ui.cosmos.CosmosHomeScreen
 import app.absentmotion.ui.editor.EditorScreen
-import app.absentmotion.ui.export.ExportScreen
-import app.absentmotion.ui.home.HomeScreen
 import app.absentmotion.i18n.Ltr
 import app.absentmotion.i18n.UiText
 import app.absentmotion.i18n.inAppLanguage
@@ -146,7 +148,7 @@ class MainActivity : ComponentActivity() {
     private val crashProject = { editor?.project }
     private var closingEditor = false
     private var cameFromEditor = false
-    private var exportingFromList by mutableStateOf<Scene?>(null)
+    private var exportingFromList by mutableStateOf<Pair<Scene, ExportKind>?>(null)
     private var imported by mutableStateOf<List<ImportReport>>(emptyList())
     private var sharedMedia by mutableStateOf<List<SharedMedia>>(emptyList())
     private var editingTemplate by mutableStateOf<String?>(null)
@@ -253,14 +255,19 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { androidx.compose.runtime.snapshotFlow { settings.openGl }.drop(1).collect { engine.restart() } }
         engine.fonts?.let { fonts -> lifecycleScope.launch { fonts.revision.collect { settings.uiFont?.takeIf { FontName.parse(it).source == "imported" && fonts.localFile(it) == null }?.let { settings.uiFont = null } } } }
         lifecycleScope.launch { engineWorks() }
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Am.HomeBg.toArgb()))
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Am.CosmosLight.ground.toArgb()))
         importShared()
         if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) receiveAlightLink(intent)
         setContent {
             app.absentmotion.ui.theme.ThemeFadeHost { app.absentmotion.ui.theme.UiFontHost(settings) {
             val open = editor
-            val light = if ((open == null || open.toolOpen != 0) && editingTemplate == null) Am.homeIsLight else Am.editorIsLight
-            val homeBg = Am.HomeBg
+            val light = when {
+                open == null && editingTemplate == null && exportingFromList == null -> false
+                open == null && exportingFromList != null -> true
+                open == null || open.toolOpen != 0 -> Am.homeIsLight
+                else -> Am.editorIsLight
+            }
+            val homeBg = Am.CosmosLight.ground
             LaunchedEffect(homeBg) { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(homeBg.toArgb())) }
             LaunchedEffect(light) { SystemBars.screen(this@MainActivity, light) }
             LaunchedEffect(settings.allowLandscape) { followScreenSize(resources.configuration) }
@@ -284,20 +291,21 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().then(if (returning) Modifier.enterFade() else Modifier)) {
                         val config = LocalConfiguration.current
                         CompositionLocalProvider(LocalWide provides tabletEditor(config.smallestScreenWidthDp, config.screenWidthDp), LocalTablet provides isTablet(config.smallestScreenWidthDp)) {
-                            HomeScreen(
-                                store, settings, onOpen = ::open, onExport = ::exportFromList,
-                                imported = if (projectLinkInput == null) imported else emptyList(), onImportShown = { imported = emptyList() },
-                                onImportFile = { importUris(listOf(it)) }, onHomeImport = ::importHomeFiles,
-                                onTemplate = ::openTemplate, onTemplateProject = ::projectFromTemplate,
-                                onHistory = { historyFor = Triple(it.id, it.title, it.damaged) }, onCollect = ::collectMedia, changes = projectsChanged, engine = { engine },
-                                onImportLink = { if (!opening && !openingProject) projectLinkInput = "" },
-                                dropEnabled = projectLinkInput == null && editingTemplate == null && exportingFromList == null && !opening,
+                            CosmosHomeScreen(
+                                store = store,
+                                settings = settings,
+                                onOpen = ::open,
+                                onNewEditFromMedia = ::createEditFromMedia,
+                                onExportFile = { id -> exportFromList(id, ExportKind.Package) },
+                                changes = projectsChanged,
                             )
                         }
                         editingTemplate?.let { id ->
                             CompositionLocalProvider(LocalDensity provides dense) { TemplateEditor(id, engine, settings, onClose = { editingTemplate = null }, onContinue = ::projectFromTemplate) }
                         }
-                        exportingFromList?.let { ExportScreen(it, 0, engine, settings, fromProjectList = true) { exportingFromList = null } }
+                        exportingFromList?.let { (scene, kind) ->
+                            CosmosExportScreen(scene, 0, engine, settings, fromProjectList = true, initialKind = kind) { exportingFromList = null }
+                        }
                         app.absentmotion.ui.export.PresetSharing.preset?.let { app.absentmotion.ui.export.PresetShareScreen(it, engine, settings) { app.absentmotion.ui.export.PresetSharing.preset = null } }
                     }
                 } else {
@@ -310,7 +318,7 @@ class MainActivity : ComponentActivity() {
                                 key(open) { Ltr { CompositionLocalProvider(app.absentmotion.ui.home.LocalImportLink provides { if (!opening && !openingProject) projectLinkInput = "" }) { EditorScreen(open, onExit = ::closeEditor) } } }
                             }
                         }
-                        if (open.exportOpen) ExportScreen(open.exportScene, open.exportFrame, engine, settings, fromProjectList = false, group = open.inGroup) { open.exportOpen = false }
+                        if (open.exportOpen) CosmosExportScreen(open.exportScene, open.exportFrame, engine, settings, fromProjectList = false, initialKind = ExportKind.Video) { open.exportOpen = false }
                     }
                 }
                 if ((opening || openingProject) && !addedEffects.handlingProject) OpeningOverlay { openJob?.cancel() }
@@ -725,10 +733,58 @@ class MainActivity : ComponentActivity() {
         return scene
     }
 
-    private fun exportFromList(id: String) {
+    private fun exportFromList(id: String, kind: ExportKind = ExportKind.Video) {
         if (opening || openingProject) return
         openingProject = true
-        openJob = lifecycleScope.launch { try { if (engineWorks()) exportingFromList = loadInBackground(id) } finally { openingProject = false } }
+        openJob = lifecycleScope.launch {
+            try {
+                if (engineWorks()) loadInBackground(id)?.let { exportingFromList = it to kind }
+            } finally {
+                openingProject = false
+            }
+        }
+    }
+
+    private fun createEditFromMedia(uris: List<Uri>) {
+        if (uris.isEmpty() || opening || openingProject) return
+        openingProject = true
+        openJob = lifecycleScope.launch {
+            try {
+                val items = withContext(Dispatchers.IO) { uris.mapNotNull { readSharedMedia(it) } }
+                if (items.isEmpty()) {
+                    Toast.makeText(this@MainActivity, getString(R.string.cosmos_unreadable_video), Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val first = items.firstOrNull { it.kind == SharedMediaKind.Video }
+                    ?: items.firstOrNull { it.kind != SharedMediaKind.Sound }
+                    ?: items.first()
+                val title = first.name.substringBeforeLast('.').take(60).ifBlank { "Video" }
+                val scene = withContext(Dispatchers.IO) {
+                    val base = if (first.kind == SharedMediaKind.Sound || first.mime.equals("image/svg+xml", ignoreCase = true)) {
+                        app.absentmotion.ui.home.Form(settings.newProject, emptyList(), app.absentmotion.ui.home.DefaultNames(this@MainActivity), false).apply { name = title }.scene()
+                    } else {
+                        val visual = if (first.kind == SharedMediaKind.Video) {
+                            app.absentmotion.media.videoDeclaration(this@MainActivity, first.uri, first.mime)
+                        } else {
+                            app.absentmotion.media.imageDeclaration(this@MainActivity, first.uri)
+                        }
+                        if (visual == null || (first.kind == SharedMediaKind.Video && visual.duration <= 0)) return@withContext null
+                        app.absentmotion.ui.home.mediaProject(title, visual)
+                    }
+                    base.withTracksTimeline(true)
+                }
+                if (scene == null) {
+                    Toast.makeText(this@MainActivity, getString(R.string.cosmos_unreadable_video), Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val id = withContext(Dispatchers.IO) { store.create(scene) }
+                projectsChanged++
+                val state = openNow(id) ?: return@launch
+                queueSharedMedia(state.projectId, items)
+            } finally {
+                openingProject = false
+            }
+        }
     }
 
     private fun open(id: String) {

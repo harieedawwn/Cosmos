@@ -180,3 +180,15 @@ internal fun projectCardWidthDp(width: Int, height: Int): Float {
     if (width <= 0 || height <= 0) return 148f
     return (210f * width / height).coerceIn(118f, 200f)
 }
+
+/** Forces dark status bar icons over #FDF8F3 cream screens and restores prior state on exit. */
+@Composable
+internal fun CosmosLightBarsEffect() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val activity = view.context as? androidx.activity.ComponentActivity
+        val before = app.absentmotion.platform.SystemBars.cover
+        activity?.let { app.absentmotion.platform.SystemBars.cover(it, true) }
+        onDispose { activity?.let { app.absentmotion.platform.SystemBars.cover(it, before) } }
+    }
+}

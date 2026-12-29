@@ -56,7 +56,6 @@ import app.absentmotion.i18n.text
 import app.absentmotion.library.AppSettings
 import app.absentmotion.model.Scene
 import app.absentmotion.platform.BackHandler
-import app.absentmotion.platform.ExportBars
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.shareExport
 import app.absentmotion.ui.AppDialog
@@ -120,7 +119,13 @@ internal fun CosmosExportScreen(
     }
 
     val phase = ui.phase
-    ExportBars(dark = false, running = phase is Phase.Running)
+    val view = androidx.compose.ui.platform.LocalView.current
+    val running = phase is Phase.Running
+    CosmosLightBarsEffect()
+    androidx.compose.runtime.DisposableEffect(running) {
+        view.keepScreenOn = running
+        onDispose { view.keepScreenOn = false }
+    }
 
     LaunchedEffect(phase) {
         if (phase is Phase.Done && phase.staged != null && !phase.saved && !ui.saving) {
