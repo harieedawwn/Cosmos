@@ -624,6 +624,12 @@ object Am {
         onInk = Color(0xFFFDF8F3),
     )
 
+    val CosmosPetalEdit = Color(0xFF2B201C)
+    val CosmosPetalEffect = Color(0xFF262744)
+    val CosmosPetalScrim = Color(0x9E000000)
+    val CosmosRulerTickEdit = Color(0xFFCBBDB5)
+    val CosmosRulerTickEffect = Color(0xFFB4B3CE)
+
     fun side(side: CosmosSide): SidePalette = if (side == CosmosSide.Effect) CosmosEffect else CosmosEdit
 }
 
