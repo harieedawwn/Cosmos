@@ -92,6 +92,30 @@ object Motion {
     fun <T> fast() = tween<T>(FastMs, easing = EaseOut)
 }
 
+/** Cosmos silk motion constants (docs/DESIGN.md): heavy, smooth, never bounces. */
+object CosmosMotion {
+    val SilkEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    const val ModeTurnMs = 260
+    const val ModeLineMs = 200
+    const val TrayOpenMs = 220
+    const val TrayContentDelayMs = 100
+    const val TrayContentMs = 120
+    const val TrayCloseMs = 160
+    const val ScreenEnterMs = 200
+    const val ScreenExitMs = 160
+    const val SilkPressMs = 80
+    const val SelectMs = 120
+    const val PetalStaggerMs = 15
+    const val PetalOpenMs = 180
+
+    fun <T> silk(durationMs: Int = ScreenEnterMs) = tween<T>(durationMs, easing = SilkEasing)
+    fun <T> screenEnter() = tween<T>(ScreenEnterMs, easing = SilkEasing)
+    fun <T> screenExit() = tween<T>(ScreenExitMs, easing = SilkEasing)
+    fun <T> silkPress() = tween<T>(SilkPressMs, easing = SilkEasing)
+    fun <T> select() = tween<T>(SelectMs, easing = SilkEasing)
+}
+
 @Composable
 fun animatedColor(target: Color): Color = animateColorAsState(target, Motion.fast(), label = "tint").value
 

@@ -575,4 +575,87 @@ object Am {
     val SelectionBorder: Color get() = palette.SelectionBorder ?: palette.Accent
     val SelectionHandle: Color get() = palette.SelectionHandle ?: palette.OnDark
     val KeyDiamond: Color get() = palette.KeyDiamond ?: Color.White
+
+    /** Cosmos two-sided silk palettes (docs/DESIGN.md). */
+    val CosmosEdit = SidePalette(
+        ground = Color(0xFF121113),
+        trayTint = Color(0xFF1E1410),
+        text = Color(0xFFF4F1F2),
+        second = Color(0xFFA3968F),
+        off = Color(0x59F4F1F2),
+        accent = Color(0xFFFF8A2B),
+        accentSoft = Color(0xFFFFB06A),
+        titleBar = Color(0xFFFFD9B0),
+        onTitleBar = Color(0xFF2A0F00),
+        soundBar = Color(0xFF12312F),
+        soundWave = Color(0xFF5FD0C2),
+        keyframe = Color(0xFFFFFFFF),
+        keyframeEdge = Color(0xFF14142C),
+        padBg = Color(0x99000000),
+    )
+
+    val CosmosEffect = SidePalette(
+        ground = Color(0xFF0E0E15),
+        trayTint = Color(0xFF151424),
+        text = Color(0xFFF4F1F2),
+        second = Color(0xFF9C9BBB),
+        off = Color(0x59F4F1F2),
+        accent = Color(0xFF7F8BFF),
+        accentSoft = Color(0xFFB5BCFF),
+        titleBar = Color(0xFFD7DCFF),
+        onTitleBar = Color(0xFF14142C),
+        soundBar = Color(0xFF12312F),
+        soundWave = Color(0xFF5FD0C2),
+        keyframe = Color(0xFFFFFFFF),
+        keyframeEdge = Color(0xFF14142C),
+        padBg = Color(0x99090912),
+    )
+
+    val CosmosLight = LightPalette(
+        ground = Color(0xFFFDF8F3),
+        ink = Color(0xFF251A21),
+        soft = Color(0xFF75646D),
+        link = Color(0xFFC2500B),
+        line = Color(0xFFE9DFD8),
+        switchOff = Color(0xFFD6CCC4),
+        thumbEmpty = Color(0xFFEDE6DF),
+        silkPress = Color(0x0F000000),
+        onSilk = Color(0xFFFFFFFF),
+        onInk = Color(0xFFFDF8F3),
+    )
+
+    fun side(side: CosmosSide): SidePalette = if (side == CosmosSide.Effect) CosmosEffect else CosmosEdit
 }
+
+enum class CosmosSide { Edit, Effect }
+
+data class SidePalette(
+    val ground: Color,
+    val trayTint: Color,
+    val text: Color,
+    val second: Color,
+    val off: Color,
+    val accent: Color,
+    val accentSoft: Color,
+    val titleBar: Color,
+    val onTitleBar: Color,
+    val soundBar: Color,
+    val soundWave: Color,
+    val keyframe: Color,
+    val keyframeEdge: Color,
+    val padBg: Color,
+)
+
+data class LightPalette(
+    val ground: Color,
+    val ink: Color,
+    val soft: Color,
+    val link: Color,
+    val line: Color,
+    val switchOff: Color,
+    val thumbEmpty: Color,
+    val silkPress: Color,
+    val onSilk: Color,
+    val onInk: Color,
+)
+
