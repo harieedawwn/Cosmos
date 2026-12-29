@@ -1,5 +1,11 @@
 # Có gì mới
 
+## 0.2.6
+- Đồng bộ toàn bộ chuyển động theo đúng bảng lụa (`Motion.kt`): bỏ phóng to khi mở màn, bỏ đổi màu theme cũ, giữ tôn trọng tùy chọn tắt ảnh động của máy.
+- Thêm màn khởi động nền kem kèm hoa Cosmos; chuyển nền cửa sổ sang tối khi mở khung dựng để hết nháy trắng; tách tương phản thanh trạng thái và thanh điều hướng cho cả cử chỉ lẫn 3 nút.
+- Gom đủ 7 trạng thái (chưa có quyền xem video, thiếu video, tệp không đọc được, đầy bộ nhớ, lưu lỗi, chưa có tiếng, dự án hỏng) về một kiểu tối giản: 1 biểu tượng, 1 câu ngắn, 1 nút giúp ích; hiện lại dự án hỏng trên trang chủ để khôi phục.
+- Rà soát toàn bộ chữ Việt/Anh (bù 13 chuỗi thiếu bên Việt, xóa 29 chuỗi/số nhiều không dùng, tránh trùng nghĩa) và tinh chỉnh bố cục cỡ chữ lớn `1.3`, màn nhỏ `320dp`, xoay ngang (hết cắt `"Chuyển"`, `"Gaussian Blur"`, hết đè kim cương lên tên layer).
+
 ## 0.2.5
 - Toàn bộ panel bên Edit và Effect gom về một khuôn `ValuePanel` duy nhất (tab chữ, `< ◇ >` keyframe bên phải, vùng chỉnh cố định và dấu tích luôn nằm cùng một chỗ).
 - `Chuyển động` có `Vị trí`, `Xoay`, `Cỡ`, `Mờ` với pad đen mờ 60% chỉ còn đúng 1 chấm trắng (kéo nhạy theo tốc độ ngón, thả tay tự về giữa), thanh keyframe `#D7DCFF` phía trên khay lụa tím và dải 4 đường cong (chạm lại đường cong đang chọn để kéo tay cầm Bézier ngay tại chỗ).
