@@ -2826,6 +2826,7 @@
     <plurals name="effects_will_be_added">
         <item quantity="other">%1$s hiệu ứng sẽ được thêm</item>
     </plurals>
+    <string name="cosmos_name">Cosmos</string>
     <string name="cosmos_video">Cosmos\nVideo</string>
     <string name="cosmos_effect">Cosmos\nEffect</string>
     <string name="cosmos_projects">Dự án</string>
