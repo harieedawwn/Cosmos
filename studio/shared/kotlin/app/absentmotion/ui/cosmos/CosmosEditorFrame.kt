@@ -140,6 +140,7 @@ internal fun CosmosEditorFrame(
                         state.exportOpen = true
                     },
                     modifier = Modifier.stillLayer(state),
+                    animate = animate,
                 )
                 Spacer(Modifier.height(CosmosHeaderGapToPreview))
 
@@ -154,6 +155,13 @@ internal fun CosmosEditorFrame(
                         PreviewModePanel(state, Modifier.align(Alignment.CenterEnd).presence(slideX = 0.4f))
                     }
                     HistoryNotes(state, Modifier.align(Alignment.BottomCenter))
+                    if (cosmos.panelOpen && side == CosmosSide.Effect) {
+                        CosmosFocusedKeyframeBar(
+                            state = state,
+                            side = side,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                        )
+                    }
                 }
 
                 // Fixed lower dock holding Transport + Timeline beneath the growing silk tray.

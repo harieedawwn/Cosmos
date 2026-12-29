@@ -54,7 +54,7 @@ import kotlin.math.roundToInt
 
 private enum class BorderShadowTab { Stroke, Border, Shadow }
 
-private val WidthAxis = CosmosPadAxis(range = 0f..100f, default = 4f, unit = 0.5f, snaps = listOf(0f, 4f, 10f), step = 0.5f, unitsPerTick = 2f)
+private val WidthAxis = CosmosPadAxis(range = 0f..100f, default = 4f, unit = 0.5f, snaps = listOf(0f, 4f, 10f), step = 0.5f, unitsPerTick = 1f)
 private val ShadowAlphaAxis = CosmosPadAxis(range = 0f..100f, default = 100f, unit = 1f, snaps = listOf(0f, 50f, 100f), step = 1f, unitsPerTick = 5f)
 private val ShadowOffsetAxis = CosmosPadAxis(range = -200f..200f, default = 3f, unit = 1f, snaps = listOf(0f), step = 1f, unitsPerTick = 5f)
 

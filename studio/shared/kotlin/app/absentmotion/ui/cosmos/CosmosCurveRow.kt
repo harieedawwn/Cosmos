@@ -62,7 +62,7 @@ internal val CosmosCurvePresets: List<Pair<Int, Easing>> = listOf(
 )
 
 internal fun cosmosCurvePresetIndex(easing: Easing?): Int {
-    if (easing == null) return -1
+    if (easing == null || easing.isLinear) return -1
     val base = easing.copy(prefixes = emptyList())
     val exact = CosmosCurvePresets.indexOfFirst { (_, preset) -> EasingCatalog.matches(preset, base) }
     if (exact >= 0) return exact
@@ -75,10 +75,10 @@ internal fun cosmosCurvePresetIndex(easing: Easing?): Int {
                 x1 > 0.2f && x2 < 0.8f -> 0
                 x1 > 0.2f -> 2
                 x2 < 0.8f -> 3
-                else -> 0
+                else -> -1
             }
         }
-        else -> 0
+        else -> -1
     }
 }
 
@@ -102,7 +102,7 @@ internal fun CosmosCurveStrip(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
-            .height(38.dp)
+            .height(36.dp)
             .alpha(if (enabled) 1f else 0.35f),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -114,7 +114,7 @@ internal fun CosmosCurveStrip(
             Box(
                 Modifier
                     .weight(1f)
-                    .height(38.dp)
+                    .height(36.dp)
                     .clickable(source, null, enabled = enabled, role = Role.Button) {
                         if (active) onToggleHandles() else onPick(idx, preset)
                     }
@@ -137,7 +137,7 @@ internal fun CosmosCurveStrip(
 
 @Composable
 private fun CosmosCurveGlyph(index: Int, color: Color, strokeWidth: Dp) {
-    Canvas(Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 14.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 18.dp)) {
         val w = size.width
         val h = size.height
         val yLo = h * 0.85f
@@ -168,6 +168,25 @@ private fun CosmosCurveGlyph(index: Int, color: Color, strokeWidth: Dp) {
 
 private val HandleBoxShape = RoundedCornerShape(18.dp)
 
+private fun sampleCurveSafely(easing: Easing, count: Int): FloatArray {
+    val xs = FloatArray(count) { it / (count - 1f) }
+    if (easing.isLinear) return xs
+    if (easing.type == "cubicBezier") return FloatArray(count) { easing.at(xs[it]) }
+    return try {
+        app.absentmotion.engine.NativeEngine.ease(easing.toString(), xs)
+    } catch (_: LinkageError) {
+        FloatArray(count) { i ->
+            val u = xs[i]
+            when (easing.type) {
+                "elastic" -> if (u <= 0f) 0f else if (u >= 1f) 1f else {
+                    (1.0 + Math.pow(2.0, -10.0 * u) * kotlin.math.sin((u * 10.0 - 0.75) * (2.0 * Math.PI / 3.0))).toFloat()
+                }
+                else -> u
+            }
+        }
+    }
+}
+
 /**
  * Inline easing curve handle editor shown in the exact same 148..158dp slot as [CosmosDotPad].
  * Keeps only the curve, two draggable handles, and quiet Linear/Reverse words — no noisy grid.
@@ -185,9 +204,7 @@ internal fun CosmosCurveHandlesEditor(
     val latestEasing by rememberUpdatedState(easing)
     val latestOnChange by rememberUpdatedState(onChange)
     val latestOnCommit by rememberUpdatedState(onCommit)
-    val samples = remember(easing) {
-        app.absentmotion.engine.NativeEngine.ease(easing.toString(), FloatArray(65) { it / 64f })
-    }
+    val samples = remember(easing) { sampleCurveSafely(easing, 65) }
     val handles = remember(easing) { easing.handles() }
     val reversed = easing.reversed()
 

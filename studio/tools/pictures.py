@@ -90,6 +90,20 @@ def main() -> int:
     if len(p23_group) > 1:
         save_row_sheet(p23_group, pictures_dir / "sheet_p23.png", target_h=800)
 
+    p24a_group = [
+        ("ref: effect", crop_ref_panel(ref, 3)),
+        *[((n.replace(".png", "")), by_name[n]) for n in ("fx_pos.png", "fx_rot.png", "fx_size.png", "fx_opacity.png", "fx_curves.png") if n in by_name],
+    ]
+    if len(p24a_group) > 1:
+        save_row_sheet(p24a_group, pictures_dir / "sheet_p24_a.png", target_h=800)
+
+    p24b_group = [
+        ("ref: colour", crop_ref_panel(ref, 2)),
+        *[((n.replace(".png", "")), by_name[n]) for n in ("fx_shape.png", "fx_mask.png", "fx_blend.png", "fx_border.png", "fx_text.png", "fx_browser.png", "fx_edit.png", "fx_speed.png") if n in by_name],
+    ]
+    if len(p24b_group) > 1:
+        save_row_sheet(p24b_group, pictures_dir / "sheet_p24_b.png", target_h=800)
+
     # Full overview sheet.png combining reference strip above and rendered panels below
     ref_h = 560
     row_h = 640

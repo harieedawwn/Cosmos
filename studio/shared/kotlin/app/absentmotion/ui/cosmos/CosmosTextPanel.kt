@@ -138,7 +138,8 @@ internal fun CosmosTextPanel(
                 )
                 val alignIdx = alignModes.indexOf(layer.textAlign).coerceAtLeast(0)
                 val fontName = remember(layer.font) {
-                    FontName.parse(layer.font).label.ifBlank { "Be Vietnam Pro" }
+                    val raw = FontName.parse(layer.font).label.trim()
+                    if (raw.isEmpty() || raw.startsWith("#") || raw.all { it.isDigit() }) "Be Vietnam Pro" else raw
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(

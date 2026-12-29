@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.absentmotion.library.AppSettings
@@ -523,5 +524,159 @@ class ScreenPictures {
         frame = 240,
         includeSound = false,
         withKeyframes = true,
+    )
+
+    private fun renderEffectPanel(
+        name: String,
+        panel: app.absentmotion.editor.EditorPanel,
+        layerXml: String = """<text id="3" startTime="4000" endTime="12000" label="Sáng nay" size="48" fillType="color"><transform><location value="540.0,960.0,0.0"><kf t="0.25" v="540.0,960.0,0.0"/><kf t="0.75" v="540.0,820.0,0.0"/></location></transform><content>Sáng nay</content></text>""",
+        maskPanelOpen: Boolean = false,
+        effectIndex: Int = -1,
+        loadCatalog: Boolean = false,
+        frame: Int = 240,
+        setupUi: (() -> Unit)? = null,
+    ) {
+        app.absentmotion.ui.cosmos.CosmosSideStore.clearMemoryForTest()
+        val context = RuntimeEnvironment.getApplication()
+        val root = File(context.filesDir, "fx-pic-${System.nanoTime()}").apply { mkdirs() }
+        val store = ProjectStore(root)
+        val recovery = app.absentmotion.library.Recovery(File(root, "recovery").apply { mkdirs() })
+        val id = "fx-${System.nanoTime()}"
+        val saver = app.absentmotion.library.ProjectSaver(id, store, recovery, failed = {}, executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor())
+        val settings = AppSettings(context)
+        val engine = app.absentmotion.engine.EngineThread(background = 0)
+        var loadedCatalog: app.absentmotion.effects.EffectCatalog? = null
+        if (loadCatalog) {
+            val effectsDir = studioDir().resolve("shared/assets/effects")
+            if (File(effectsDir, "index.json").isFile) {
+                loadedCatalog = app.absentmotion.effects.EffectCatalog.parse("en") { File(effectsDir, it).inputStream() }
+                    .withStatus { "ok" }
+            }
+        }
+        val scene = Scene.parse(
+            """
+            <scene title="Sáng nay" width="1080" height="1920" fps="30" totalTime="16000" bgcolor="#ff0e0e15">
+              $layerXml
+            </scene>
+            """.trimIndent(),
+        )
+        val state = app.absentmotion.editor.EditorState(id, scene, store, engine, settings, saver, lookOnly = true)
+        state.frame = frame
+        state.timelineZoom = 32f
+        state.selectedId = 3L
+        state.panel = panel
+        state.effectIndex = effectIndex
+        val cosmos = app.absentmotion.ui.cosmos.CosmosEditorState(state, context, initialSide = app.absentmotion.ui.theme.CosmosSide.Effect)
+        cosmos.maskPanelOpen = maskPanelOpen
+        val previewBmp = loadMockBitmap("f3.jpg")
+        compose.setContent {
+            val editorScope = androidx.compose.runtime.rememberCoroutineScope()
+            UiFontHost(settings) {
+                CompositionLocalProvider(
+                    LocalWide provides false,
+                    LocalTablet provides false,
+                    app.absentmotion.ui.editor.LocalRail provides false,
+                    app.absentmotion.ui.editor.LocalEditorScope provides editorScope,
+                    app.absentmotion.ui.cosmos.LocalCosmosEffectCatalog provides loadedCatalog,
+                ) {
+                    app.absentmotion.ui.cosmos.CosmosEditorFrame(
+                        state = state,
+                        cosmos = cosmos,
+                        addLibrary = app.absentmotion.ui.editor.AddLibrary(),
+                        onExit = {},
+                        animate = false,
+                        previewSlot = {
+                            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                val aspect = 1080f / 1920f
+                                val boxAspect = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
+                                val pw = if (aspect > boxAspect) maxWidth else maxHeight * aspect
+                                val ph = if (aspect > boxAspect) maxWidth / aspect else maxHeight
+                                if (previewBmp != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = previewBmp,
+                                        contentDescription = null,
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        modifier = Modifier.size(pw, ph),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        setupUi?.invoke()
+        capture(name)
+    }
+
+    @Test fun fxPos() = renderEffectPanel("fx_pos.png", app.absentmotion.editor.EditorPanel.MoveTransform)
+
+    @Test fun fxRot() = renderEffectPanel("fx_rot.png", app.absentmotion.editor.EditorPanel.MoveTransform) {
+        compose.onNode(androidx.compose.ui.test.hasText("Xoay")).performClick()
+    }
+
+    @Test fun fxSize() = renderEffectPanel("fx_size.png", app.absentmotion.editor.EditorPanel.MoveTransform) {
+        compose.onNode(androidx.compose.ui.test.hasText("Cỡ")).performClick()
+    }
+
+    @Test fun fxOpacity() = renderEffectPanel("fx_opacity.png", app.absentmotion.editor.EditorPanel.MoveTransform) {
+        compose.onNode(androidx.compose.ui.test.hasText("Mờ")).performClick()
+    }
+
+    @Test fun fxCurves() = renderEffectPanel("fx_curves.png", app.absentmotion.editor.EditorPanel.MoveTransform) {
+        compose.onNode(androidx.compose.ui.test.hasTestTag("cosmos-curve-0")).performClick()
+        compose.waitForIdle()
+        compose.onNode(androidx.compose.ui.test.hasTestTag("cosmos-curve-0")).performClick()
+    }
+
+    @Test fun fxShape() = renderEffectPanel(
+        "fx_shape.png",
+        app.absentmotion.editor.EditorPanel.EditShape,
+        layerXml = """<shape id="3" startTime="4000" endTime="12000" label="Thẻ" fillType="color" s=".roundrect"><property name="size" type="vec2" value="240,140"/><property name="cornerRadius" type="float" value="28"/></shape>""",
+    )
+
+    @Test fun fxMask() = renderEffectPanel(
+        "fx_mask.png",
+        app.absentmotion.editor.EditorPanel.Blending,
+        maskPanelOpen = true,
+    )
+
+    @Test fun fxBlend() = renderEffectPanel(
+        "fx_blend.png",
+        app.absentmotion.editor.EditorPanel.Blending,
+        maskPanelOpen = false,
+    )
+
+    @Test fun fxBorder() = renderEffectPanel(
+        "fx_border.png",
+        app.absentmotion.editor.EditorPanel.BorderShadow,
+        layerXml = """<text id="3" startTime="4000" endTime="12000" label="Sáng nay" fillType="color"><path-stroke cap="round" join="bevel"><color value="#ffffffff"/><size value="6"/></path-stroke><content>Sáng nay</content></text>""",
+    )
+
+    @Test fun fxText() = renderEffectPanel(
+        "fx_text.png",
+        app.absentmotion.editor.EditorPanel.EditText,
+    )
+
+    @Test fun fxBrowser() = renderEffectPanel(
+        "fx_browser.png",
+        app.absentmotion.editor.EditorPanel.Effects,
+        effectIndex = -1,
+        loadCatalog = true,
+    )
+
+    @Test fun fxEdit() = renderEffectPanel(
+        "fx_edit.png",
+        app.absentmotion.editor.EditorPanel.Effects,
+        layerXml = """<text id="3" startTime="4000" endTime="12000" label="Sáng nay" fillType="color"><effect id="absent.wavewarp"><property name="phase" type="float" value="0.2"/><property name="angle" type="float" value="15"/><property name="spacing" type="float" value="12"/><property name="magnitude" type="float" value="4"/></effect><content>Sáng nay</content></text>""",
+        effectIndex = 0,
+        loadCatalog = true,
+    )
+
+    @Test fun fxSpeed() = renderEffectPanel(
+        "fx_speed.png",
+        app.absentmotion.editor.EditorPanel.Speed,
+        layerXml = """<shape id="3" startTime="4000" endTime="12000" label="Clip" fillType="color" fillVideo="content://video/clip"/>""",
     )
 }

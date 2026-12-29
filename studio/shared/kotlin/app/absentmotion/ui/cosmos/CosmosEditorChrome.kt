@@ -83,34 +83,31 @@ internal fun CosmosEditorHeader(
     onSwitchSide: (CosmosSide) -> Unit,
     onExport: () -> Unit,
     modifier: Modifier = Modifier,
+    animate: Boolean = cosmosAnimationsEnabled(),
 ) {
     cosmosRecompCounter?.invoke("header")
-    val accent by animateColorAsState(
-        Am.side(side).accent,
-        CosmosMotion.silk(CosmosMotion.ModeLineMs),
-        label = "cosmos-mode-accent",
-    )
-    val editColor by animateColorAsState(
-        if (side == CosmosSide.Edit) Am.CosmosEdit.text else InactiveModeColor,
-        CosmosMotion.select(),
-        label = "cosmos-edit-word",
-    )
-    val effectColor by animateColorAsState(
-        if (side == CosmosSide.Effect) Am.CosmosEffect.text else InactiveModeColor,
-        CosmosMotion.select(),
-        label = "cosmos-effect-word",
-    )
+    val targetAccent = Am.side(side).accent
+    val targetEditColor = if (side == CosmosSide.Edit) Am.CosmosEdit.text else InactiveModeColor
+    val targetEffectColor = if (side == CosmosSide.Effect) Am.CosmosEffect.text else InactiveModeColor
+    val accent by if (animate) animateColorAsState(targetAccent, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "cosmos-mode-accent") else remember(targetAccent) { androidx.compose.runtime.mutableStateOf(targetAccent) }
+    val editColor by if (animate) animateColorAsState(targetEditColor, CosmosMotion.select(), label = "cosmos-edit-word") else remember(targetEditColor) { androidx.compose.runtime.mutableStateOf(targetEditColor) }
+    val effectColor by if (animate) animateColorAsState(targetEffectColor, CosmosMotion.select(), label = "cosmos-effect-word") else remember(targetEffectColor) { androidx.compose.runtime.mutableStateOf(targetEffectColor) }
 
     val density = LocalDensity.current
     var editLeft by remember { mutableFloatStateOf(0f) }
     var editWidth by remember { mutableFloatStateOf(0f) }
     var effectLeft by remember { mutableFloatStateOf(0f) }
     var effectWidth by remember { mutableFloatStateOf(0f) }
+    var settledOnce by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     val targetX = with(density) { (if (side == CosmosSide.Edit) editLeft else effectLeft).toDp() }
     val targetW = with(density) { (if (side == CosmosSide.Edit) editWidth else effectWidth).toDp() }
-    val lineX by animateDpAsState(targetX, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "mode-line-x")
-    val lineW by animateDpAsState(targetW, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "mode-line-w")
+    val activeMeasured = if (side == CosmosSide.Edit) editWidth > 0f else effectWidth > 0f
+    if (activeMeasured && !settledOnce) {
+        settledOnce = true
+    }
+    val lineX by if (animate && settledOnce && activeMeasured) animateDpAsState(targetX, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "mode-line-x") else remember(targetX) { androidx.compose.runtime.mutableStateOf(targetX) }
+    val lineW by if (animate && settledOnce && activeMeasured) animateDpAsState(targetW, CosmosMotion.silk(CosmosMotion.ModeLineMs), label = "mode-line-w") else remember(targetW) { androidx.compose.runtime.mutableStateOf(targetW) }
 
     Box(modifier.fillMaxWidth().height(HeaderHeight)) {
         CosmosBackButton(
@@ -188,6 +185,9 @@ private fun ModeWord(
         Modifier
             .height(CosmosTouchSize)
             .clickable(source, null, role = Role.Tab, onClick = onClick)
+            .onGloballyPositioned { coords ->
+                onBounds(coords.positionInParent().x, coords.size.width.toFloat())
+            }
             .semantics { selected = active },
         contentAlignment = Alignment.Center,
     ) {
@@ -196,9 +196,6 @@ private fun ModeWord(
             color = color,
             style = if (active) CosmosType.Section else CosmosType.Mode,
             maxLines = 1,
-            modifier = Modifier.onGloballyPositioned { coords ->
-                onBounds(coords.positionInParent().x, coords.size.width.toFloat())
-            },
         )
     }
 }

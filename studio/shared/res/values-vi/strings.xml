@@ -2990,8 +2990,8 @@
     <string name="cosmos_blend_normal">Thường</string>
     <string name="cosmos_blend_darken">Tối</string>
     <string name="cosmos_blend_lighten">Sáng</string>
-    <string name="cosmos_blend_contrast">Tương phản</string>
-    <string name="cosmos_blend_diff">Khác biệt</string>
+    <string name="cosmos_blend_contrast">Phủ</string>
+    <string name="cosmos_blend_diff">Khác</string>
     <string name="cosmos_blend_color">Màu</string>
     <string name="cosmos_border_stroke">Đường nét</string>
     <string name="cosmos_border_outline">Viền</string>
@@ -3018,6 +3018,7 @@
     <string name="cosmos_fx_repeat">Lặp</string>
     <string name="cosmos_fx_shake">Rung</string>
     <string name="cosmos_fx_search">Tìm hiệu ứng</string>
+    <string name="cosmos_fx_find">Tìm</string>
     <string name="cosmos_fx_add">Thêm</string>
     <string name="cosmos_fx_added">Đã thêm</string>
     <string name="cosmos_fx_none">Chưa có hiệu ứng</string>

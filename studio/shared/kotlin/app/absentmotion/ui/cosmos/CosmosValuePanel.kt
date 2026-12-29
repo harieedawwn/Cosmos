@@ -1,6 +1,7 @@
 package app.absentmotion.ui.cosmos
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -101,7 +103,7 @@ internal fun ValuePanel(
             content = content,
         )
         if (bottomStrip != null) {
-            Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
                 bottomStrip()
             }
         }
@@ -121,7 +123,11 @@ internal fun ValuePanelHeader(
     onTrailingClick: (() -> Unit)? = null,
 ) {
     val palette = Am.side(side)
-    val tabGap = if (keyframes != null && keyframes.count > 0) 16.dp else 22.dp
+    val tabGap = when {
+        tabs.size >= 5 -> 14.dp
+        keyframes != null && keyframes.count > 0 -> 16.dp
+        else -> 18.dp
+    }
     val endPad = if (keyframes != null) 8.dp else 22.dp
     Row(
         Modifier
@@ -131,7 +137,10 @@ internal fun ValuePanelHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            Modifier
+                .weight(1f)
+                .padding(end = if (keyframes != null || trailingLabel != null) 10.dp else 0.dp)
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(tabGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -297,6 +306,76 @@ internal fun ValuePanelCheckFooter(
             contentAlignment = Alignment.Center,
         ) {
             CosmosCheckIcon(palette.text)
+        }
+    }
+}
+
+/**
+ * Compact 30dp focused layer bar with rotated white keyframe diamonds right above the Effect silk tray
+ * (matching docs/ref/mock/mock.html line 49). Reads playhead inside the draw block only.
+ */
+@Composable
+internal fun CosmosFocusedKeyframeBar(
+    state: app.absentmotion.editor.EditorState,
+    side: CosmosSide,
+    modifier: Modifier = Modifier,
+) {
+    val layer = state.selected ?: return
+    val ref = state.keyTarget?.ref ?: return
+    val keys = layer.keyframes(ref)
+    if (keys.isEmpty() || side != CosmosSide.Effect) return
+    val palette = Am.side(side)
+    val label = layer.label.ifBlank { layer.kind }
+    val spanMs = (layer.endTime - layer.startTime).coerceAtLeast(1)
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(42.dp)
+            .padding(horizontal = 34.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(30.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
+                .background(palette.titleBar),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = label,
+                color = palette.onTitleBar,
+                style = CosmosType.Detail.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+        }
+        Canvas(Modifier.fillMaxWidth().height(30.dp)) {
+            val playU = ((state.sampleMs - layer.startTime).toFloat() / spanMs).coerceIn(0f, 1f)
+            val half = 5.dp.toPx()
+            val cy = size.height / 2f
+            val usableW = (size.width - 28.dp.toPx()).coerceAtLeast(1f)
+            val startX = 14.dp.toPx()
+            keys.forEach { kf ->
+                val x = startX + kf.t.coerceIn(0f, 1f) * usableW
+                val diamond = Path().apply {
+                    moveTo(x, cy - half)
+                    lineTo(x + half, cy)
+                    lineTo(x, cy + half)
+                    lineTo(x - half, cy)
+                    close()
+                }
+                drawPath(diamond, palette.keyframe)
+                drawPath(diamond, palette.keyframeEdge, style = Stroke(1.5.dp.toPx()))
+            }
+            val px = startX + playU * usableW
+            drawLine(
+                color = palette.text,
+                start = androidx.compose.ui.geometry.Offset(px, -6.dp.toPx()),
+                end = androidx.compose.ui.geometry.Offset(px, size.height + 6.dp.toPx()),
+                strokeWidth = 1.5.dp.toPx(),
+            )
         }
     }
 }

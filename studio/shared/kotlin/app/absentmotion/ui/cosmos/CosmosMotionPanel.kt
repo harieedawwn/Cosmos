@@ -185,16 +185,22 @@ internal fun CosmosMotionPanel(
                 }
                 MotionTab.Turn -> {
                     val deg = layer.rotation
-                    CosmosRulerControl(
-                        label = stringResource(R.string.cosmos_motion_rot),
-                        value = deg,
-                        axis = RotationAxis,
-                        format = { "${formatTrimmed(it)}°" },
-                        side = side,
-                        hapticsEnabled = state.settings.vibration,
-                        onChange = { v -> state.editSelected("cosmos-rot") { it.withRotation(v) } },
-                        onCommit = { v -> state.editSelected("cosmos-rot") { it.withRotation(v) }; state.endGesture() },
-                    )
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.height(148.dp),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        CosmosRulerControl(
+                            label = stringResource(R.string.cosmos_motion_rot),
+                            value = deg,
+                            axis = RotationAxis,
+                            format = { "${formatTrimmed(it)}°" },
+                            side = side,
+                            hapticsEnabled = state.settings.vibration,
+                            onChange = { v -> state.editSelected("cosmos-rot") { it.withRotation(v) } },
+                            onCommit = { v -> state.editSelected("cosmos-rot") { it.withRotation(v) }; state.endGesture() },
+                            modifier = Modifier.height(104.dp),
+                        )
+                    }
                 }
                 MotionTab.Size -> {
                     val linked = sizeMode == 0
@@ -214,7 +220,7 @@ internal fun CosmosMotionPanel(
                         }
                         if (commit) state.endGesture()
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.height(148.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         CosmosRulerControl(
                             label = stringResource(R.string.cosmos_motion_size),
                             value = shown,
@@ -224,8 +230,9 @@ internal fun CosmosMotionPanel(
                             hapticsEnabled = state.settings.vibration,
                             onChange = { v -> writeScale(v, commit = false) },
                             onCommit = { v -> writeScale(v, commit = true) },
+                            modifier = Modifier.height(104.dp),
                         )
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(10.dp))
                         CosmosWordSelector(
                             items = listOf(
                                 stringResource(R.string.cosmos_motion_both),
@@ -243,16 +250,22 @@ internal fun CosmosMotionPanel(
                 }
                 MotionTab.Opacity -> {
                     val pct = (layer.opacity * 100f).coerceIn(0f, 100f)
-                    CosmosRulerControl(
-                        label = stringResource(R.string.cosmos_motion_opacity),
-                        value = pct,
-                        axis = OpacityAxis,
-                        format = { "${it.roundToInt()}%" },
-                        side = side,
-                        hapticsEnabled = state.settings.vibration,
-                        onChange = { v -> state.editSelected("cosmos-opacity") { it.withValue(PropRef.Opacity, formatNumber(v / 100f)) } },
-                        onCommit = { v -> state.editSelected("cosmos-opacity") { it.withValue(PropRef.Opacity, formatNumber(v / 100f)) }; state.endGesture() },
-                    )
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.height(148.dp),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        CosmosRulerControl(
+                            label = stringResource(R.string.cosmos_motion_opacity),
+                            value = pct,
+                            axis = OpacityAxis,
+                            format = { "${it.roundToInt()}%" },
+                            side = side,
+                            hapticsEnabled = state.settings.vibration,
+                            onChange = { v -> state.editSelected("cosmos-opacity") { it.withValue(PropRef.Opacity, formatNumber(v / 100f)) } },
+                            onCommit = { v -> state.editSelected("cosmos-opacity") { it.withValue(PropRef.Opacity, formatNumber(v / 100f)) }; state.endGesture() },
+                            modifier = Modifier.height(104.dp),
+                        )
+                    }
                 }
             }
         }

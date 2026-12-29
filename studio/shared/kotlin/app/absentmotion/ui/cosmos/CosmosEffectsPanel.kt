@@ -91,6 +91,8 @@ private val SearchShape = RoundedCornerShape(14.dp)
  * - Edit mode (an added effect is open): shows the 2 or 3 most telling values as tabs; the rest behind `"Thêm"`.
  *   Stabilizer exposes a single button with inline progress and `Hủy`.
  */
+internal val LocalCosmosEffectCatalog = androidx.compose.runtime.staticCompositionLocalOf<EffectCatalog?> { null }
+
 @Composable
 internal fun CosmosEffectsPanel(
     state: EditorState,
@@ -99,7 +101,9 @@ internal fun CosmosEffectsPanel(
     modifier: Modifier = Modifier,
 ) {
     val layer = state.selected ?: return
-    val catalog by state.engine.effects.collectAsState()
+    val overrideCatalog = LocalCosmosEffectCatalog.current
+    val engineCatalog by state.engine.effects.collectAsState()
+    val catalog = overrideCatalog ?: engineCatalog
     val index = state.effectIndex
     val instance = layer.effects.getOrNull(index)
     val definition = instance?.let { catalog.find(it["id"] ?: "") }
@@ -141,7 +145,7 @@ private fun CosmosEffectBrowser(
             showAdded = false
             group = CosmosEffectGroup.entries[idx]
         },
-        trailingLabel = if (layer.effects.isNotEmpty() && !showAdded) "${stringResource(R.string.cosmos_fx_added)} (${layer.effects.size})" else stringResource(R.string.cosmos_fx_search),
+        trailingLabel = if (layer.effects.isNotEmpty() && !showAdded) "${stringResource(R.string.cosmos_fx_added)} (${layer.effects.size})" else stringResource(R.string.cosmos_fx_find),
         trailingActive = showAdded || searching,
         onTrailingClick = {
             if (layer.effects.isNotEmpty() && !showAdded && !searching) showAdded = true
@@ -228,12 +232,12 @@ private fun StillEffectTile(
     }
     Column(
         Modifier
-            .width(74.dp)
+            .width(86.dp)
             .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(64.dp).clip(ThumbShape).background(palette.padBg),
+            Modifier.size(68.dp).clip(ThumbShape).background(palette.padBg),
             contentAlignment = Alignment.Center,
         ) {
             thumb?.let { bmp ->
