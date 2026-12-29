@@ -63,11 +63,6 @@
     <string name="drag_here_to_move_the_layer">Drag here to move the layer</string>
     <string name="drag_here_to_rotate_in_3d">Drag here to rotate in 3D</string>
     <string name="saved_to_storage">Saved to storage</string>
-    <string name="export_ready">Ready to save</string>
-    <string name="export_save_video">Save video</string>
-    <string name="export_save_gif">Save GIF</string>
-    <string name="export_save_image">Save image</string>
-    <string name="export_saving">Saving…</string>
     <string name="keep_absentmotion_open_and_your_screen">Keep Cosmos open and your screen on until the export has finished.</string>
     <string name="gif">GIF</string>
     <string name="export">Export</string>
@@ -370,14 +365,6 @@
     <string name="home_delete_kept">Stays under Recently deleted for 30 days.</string>
     <string name="home_delete_asset_used">Used in: %1$s. Those projects keep their own copy of this asset, but it will no longer follow changes.</string>
     <string name="home_delete_project_title">Delete this project?</string>
-    <plurals name="home_delete_projects_title">
-        <item quantity="one">Delete %d project?</item>
-        <item quantity="other">Delete %d projects?</item>
-    </plurals>
-    <plurals name="home_delete_assets_title">
-        <item quantity="one">Delete %d asset?</item>
-        <item quantity="other">Delete %d assets?</item>
-    </plurals>
     <plurals name="home_selected">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
@@ -436,7 +423,6 @@
     <string name="home_more">More</string>
     <string name="home_duplicate_asset">Duplicate Asset</string>
     <string name="home_duplicate">Duplicate</string>
-    <string name="home_duplicating">Copying project…</string>
     <string name="home_collect_media">Collect media into project</string>
     <string name="home_delete_asset">Delete Asset</string>
     <string name="home_empty_assets">No assets saved yet</string>
@@ -723,11 +709,7 @@
     <string name="export_share_video">Share Video</string>
     <string name="export_share_gif">Share GIF</string>
     <string name="export_share_sequence">Share Image Sequence</string>
-    <string name="export_share_image">Share Image</string>
-    <string name="export_share_xml">Share Project XML</string>
-    <string name="export_share">Share</string>
     <string name="export_share_too_many">There are too many pictures to send in one go. They are saved in %1$s.</string>
-    <string name="export_share_audio">Share Audio</string>
 
     <string name="export_failed_title">Export Failed</string>
     <string name="export_failed_empty">There is nothing to export yet. Add a layer or some media, then try again.</string>
@@ -2928,7 +2910,7 @@
     <string name="cosmos_size_time">%1$s, %2$s</string>
     <string name="cosmos_seconds_left">%1$d seconds</string>
     <string name="cosmos_minutes_left">%1$d min %2$d s</string>
-    <string name="cosmos_export_file_title">Export project</string>
+    <string name="cosmos_export_file_title">Export file</string>
     <string name="cosmos_settings">Settings</string>
     <string name="cosmos_preview">Preview</string>
     <string name="cosmos_preview_auto">Auto</string>
@@ -2944,7 +2926,6 @@
     <string name="cosmos_cache">Cache</string>
     <string name="cosmos_cache_clear">Clear cache</string>
     <string name="cosmos_about">About Cosmos</string>
-    <string name="cosmos_unreadable_video">Cannot read video</string>
     <string name="cosmos_mode_edit">Edit</string>
     <string name="cosmos_mode_effect">Effect</string>
     <string name="cosmos_export">Export</string>
@@ -2969,7 +2950,6 @@
     <string name="cosmos_layer_to_back">Send to back</string>
     <string name="cosmos_layer_more">More</string>
     <string name="cosmos_project_settings">Project settings</string>
-    <string name="cosmos_captions">Captions</string>
     <string name="cosmos_voice">Voiceover</string>
     <string name="cosmos_preview_mode">Preview mode</string>
     <string name="cosmos_done">Done</string>
@@ -3003,19 +2983,8 @@
     <string name="cosmos_color_contrast">Contrast</string>
     <string name="cosmos_color_saturation">Saturation</string>
     <string name="cosmos_color_temperature">Warmth</string>
-    <string name="cosmos_color_vibrance">Vibrance</string>
-    <string name="cosmos_color_highlights">Highlights</string>
-    <string name="cosmos_color_shadows">Shadows</string>
     <string name="cosmos_color_hue">Hue</string>
     <string name="cosmos_color_lightness">Lightness</string>
-    <string name="cosmos_color_red">Red</string>
-    <string name="cosmos_color_orange">Orange</string>
-    <string name="cosmos_color_yellow">Yellow</string>
-    <string name="cosmos_color_green">Green</string>
-    <string name="cosmos_color_cyan">Cyan</string>
-    <string name="cosmos_color_blue">Blue</string>
-    <string name="cosmos_color_purple">Purple</string>
-    <string name="cosmos_color_magenta">Magenta</string>
     <string name="cosmos_lut_none">Original</string>
     <string name="cosmos_lut_warm">Warm</string>
     <string name="cosmos_lut_cool">Cool</string>
@@ -3027,7 +2996,6 @@
     <string name="cosmos_speed_normal">Normal</string>
     <string name="cosmos_speed_curve">Curve</string>
     <string name="cosmos_speed_smooth">Smooth</string>
-    <string name="cosmos_speed_custom_curve">Edit curve</string>
     <string name="cosmos_transition_fade">Fade</string>
     <string name="cosmos_transition_black">Dip black</string>
     <string name="cosmos_transition_none">None</string>
@@ -3039,7 +3007,6 @@
     <string name="cosmos_beat_every_8">8 beats</string>
     <string name="cosmos_beat_apply">Cut</string>
     <string name="cosmos_beat_analyzing">Finding beats…</string>
-    <string name="cosmos_beat_none">Add music first</string>
     <string name="cosmos_kf_prev">Previous keyframe</string>
     <string name="cosmos_kf_next">Next keyframe</string>
     <string name="cosmos_motion_pos">Position</string>
@@ -3079,7 +3046,7 @@
     <string name="cosmos_border_offset">Offset</string>
     <string name="cosmos_border_on">On</string>
     <string name="cosmos_border_off">Off</string>
-    <string name="cosmos_border_add">Add</string>
+    <string name="cosmos_border_add">Add border</string>
     <string name="cosmos_text_edit">Text</string>
     <string name="cosmos_text_size">Size</string>
     <string name="cosmos_text_spacing">Space</string>
@@ -3097,9 +3064,7 @@
     <string name="cosmos_fx_shake">Shake</string>
     <string name="cosmos_fx_search">Search effects</string>
     <string name="cosmos_fx_find">Find</string>
-    <string name="cosmos_fx_add">Add</string>
     <string name="cosmos_fx_added">Added</string>
-    <string name="cosmos_fx_none">No effects</string>
     <string name="cosmos_fx_remove">Remove</string>
     <string name="cosmos_fx_more">More</string>
     <string name="cosmos_fx_less">Less</string>

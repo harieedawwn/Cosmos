@@ -63,11 +63,6 @@
     <string name="drag_here_to_move_the_layer">Kéo vào đây để di chuyển lớp</string>
     <string name="drag_here_to_rotate_in_3d">Kéo để xoay trong không gian 3D</string>
     <string name="saved_to_storage">Đã lưu vào bộ nhớ</string>
-    <string name="export_ready">Sẵn sàng để lưu</string>
-    <string name="export_save_video">Lưu video</string>
-    <string name="export_save_gif">Lưu GIF</string>
-    <string name="export_save_image">Lưu ảnh</string>
-    <string name="export_saving">Đang lưu…</string>
     <string name="keep_absentmotion_open_and_your_screen">Giữ Cosmos mở và màn hình bật cho đến khi xuất xong.</string>
     <string name="gif">GIF</string>
     <string name="export">Xuất</string>
@@ -367,12 +362,6 @@
     <string name="home_delete_kept">Được giữ trong Mới xóa gần đây 30 ngày.</string>
     <string name="home_delete_asset_used">Được dùng trong: %1$s. Các dự án đó vẫn giữ bản sao riêng của tài nguyên này, nhưng nó sẽ không còn cập nhật theo thay đổi nữa.</string>
     <string name="home_delete_project_title">Xóa dự án này?</string>
-    <plurals name="home_delete_projects_title">
-        <item quantity="other">Xóa %d dự án?</item>
-    </plurals>
-    <plurals name="home_delete_assets_title">
-        <item quantity="other">Xóa %d tài nguyên?</item>
-    </plurals>
     <plurals name="home_selected">
         <item quantity="other">Đã chọn %d</item>
     </plurals>
@@ -429,7 +418,6 @@
     <string name="home_more">Thêm</string>
     <string name="home_duplicate_asset">Nhân bản tài nguyên</string>
     <string name="home_duplicate">Nhân bản</string>
-    <string name="home_duplicating">Đang sao chép dự án…</string>
     <string name="home_collect_media">Thu thập phương tiện vào dự án</string>
     <string name="home_delete_asset">Xóa tài nguyên</string>
     <string name="home_empty_assets">Chưa có tài nguyên nào được lưu</string>
@@ -709,11 +697,7 @@
     <string name="export_share_video">Chia sẻ video</string>
     <string name="export_share_gif">Chia sẻ GIF</string>
     <string name="export_share_sequence">Chia sẻ chuỗi hình ảnh</string>
-    <string name="export_share_image">Chia sẻ hình ảnh</string>
-    <string name="export_share_xml">Chia sẻ XML dự án</string>
-    <string name="export_share">Chia sẻ</string>
     <string name="export_share_too_many">Có quá nhiều ảnh để gửi cùng lúc. Chúng đã được lưu trong %1$s.</string>
-    <string name="export_share_audio">Chia sẻ âm thanh</string>
     <string name="export_failed_title">Xuất thất bại</string>
     <string name="export_failed_empty">Chưa có gì để xuất. Hãy thêm lớp hoặc phương tiện rồi thử lại.</string>
     <string name="export_storage_title">Không đủ dung lượng</string>
@@ -2866,7 +2850,6 @@
     <string name="cosmos_cache">Bộ nhớ tạm</string>
     <string name="cosmos_cache_clear">Xóa bộ nhớ tạm</string>
     <string name="cosmos_about">Về Cosmos</string>
-    <string name="cosmos_unreadable_video">Không đọc được video</string>
     <string name="cosmos_mode_edit">Edit</string>
     <string name="cosmos_mode_effect">Effect</string>
     <string name="cosmos_export">Xuất</string>
@@ -2891,7 +2874,6 @@
     <string name="cosmos_layer_to_back">Xuống cuối</string>
     <string name="cosmos_layer_more">Thêm</string>
     <string name="cosmos_project_settings">Cài đặt dự án</string>
-    <string name="cosmos_captions">Phụ đề</string>
     <string name="cosmos_voice">Thu giọng</string>
     <string name="cosmos_preview_mode">Khung xem</string>
     <string name="cosmos_done">Xong</string>
@@ -2924,20 +2906,9 @@
     <string name="cosmos_color_brightness">Sáng</string>
     <string name="cosmos_color_contrast">Tương phản</string>
     <string name="cosmos_color_saturation">Bão hòa</string>
-    <string name="cosmos_color_temperature">Nhiệt</string>
-    <string name="cosmos_color_vibrance">Tươi</string>
-    <string name="cosmos_color_highlights">Vùng sáng</string>
-    <string name="cosmos_color_shadows">Vùng tối</string>
+    <string name="cosmos_color_temperature">Độ ấm</string>
     <string name="cosmos_color_hue">Sắc độ</string>
     <string name="cosmos_color_lightness">Độ sáng</string>
-    <string name="cosmos_color_red">Đỏ</string>
-    <string name="cosmos_color_orange">Cam</string>
-    <string name="cosmos_color_yellow">Vàng</string>
-    <string name="cosmos_color_green">Lục</string>
-    <string name="cosmos_color_cyan">Lam nhạt</string>
-    <string name="cosmos_color_blue">Xanh</string>
-    <string name="cosmos_color_purple">Tím</string>
-    <string name="cosmos_color_magenta">Hồng</string>
     <string name="cosmos_lut_none">Gốc</string>
     <string name="cosmos_lut_warm">Ấm</string>
     <string name="cosmos_lut_cool">Lạnh</string>
@@ -2949,7 +2920,6 @@
     <string name="cosmos_speed_normal">Thường</string>
     <string name="cosmos_speed_curve">Đường cong</string>
     <string name="cosmos_speed_smooth">Mượt</string>
-    <string name="cosmos_speed_custom_curve">Mở biểu đồ</string>
     <string name="cosmos_transition_fade">Mờ dần</string>
     <string name="cosmos_transition_black">Qua màn đen</string>
     <string name="cosmos_transition_none">Không</string>
@@ -2961,7 +2931,6 @@
     <string name="cosmos_beat_every_8">8 nhịp</string>
     <string name="cosmos_beat_apply">Cắt</string>
     <string name="cosmos_beat_analyzing">Đang dò nhịp…</string>
-    <string name="cosmos_beat_none">Chưa có nhạc</string>
     <string name="cosmos_kf_prev">Keyframe trước</string>
     <string name="cosmos_kf_next">Keyframe sau</string>
     <string name="cosmos_motion_pos">Vị trí</string>
@@ -2972,7 +2941,7 @@
     <string name="cosmos_motion_scale_x">Rộng</string>
     <string name="cosmos_motion_scale_y">Cao</string>
     <string name="cosmos_curve_smooth">Mượt</string>
-    <string name="cosmos_curve_bounce">Bật</string>
+    <string name="cosmos_curve_bounce">Nảy</string>
     <string name="cosmos_curve_in">Vào chậm</string>
     <string name="cosmos_curve_out">Ra chậm</string>
     <string name="cosmos_curve_reverse">Đảo</string>
@@ -3007,7 +2976,7 @@
     <string name="cosmos_text_spacing">Giãn</string>
     <string name="cosmos_text_color">Màu</string>
     <string name="cosmos_text_font">Phông</string>
-    <string name="cosmos_text_tracking">Chữ</string>
+    <string name="cosmos_text_tracking">Giãn chữ</string>
     <string name="cosmos_text_leading">Dòng</string>
     <string name="cosmos_text_weight">Đậm</string>
     <string name="cosmos_text_placeholder">Nhập chữ</string>
@@ -3019,9 +2988,7 @@
     <string name="cosmos_fx_shake">Rung</string>
     <string name="cosmos_fx_search">Tìm hiệu ứng</string>
     <string name="cosmos_fx_find">Tìm</string>
-    <string name="cosmos_fx_add">Thêm</string>
     <string name="cosmos_fx_added">Đã thêm</string>
-    <string name="cosmos_fx_none">Chưa có hiệu ứng</string>
     <string name="cosmos_fx_remove">Gỡ</string>
     <string name="cosmos_fx_more">Thêm</string>
     <string name="cosmos_fx_less">Gọn</string>
@@ -3044,4 +3011,17 @@
     <string name="cosmos_state_no_sound_action">Thêm nhạc</string>
     <string name="cosmos_state_damaged">Tệp dự án bị hỏng.</string>
     <string name="cosmos_state_damaged_action">Khôi phục</string>
+    <string name="audio_slope_12">12 dB/oct</string>
+    <string name="audio_slope_24">24 dB/oct</string>
+    <string name="beat_tempo_double">2×</string>
+    <string name="beat_tempo_half">½×</string>
+    <string name="library_text_value">%1$s</string>
+    <string name="settings_proxy_10gb">10 GB</string>
+    <string name="settings_proxy_1gb">1 GB</string>
+    <string name="settings_proxy_20gb">20 GB</string>
+    <string name="settings_proxy_2gb">2 GB</string>
+    <string name="settings_proxy_360">360p</string>
+    <string name="settings_proxy_540">540p</string>
+    <string name="settings_proxy_5gb">5 GB</string>
+    <string name="settings_proxy_720">720p</string>
 </resources>
