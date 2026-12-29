@@ -1,0 +1,352 @@
+package app.absentmotion.ui.cosmos
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.absentmotion.audio.soundUri
+import app.absentmotion.editor.EditorPanel
+import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.MultiSelect
+import app.absentmotion.editor.PointMode
+import app.absentmotion.editor.addText
+import app.absentmotion.model.cutAt
+import app.absentmotion.ui.editor.AddLibrary
+import app.absentmotion.ui.editor.AddPopup
+import app.absentmotion.ui.editor.HistoryNotes
+import app.absentmotion.ui.editor.LayerMenu
+import app.absentmotion.ui.editor.LayerPanel
+import app.absentmotion.ui.editor.LayerTools
+import app.absentmotion.ui.editor.MultiBar
+import app.absentmotion.ui.editor.PointOverlay
+import app.absentmotion.ui.editor.PointPanel
+import app.absentmotion.ui.editor.Preview
+import app.absentmotion.ui.editor.PreviewModePanel
+import app.absentmotion.ui.editor.ProjectSettingsPopup
+import app.absentmotion.ui.editor.SourcePickBar
+import app.absentmotion.ui.editor.Timeline
+import app.absentmotion.ui.editor.TransitionSheet
+import app.absentmotion.ui.editor.VolumePanel
+import app.absentmotion.ui.editor.liftsForKeyboard
+import app.absentmotion.ui.editor.panels.EasingPanel
+import app.absentmotion.ui.editor.panels.PhoneFit
+import app.absentmotion.ui.editor.stillLayer
+import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.theme.CosmosMotion
+import app.absentmotion.ui.theme.CosmosSide
+import app.absentmotion.ui.theme.Presence
+import app.absentmotion.ui.theme.Swap
+import app.absentmotion.ui.theme.presence
+
+internal val CosmosEditorLowerSlot = 325.dp
+private val CosmosHeaderGapToPreview = 16.dp
+private val CosmosPreviewToTransportGap = 11.dp
+private val CosmosTransportToTimelineGap = 10.dp
+private val CosmosTimelineVisibleHeight = 142.dp
+private val CosmosMinPreviewHeight = 160.dp
+private val CosmosMinLowerSlot = 260.dp
+
+/**
+ * Full Cosmos phone editor frame (P22, docs/DESIGN.md):
+ * - Header (34dp high at 34dp from top): back, Edit / Effect with sliding 2dp underline, white "Xuất" pill.
+ * - Preview: square corners, no frame, no shadow; keeps exact position and size across mode switches and panels.
+ * - Transport bar (44dp): time left (Canvas, 0 recompositions), centered Play triangle, Undo / Redo right.
+ * - Timeline: Edit track mode (50dp main, 26dp title/sound) or Effect layer mode (30dp + 10dp keyframes), no eye column, no stripes.
+ * - Silk tray (110dp closed -> 300/312dp open): real silk pictures, 48° diagonal turn (260ms), grows upward for every panel.
+ */
+@Composable
+internal fun CosmosEditorFrame(
+    state: EditorState,
+    cosmos: CosmosEditorState,
+    addLibrary: AddLibrary,
+    onExit: () -> Unit,
+    animate: Boolean = cosmosAnimationsEnabled(),
+    previewSlot: (@Composable BoxScope.(side: CosmosSide) -> Unit)? = null,
+) {
+    val side = cosmos.side
+    val targetGround = Am.side(side).ground
+    val ground by if (animate) {
+        animateColorAsState(targetGround, CosmosMotion.silk(CosmosMotion.ModeTurnMs), label = "cosmos-ground")
+    } else {
+        remember(targetGround) { mutableStateOf(targetGround) }
+    }
+    var belowFocused by remember { mutableStateOf(false) }
+    val lifts = liftsForKeyboard(belowFocused)
+    val density = LocalDensity.current
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val keyboard = with(density) {
+        (WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0).toDp()
+    }
+    val headerTop = maxOf(34.dp, statusTop + 4.dp)
+
+    CompositionLocalProvider(LocalCosmosSide provides side, LocalCosmosEditor provides cosmos) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(ground)
+                .displayCutoutPadding(),
+        ) {
+            val available = maxHeight - navBottom
+            val lowerSlot = cosmosLowerSlotHeight(available, headerTop)
+            val effectiveLower = if (lifts && keyboard > 0.dp) maxOf(lowerSlot, keyboard) else lowerSlot
+
+            // Fixed upper zone: Header + Preview. Neither moves when switching Edit/Effect or opening panels.
+            Column(Modifier.fillMaxSize().padding(bottom = navBottom)) {
+                Spacer(Modifier.height(headerTop))
+                CosmosEditorHeader(
+                    side = side,
+                    onBack = onExit,
+                    onSwitchSide = { cosmos.switchSide(it) },
+                    onExport = {
+                        state.playing = false
+                        state.exportOpen = true
+                    },
+                    modifier = Modifier.stillLayer(state),
+                )
+                Spacer(Modifier.height(CosmosHeaderGapToPreview))
+
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    if (previewSlot != null) {
+                        previewSlot(side)
+                    } else {
+                        Preview(state, Modifier.fillMaxSize(), previewBackground = ground)
+                    }
+                    (state.drawing as? PointMode)?.let { PointOverlay(state, it, Modifier.fillMaxSize()) }
+                    Presence(state.previewPanelOpen) {
+                        PreviewModePanel(state, Modifier.align(Alignment.CenterEnd).presence(slideX = 0.4f))
+                    }
+                    HistoryNotes(state, Modifier.align(Alignment.BottomCenter))
+                }
+
+                // Fixed lower dock holding Transport + Timeline beneath the growing silk tray.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(effectiveLower)
+                        .onFocusChanged { belowFocused = it.hasFocus },
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        Spacer(Modifier.height(CosmosPreviewToTransportGap))
+                        CosmosTransportBar(
+                            state = state,
+                            side = side,
+                            modifier = Modifier.stillLayer(state),
+                        )
+                        Spacer(Modifier.height(CosmosTransportToTimelineGap))
+                        Timeline(
+                            state = state,
+                            modifier = Modifier.fillMaxWidth().height(CosmosTimelineVisibleHeight).stillLayer(state, movesInPlayback = true),
+                            cosmosSide = side,
+                            cosmosPanelOpen = cosmos.panelOpen,
+                            onLayerNameTap = { id, at -> cosmos.layerNameMenu = id to at },
+                        )
+                    }
+
+                    CosmosSilkTray(
+                        side = side,
+                        panelOpen = cosmos.panelOpen,
+                        animate = animate,
+                        onEditTool = { tool -> handleEditTrayTool(state, cosmos, tool) },
+                        onEffectTool = { tool -> handleEffectTrayTool(state, cosmos, tool) },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) {
+                        CosmosTrayPanelContent(state, cosmos, addLibrary)
+                    }
+                }
+            }
+
+            // Secondary popups opened from layer name taps, transitions, or project settings.
+            cosmos.layerNameMenu?.let { (layerId, _) ->
+                CosmosLayerNameSheet(
+                    state = state,
+                    layerId = layerId,
+                    onDismiss = { cosmos.layerNameMenu = null },
+                    onOpenFullMenu = { cosmos.fullLayerMenuOpen = true },
+                )
+            }
+            Presence(cosmos.fullLayerMenuOpen && state.selectedId != null) {
+                LayerMenu(state) { cosmos.fullLayerMenuOpen = false }
+            }
+            Presence(cosmos.projectSettingsOpen) {
+                ProjectSettingsPopup(state) { cosmos.projectSettingsOpen = false }
+            }
+            cosmos.transitionCuts?.let { cuts ->
+                TransitionSheet(state, cuts) { cosmos.transitionCuts = null }
+            }
+            if (cosmos.copyPasteOpen) {
+                app.absentmotion.ui.editor.CopyPasteMenu(state) { cosmos.copyPasteOpen = false }
+            }
+        }
+    }
+}
+
+internal fun cosmosLowerSlotHeight(available: Dp, headerTop: Dp): Dp {
+    val headerBottom = headerTop + 34.dp + CosmosHeaderGapToPreview
+    val maxLower = (available - headerBottom - CosmosMinPreviewHeight).coerceAtLeast(CosmosMinLowerSlot)
+    return minOf(CosmosEditorLowerSlot, maxLower)
+}
+
+@Composable
+private fun CosmosTrayPanelContent(
+    state: EditorState,
+    cosmos: CosmosEditorState,
+    addLibrary: AddLibrary,
+) {
+    val key = when {
+        state.sourcePick != null -> "pick"
+        state.drawing is PointMode -> "points" to state.easingOpen
+        state.addOpen -> "add" to cosmos.addInitialTab
+        MultiSelect.active -> "multi"
+        state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> "volume" to state.easingOpen
+        state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> "tools"
+        state.selectedId != null && state.panel != EditorPanel.Tools -> state.panel to state.easingOpen
+        else -> "none"
+    }
+    Swap(key, Modifier.fillMaxSize().stillLayer(state), rise = 0.dp) {
+        when {
+            state.sourcePick != null -> SourcePickBar(state, Modifier.fillMaxWidth())
+            state.drawing is PointMode -> if (state.easingOpen) {
+                PhoneFit(Modifier.fillMaxSize()) { EasingPanel(state, Modifier.fillMaxSize()) }
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    (state.drawing as? PointMode)?.let { PointPanel(state, it) }
+                }
+            }
+            state.addOpen -> AddPopup(state, Modifier.fillMaxSize(), addLibrary, initialTab = cosmos.addInitialTab)
+            MultiSelect.active -> MultiBar(state, Modifier.fillMaxWidth().height(48.dp))
+            state.selectedId != null && state.volumeOpen && state.panel == EditorPanel.Tools -> key(state.selectedId) {
+                PhoneFit(Modifier.fillMaxSize()) { VolumePanel(state, Modifier.fillMaxSize()) }
+            }
+            state.selectedId != null && state.panel == EditorPanel.Tools && cosmos.toolsSheetOpen -> {
+                LayerTools(state, Modifier.fillMaxSize(), side = false)
+            }
+            state.selectedId != null && state.panel != EditorPanel.Tools -> {
+                PhoneFit(Modifier.fillMaxSize()) { LayerPanel(state, Modifier.fillMaxSize()) }
+            }
+        }
+    }
+}
+
+private fun handleEditTrayTool(state: EditorState, cosmos: CosmosEditorState, tool: EditTrayTool) {
+    when (tool) {
+        EditTrayTool.Cut -> {
+            if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                state.panel = EditorPanel.Tools
+                cosmos.toolsSheetOpen = true
+            } else {
+                cosmos.openAddTab(1)
+            }
+        }
+        EditTrayTool.Sound -> {
+            if (state.selectedLayer?.soundUri != null) {
+                state.volumeOpen = true
+                state.panel = EditorPanel.Tools
+                cosmos.toolsSheetOpen = true
+            } else {
+                cosmos.openAddTab(2)
+            }
+        }
+        EditTrayTool.Text -> {
+            if (state.selectedLayer?.kind == "text") {
+                state.panel = EditorPanel.EditText
+            } else {
+                state.addText()
+            }
+        }
+        EditTrayTool.Layer -> cosmos.openAddTab(1)
+        EditTrayTool.Color -> {
+            if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.panel = EditorPanel.ColorFill
+            } else {
+                cosmos.openAddTab(1)
+            }
+        }
+        EditTrayTool.Transition -> {
+            val cut = state.scene.cutAt(state.timeMs)
+            if (cut != null) {
+                state.playing = false
+                cosmos.transitionCuts = listOf(cut.first.id to cut.second.id)
+            } else if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.effectIndex = -1
+                state.panel = EditorPanel.Effects
+            } else {
+                cosmos.openAddTab(1)
+            }
+        }
+    }
+}
+
+private fun handleEffectTrayTool(state: EditorState, cosmos: CosmosEditorState, tool: EffectTrayTool) {
+    when (tool) {
+        EffectTrayTool.Motion -> {
+            if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.panel = EditorPanel.MoveTransform
+            } else {
+                cosmos.openAddTab(0)
+            }
+        }
+        EffectTrayTool.Shape -> cosmos.openAddTab(0)
+        EffectTrayTool.Mask -> {
+            if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.panel = EditorPanel.Blending
+            } else {
+                cosmos.openAddTab(0)
+            }
+        }
+        EffectTrayTool.Blend -> {
+            if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.panel = EditorPanel.Blending
+            } else {
+                cosmos.openAddTab(0)
+            }
+        }
+        EffectTrayTool.Effect -> {
+            if (cosmos.ensureSelectedLayer()) {
+                state.volumeOpen = false
+                cosmos.toolsSheetOpen = false
+                state.effectIndex = -1
+                state.panel = EditorPanel.Effects
+            } else {
+                cosmos.openAddTab(0)
+            }
+        }
+    }
+}

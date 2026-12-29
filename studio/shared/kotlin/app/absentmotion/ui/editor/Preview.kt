@@ -419,7 +419,7 @@ internal fun previewFacts(model: PreviewModel, refPx: Float): PreviewFacts = wit
 }
 
 @Composable
-fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 0.dp) {
+fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 0.dp, previewBackground: Color = Am.PreviewBg) {
     val model = remember(state) { PreviewModel(state) }
     model.reserve = with(LocalDensity.current) { reserveEnd.toPx() }
     val refPx = if (LocalWide.current) LocalDensity.current.density * PhoneWidth.value / 1080f else 0f
@@ -496,7 +496,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
     val touchWatch = Modifier.pointerInput(Unit) {
         awaitPointerEventScope { while (true) touching = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed } }
     }
-    Box(modifier.background(Am.PreviewBg).onSizeChanged { model.size = it }.onGloballyPositioned { origin = it.positionInRoot(); state.previewArea = androidx.compose.ui.geometry.Rect(origin, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }.then(wheelView).then(middlePan).then(touchWatch)) {
+    Box(modifier.background(previewBackground).onSizeChanged { model.size = it }.onGloballyPositioned { origin = it.positionInRoot(); state.previewArea = androidx.compose.ui.geometry.Rect(origin, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }.then(wheelView).then(middlePan).then(touchWatch)) {
         app.absentmotion.platform.SceneSurface(state.engine, facts.divisor, size, Modifier.fillMaxSize(), stillKey = state) { state.previewSurface = it }
         CachedFrame(state, facts.cacheUsable, facts.live, dx, dy, scene.width * scale, scene.height * scale)
         if (state.countInRemaining > 0) Text(

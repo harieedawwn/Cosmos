@@ -155,7 +155,17 @@ internal fun EditorUpkeep(state: EditorState) {
 @Composable
 private fun EditorBody(state: EditorState, onExit: () -> Unit) {
     val wide = LocalWide.current
-    BackHandler { if (state.previewPanelOpen) state.previewPanelOpen = false else if (!state.stepBack()) onExit() }
+    val context = LocalContext.current
+    val cosmos = remember(state) { app.absentmotion.ui.cosmos.CosmosEditorState(state, context) }
+    BackHandler {
+        when {
+            state.previewPanelOpen -> state.previewPanelOpen = false
+            state.panel == EditorPanel.Effects && state.effectIndex >= 0 -> state.stepBack()
+            state.panel == EditorPanel.EditText && !wide -> state.stepBack()
+            cosmos.closePanel() -> Unit
+            !state.stepBack() -> onExit()
+        }
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, state) {
         val observer = LifecycleEventObserver { _, event ->
@@ -175,13 +185,13 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
     FadeOver(screen, { app.absentmotion.platform.previewPicture(state) }) {
         when (it) {
             "text" -> TextEditor(state)
-            else -> EditorMain(state, onExit)
+            else -> EditorMain(state, cosmos, onExit)
         }
     }
 }
 
 @Composable
-private fun EditorMain(state: EditorState, onExit: () -> Unit) {
+private fun EditorMain(state: EditorState, cosmos: app.absentmotion.ui.cosmos.CosmosEditorState, onExit: () -> Unit) {
     val wide = LocalWide.current
     PointSession(state)
     val addLibrary = rememberAddLibrary(state.settings.demoMode)
@@ -211,7 +221,7 @@ private fun EditorMain(state: EditorState, onExit: () -> Unit) {
     }
     MissingMediaCheck(state)
     Box(Modifier.fillMaxSize()) {
-        if (wide) WideEditorBody(state, onExit, addLibrary) else PhoneEditorBody(state, onExit, addLibrary)
+        if (wide) WideEditorBody(state, onExit, addLibrary) else app.absentmotion.ui.cosmos.CosmosEditorFrame(state, cosmos, addLibrary, onExit)
         SlideOver(state.effectBrowserOpen) { PhoneScreen(onDismiss = { state.effectBrowserOpen = false }, fillWidth = if (app.absentmotion.ui.adaptive.adaptiveWindowIsWide()) 0.dp else if (wide && LocalConfiguration.current.screenWidthDp >= 900) Dp.Infinity else 720.dp) { app.absentmotion.ui.editor.effects.EffectBrowser(state) } }
         SlideOver(state.presetsOpen) { PhoneScreen { PresetScreen(state) } }
         SlideOver(state.mediaBrowserOpen) { MediaBrowser(state, addLibrary) }
