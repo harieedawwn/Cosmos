@@ -1,5 +1,10 @@
 # Có gì mới
 
+## 0.2.3
+- Mở dự án vào thẳng khung dựng phim Cosmos: tiêu đề Edit / Effect có vạch trượt màu cam / tím và nút Xuất trắng; thanh thời gian mới gọn (giờ bên trái, nút Phát ở giữa, Hoàn tác / Làm lại bên phải).
+- Timeline phẳng bỏ kẻ sọc, bỏ cột mắt và nút + tròn góc dưới phải; bên Edit hiện main track cao 50dp, chữ #FFD9B0 và thanh âm teal #12312F; bên Effect chạm vào tên layer để ẩn/hiện, khóa hoặc đổi thứ tự.
+- Khay lụa thật ở đáy (lật chéo 48° kèm bóng mềm khi chuyển Edit / Effect, giữ nguyên khung xem, playhead, zoom, lựa chọn và lịch sử Hoàn tác); mọi panel mở ra ngay bằng cách nâng khay lụa lên.
+
 ## 0.2.2
 - Trang chủ lụa hai mặt mới: chạm vùng cam để chọn video vào thẳng bên Edit, chạm vùng tím để mở nhanh khung chọn 4 tỉ lệ vào bên Effect; nhấn giữ dự án để đổi tên, nhân bản, xuất tệp hoặc xóa.
 - Màn Cài đặt gọn còn đúng 6 hàng (Ngôn ngữ, Khung xem, Rung, Sao lưu, Bộ nhớ tạm, Về Cosmos) với nửa dưới để trống; giữ nguyên dòng ghi nhận AbsentMotion và giấy phép mã nguồn mở.
